@@ -376,3 +376,76 @@ class CicloEncerradoTest(TestCase):
             )
 
         self.assertTrue(ciclo_encerrado(jogo))
+
+
+@override_settings(MIGRATION_MODULES={"app": None}, SECURE_SSL_REDIRECT=False)
+class BarrasNoRelatorioTest(TestCase):
+    """Participacao e consistencia existem para ser COMPARADAS entre equipes.
+
+    Seis pares de percentuais em texto puro leem-se uma linha de cada vez;
+    achar a equipe destoante exige esforco. A barra proporcional atras do
+    numero faz a tabela se ler de relance.
+
+    O valor continua escrito, e a barra e `aria-hidden`: quem usa leitor de
+    tela ou nao distingue a cor le o numero exato do mesmo jeito.
+    """
+
+    def setUp(self):
+        self.professor = User.objects.create_user(
+            email_usuario="prof-barras@example.com", nome_usuario="Professora",
+            password="senha12345", tipo_usuario="gamemaster",
+        )
+        self.jogo = Jogo.objects.create(
+            nome="Turma A", config=GameConfig.objects.create(numero_rodadas=2)
+        )
+        produto = Produto.objects.create(
+            codigo="A", nome="Produto A", tempo_producao_min=2
+        )
+        for numero in (1, 2):
+            Rodada.objects.create(
+                jogo=self.jogo, numero=numero,
+                fim=timezone.now() - timedelta(hours=1), fechada=True,
+            )
+        assidua = Grupo.objects.create(nome="Equipe Assídua", jogo=self.jogo)
+        ausente = Grupo.objects.create(nome="Equipe Ausente", jogo=self.jogo)
+        for numero in (1, 2):
+            Decisao.objects.create(
+                grupo=assidua, rodada=numero, descricao=f"R{numero}"
+            )
+            Producao.objects.create(
+                grupo=assidua, produto=produto, rodada=numero,
+                quantidade_planejada=5,
+            )
+        Decisao.objects.create(grupo=ausente, rodada=1, descricao="R1")
+        Producao.objects.create(
+            grupo=ausente, produto=produto, rodada=1, quantidade_planejada=5
+        )
+        self.client.force_login(self.professor)
+
+    def test_a_largura_da_barra_acompanha_o_percentual(self):
+        resposta = self.client.get(
+            reverse("avaliacao_relatorio"), {"jogo": self.jogo.id}
+        )
+
+        corpo = resposta.content.decode()
+        self.assertIn("--o-barra-largura: 100.0%", corpo)
+        self.assertIn("--o-barra-largura: 50.0%", corpo)
+
+    def test_o_numero_continua_escrito(self):
+        """A barra e redundancia, nao o unico portador da informacao."""
+        resposta = self.client.get(
+            reverse("avaliacao_relatorio"), {"jogo": self.jogo.id}
+        )
+
+        self.assertContains(resposta, "100.0%")
+        self.assertContains(resposta, "50.0%")
+
+    def test_a_barra_e_escondida_do_leitor_de_tela(self):
+        resposta = self.client.get(
+            reverse("avaliacao_relatorio"), {"jogo": self.jogo.id}
+        )
+
+        corpo = resposta.content.decode()
+        self.assertIn('class="o-cel-barra__barra"', corpo)
+        trecho = corpo[corpo.index("o-cel-barra__barra"):][:220]
+        self.assertIn('aria-hidden="true"', trecho)

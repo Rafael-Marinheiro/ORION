@@ -1,0 +1,11 @@
+{% comment %}
+    Celula numerica com barra proporcional atras do valor.
+
+    Para numero que so existe para ser COMPARADO entre linhas. O valor
+    continua escrito -- a barra e redundancia, nao o unico portador --, e
+    por isso ela e `aria-hidden`.
+
+    Espera `valor` (ja formatado) e `largura` (0 a 100).
+{% endcomment %}
+<span class="o-cel-barra__barra" style="--o-barra-largura: {{ largura|stringformat:'s' }}%" aria-hidden="true"></span>
+<span class="o-cel-barra__valor">{{ valor }}</span>

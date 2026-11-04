@@ -53,8 +53,12 @@
                 <tr>
                     <th scope="row" data-label="Equipe">{{ linha.grupo.nome }}</th>
                     <td class="num" data-label="Submissões">{{ linha.submissoes }}/{{ linha.rodadas }}</td>
-                    <td class="num" data-label="Participação">{{ linha.participacao_percent }}%</td>
-                    <td class="num" data-label="Consistência">{{ linha.consistencia_percent }}%</td>
+                    <td class="num o-cel-barra" data-label="Participação">
+                        {% include 'partials/celula_barra.html' with valor=linha.participacao_percent|stringformat:"s"|add:"%" largura=linha.participacao_percent %}
+                    </td>
+                    <td class="num o-cel-barra" data-label="Consistência">
+                        {% include 'partials/celula_barra.html' with valor=linha.consistencia_percent|stringformat:"s"|add:"%" largura=linha.consistencia_percent %}
+                    </td>
                 </tr>
             {% endfor %}
             </tbody>

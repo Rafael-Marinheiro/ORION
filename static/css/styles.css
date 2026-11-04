@@ -1665,15 +1665,23 @@ html { scroll-behavior: smooth; }
 /* O titulo alvo da ancora nao pode encostar no topo da janela. */
 .o-panel__title[id] { scroll-margin-top: var(--o-4); }
 
-/* Barra proporcional da distancia.
+/* Celula com barra proporcional.
  *
- * A distancia e a espinha do jogo -- define o frete na compra e na venda.
- * Como numero solto, le-se uma linha de cada vez; com a barra, a tabela
- * inteira se le de relance. O numero continua escrito: a barra e
- * redundancia, e nao o unico portador da informacao.
+ * Numero que so existe para ser COMPARADO entre linhas -- distancia das
+ * pracas, participacao e consistencia das equipes, pontuacao do ranking --
+ * le-se uma linha de cada vez quando e texto puro. Com a barra atras, a
+ * tabela inteira se le de relance.
+ *
+ * O numero continua escrito: a barra e redundancia, e nao o unico portador
+ * da informacao. Quem usa leitor de tela ou nao distingue a cor le o valor
+ * exato do mesmo jeito -- por isso a barra e `aria-hidden`.
+ *
+ * Quem chama decide a largura em `--o-barra-largura`: percentual ja e a
+ * propria largura; grandeza em outra unidade precisa ser normalizada pelo
+ * maior valor da coluna.
  */
-.o-dist-km { position: relative; }
-.o-dist-km__barra {
+.o-cel-barra { position: relative; }
+.o-cel-barra__barra {
     position: absolute;
     right: 0;
     top: 50%;
@@ -1683,4 +1691,4 @@ html { scroll-behavior: smooth; }
     border-radius: 3px;
     background: var(--o-barra);
 }
-.o-dist-km__valor { position: relative; }
+.o-cel-barra__valor { position: relative; }

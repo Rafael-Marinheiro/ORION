@@ -665,6 +665,73 @@ a alternativa travaria o aluno no meio da rodada. Matéria-prima sem vínculo
 cadastrado continua aceitando qualquer praça, para base antiga não bloquear
 a turma.
 
+### A suíte levava 22 minutos por causa do hash de senha — 04/11/2026
+
+556 testes em **21min52s**. Medido antes de supor: `settings_test.py` só
+desligava as migrações, e não trocava o algoritmo de hash de senha.
+
+O PBKDF2 do Django faz 600 mil iterações **de propósito** — é o que torna
+caro atacar um hash vazado. Em produção isso é a defesa; na suíte é tempo
+parado, porque nenhum teste prova a força do hash: eles provam regra de
+negócio. Com cerca de 150 criações de usuário, quase todas em `setUp` e
+portanto repetidas a cada método, era o maior custo isolado.
+
+Medição controlada em dois módulos, só trocando o hasher:
+
+| | Tempo |
+|---|---|
+| Antes | 98,8 s |
+| Depois | 7,1 s |
+
+Na suíte inteira, com os mesmos 556 testes e todos passando:
+
+| | Tempo |
+|---|---|
+| Antes | 21 min 52 s |
+| Depois | **3 min 07 s** |
+
+O `MD5PasswordHasher` fica **apenas** em `settings_test.py`, com aviso no
+arquivo. Em `settings.py` ele seria uma falha de segurança real.
+
+Entrou junto `logging.disable(logging.CRITICAL)`: log de teste não é lido
+por ninguém e ainda assim era formatado e escrito.
+
+Não medi `--parallel`; pode dar outro ganho, mas três minutos já tira a
+suíte do caminho.
+
+### Auditoria de layout das telas do game master — 04/11/2026
+
+Pedido para aplicar às telas do professor as mesmas melhorias da Ajuda.
+Medi todas antes de mexer, e **o problema da Ajuda não existe em nenhuma
+delas**: nenhuma usa `o-grid`, todas já são coluna única, e o gerenciamento
+já mostra a submissão como barra de progresso.
+
+Fica registrado para não ser "melhorado" de novo sem motivo:
+
+| Tela | Estado |
+|---|---|
+| Gerenciamento | coluna única, barra de progresso por turma — ok |
+| Abrir rodada | formulário curto — ok |
+| Grupos | duas tabelas por turma — ok |
+| Jobs | tabela única — ok |
+| Parâmetros | 5 seções, 2,1 telas de altura — curta demais para sumário |
+| Ranking / Classificação | tabela + gráfico de linha — ok |
+
+**O que de fato transferiu da Ajuda** foi o componente de célula com barra,
+e só para a tabela de participação do §15.4.c: participação e consistência
+são percentuais comparados entre equipes, e em texto puro leem-se uma linha
+de cada vez. Com a barra, a equipe destoante salta.
+
+O componente foi generalizado de `.o-dist-km` para `.o-cel-barra`, com um
+parcial próprio, em vez de ganhar uma terceira cópia.
+
+**Onde o padrão NÃO transfere, e por quê.** A pontuação do ranking parecia o
+caso óbvio, mas os valores reais da Turma 2026.2 vão de **−38,55 a 67,81**:
+uma barra de largura simples renderiza zero para os negativos, e zero se lê
+como "nulo", não como "negativo". Seria dado deturpado. Uma barra divergente
+resolveria, mas o ranking já traz o gráfico de linha logo abaixo, que
+compara melhor ao longo das rodadas — a barra só duplicaria a informação.
+
 ### Layout da Ajuda: de kit de cards a superfície de consulta — 14/10/2026
 
 A primeira versão reaproveitou o `o-grid` de duas colunas do resto do

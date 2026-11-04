@@ -179,9 +179,9 @@
                 {% for linha in pracas %}
                     <tr>
                         <th scope="row" data-label="Praça">{{ linha.cidade.nome }}</th>
-                        <td class="num o-dist-km" data-label="Distância">
-                            <span class="o-dist-km__barra" style="--o-barra-largura: {{ linha.barra|stringformat:'s' }}%" aria-hidden="true"></span>
-                            <span class="o-dist-km__valor">{{ linha.cidade.distancia_km }} km</span>
+                        <td class="num o-cel-barra" data-label="Distância">
+                            <span class="o-cel-barra__barra" style="--o-barra-largura: {{ linha.barra|stringformat:'s' }}%" aria-hidden="true"></span>
+                            <span class="o-cel-barra__valor">{{ linha.cidade.distancia_km }} km</span>
                         </td>
                         <td class="num" data-label="Demanda máxima">{{ linha.cidade.demanda }} un</td>
                         <td data-label="Fornece">
