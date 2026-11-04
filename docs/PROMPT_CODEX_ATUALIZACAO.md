@@ -10,7 +10,7 @@ empresarial em Django) para a versão de testes e deixá-la rodando. A máquina
 já tem uma cópia antiga do repositório.
 
 **Repositório:** https://github.com/Rafael-Marinheiro/ORION
-**Branch alvo:** `claude/recursing-pascal-f25acd`
+**Branch alvo:** `main` (a branch padrão já traz a versão atual)
 **Pré-requisito:** Docker Desktop instalado e em execução.
 
 ## Regras
@@ -26,8 +26,8 @@ Na pasta do projeto:
 
 ```bash
 git fetch origin
-git checkout claude/recursing-pascal-f25acd
-git pull origin claude/recursing-pascal-f25acd
+git checkout main
+git pull origin main
 ```
 
 Se houver alterações locais impedindo o checkout, **não as descarte**:
