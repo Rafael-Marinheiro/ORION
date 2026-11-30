@@ -452,6 +452,33 @@ class Command(BaseCommand):
                 "ambos contra o grupo.",
             ),
         ]
+        # Choques locais para comparar risco de estoque e custo de rotas.
+        regionais = {
+            "Feiras industriais no Nordeste": (
+                ("Recife", "Fortaleza"), "demanda", 12,
+                "Feiras industriais em Recife e Fortaleza antecipam pedidos de distribuidores.",
+                "A demanda sobe 12% nas duas praças por uma rodada.",
+            ),
+            "Mais capacidade de transporte no Sul": (
+                ("Porto Alegre",), "custo_transporte", -8,
+                "Com a redução das expedições sazonais, sobra capacidade nas rotas para Porto Alegre.",
+                "O frete para Porto Alegre cai 8% por uma rodada.",
+            ),
+            "Desvios rodoviários no litoral nordestino": (
+                ("João Pessoa", "Recife", "Maceió"), "custo_transporte", 12,
+                "Obras emergenciais obrigam transportadoras a desviar de trechos da rota litorânea.",
+                "O frete para João Pessoa, Recife e Maceió sobe 12% por uma rodada.",
+            ),
+            "Compras industriais adiadas no Sudeste": (
+                ("São Paulo", "Rio de Janeiro"), "demanda", -10,
+                "Distribuidores de São Paulo e do Rio de Janeiro adiam a reposição para preservar caixa.",
+                "A demanda cai 10% nas duas praças por uma rodada.",
+            ),
+        }
+        estendidos.extend(
+            (nome, frase, tipo, "percentual", "", 1, impacto, 0, 8, descricao)
+            for nome, (_, tipo, impacto, frase, descricao) in regionais.items()
+        )
         nomes_estendidos = [evento[0] for evento in estendidos]
 
         # Evento de decisao. Nao cabe na tupla dos outros: tem preco por
@@ -506,7 +533,7 @@ class Command(BaseCommand):
                 probabilidade,
                 descricao,
             ) in lista:
-                Evento.objects.update_or_create(
+                evento, _ = Evento.objects.update_or_create(
                     nome=nome,
                     defaults={
                         "frase_indicativa": frase,
@@ -521,5 +548,7 @@ class Command(BaseCommand):
                         "extensao": extensao,
                     },
                 )
+                if nome in regionais:
+                    evento.cidades.set(Cidade.objects.filter(nome__in=regionais[nome][0]))
 
         self.stdout.write(self.style.SUCCESS("Dados base populados com sucesso."))

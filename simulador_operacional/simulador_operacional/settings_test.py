@@ -10,6 +10,8 @@ from .settings import *
 # modelos. Os arquivos de migracao continuam sendo verificados aplicando-os
 # numa base real (`manage.py migrate`), que e onde eles de fato importam.
 MIGRATION_MODULES = {'app': None}
+# O cliente da suite usa HTTP em memória, inclusive com DEBUG desligado no CI.
+SECURE_SSL_REDIRECT = False
 
 # O PBKDF2 do Django faz 600 mil iteracoes DE PROPOSITO: e o que torna caro
 # atacar um hash vazado. Em producao isso e a defesa; na suite e so tempo

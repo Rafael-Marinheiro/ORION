@@ -1,4 +1,4 @@
-"""Ensaio HTTP + banco real de teste: professor, duas equipes, três rodadas.
+"""Ensaio HTTP + banco real de teste: professor, cinco equipes, cinco rodadas.
 
 Regras: DOCX 3 RF.01–05; DOCX 5 RN-01–03; DOCX 7 §7.2 (D+1);
 DOCX 9 §9.2; DOCX 11 (fechamento); guia D9 e base regional validada.
@@ -89,7 +89,7 @@ class PrimeiraTurmaTest(TestCase):
                 })
                 self.assertEqual(resposta.status_code, 302)
                 rodada = Rodada.objects.get(jogo=jogo, numero=numero)
-                for grupo in equipes:
+                for indice, grupo in enumerate(equipes):
                     membro = grupo.membros.exclude(pk=grupo.lider_id).first()
                     self.login(membro)
                     self.painel({"enviar_decisao": "1", "descricao": "Tentativa do membro", "quantidade": 0})
@@ -100,7 +100,7 @@ class PrimeiraTurmaTest(TestCase):
                             self.painel({"enviar_compra_mp": "1",
                                          "materia_prima": MateriaPrima.objects.get(codigo=codigo).pk,
                                          "cidade_fornecedora": Cidade.objects.get(nome=cidade).pk,
-                                         "quantidade_kg": kg})
+                                         "quantidade_kg": kg * 5})
                         compras = CompraMateriaPrima.objects.filter(grupo=grupo)
                         self.assertEqual(compras.count(), 4)
                         self.assertEqual(set(compras.values_list("rodada_recebimento", flat=True)), {2})
@@ -113,17 +113,21 @@ class PrimeiraTurmaTest(TestCase):
                         ordem = Producao.objects.get(grupo=grupo, rodada=1)
                         self.assertEqual(ordem.quantidade_planejada, 1)
                         self.assertEqual(ordem.quantidade_produzida, 0)
-                    elif numero == 2:
+                    elif numero == 2 or indice < 2:
                         self.painel({"enviar_producao": "1", "produto": produto.pk, "quantidade_planejada": 1})
                         # Agora ha MP: a ordem so vira produto no fechamento.
-                        self.assertEqual(Producao.objects.get(grupo=grupo, rodada=2).quantidade_planejada, 1)
-                        self.assertEqual(Producao.objects.get(grupo=grupo, rodada=2).quantidade_produzida, 0)
+                        self.assertEqual(Producao.objects.get(grupo=grupo, rodada=numero).quantidade_planejada, 1)
+                        self.assertEqual(Producao.objects.get(grupo=grupo, rodada=numero).quantidade_produzida, 0)
                         self.assertFalse(CompraMateriaPrima.objects.filter(grupo=grupo, recebida=False).exists())
                         self.painel({"enviar_envio": "1", "produto": produto.pk,
                                      # Natal e a fabrica (9), nao praca de venda
                                      "cidade": Cidade.objects.get(nome="Recife").pk,
-                                     "quantidade": 1, "preco_unitario": "5000"})
-                        self.assertEqual(Distribuicao.objects.get(grupo=grupo, rodada=2).quantidade_vendida, 0)
+                                     "quantidade": 1, "preco_unitario": str(4500 + indice * 250)})
+                        self.assertEqual(Distribuicao.objects.get(grupo=grupo, rodada=numero).quantidade_vendida, 0)
+                        if numero > 2:
+                            historico = self.client.get(reverse("decisoes_rodada"), {"rodada": numero - 1})
+                            self.assertFalse(historico.context["permite_edicao"])
+                            self.assertContains(historico, "Revisão da rodada")
 
                     capacidades = CapacidadeProdutoGrupo.objects.filter(grupo=grupo)
                     self.assertEqual(sum(c.maquinas for c in capacidades), 40)
@@ -154,9 +158,9 @@ class PrimeiraTurmaTest(TestCase):
                 call_command("fechar_rodadas", stdout=StringIO())
                 rodada.refresh_from_db()
                 self.assertTrue(rodada.fechada)
-                for grupo in equipes:
+                for indice, grupo in enumerate(equipes):
                     resumo = ConsolidadoRodadaGrupo.objects.get(grupo=grupo, rodada=numero)
-                    if numero in (1, 2):
+                    if numero in (1, 2) or indice < 2:
                         self.assertEqual(resumo.penalidade_sem_submissao, 0)
                     else:
                         # 11.2 (14/10/2026): nas rodadas 3 a 5 a equipe so
@@ -166,9 +170,9 @@ class PrimeiraTurmaTest(TestCase):
                         # rodada anterior.
                         self.assertGreater(resumo.penalidade_sem_submissao, 0)
                     self.assertEqual(resumo.score_multicriterio, resumo.eo_percent)
-                    if numero == 2:
+                    if numero == 2 or (numero > 2 and indice < 2):
                         self.assertEqual(resumo.total_vendido, 1)
-                        self.assertEqual(resumo.receita_vendas, Decimal("5000"))
+                        self.assertEqual(resumo.receita_vendas, Decimal(4500 + indice * 250))
                     self.login(grupo.lider)
                     self.assertEqual(self.client.get(reverse("encerramento_rodada")).context["rodada"].numero, numero)
                     self.assertEqual(self.client.get(reverse("ranking")).context["rodada_referencia"], numero)

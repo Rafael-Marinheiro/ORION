@@ -151,7 +151,7 @@ class SeedDoPoolTest(TestCase):
         documento = Evento.objects.filter(manual=False, extensao=False)
         estendidos = Evento.objects.filter(manual=False, extensao=True)
         self.assertEqual(documento.count(), 6)
-        self.assertEqual(estendidos.count(), 13)
+        self.assertEqual(estendidos.count(), 17)
         # Os seis do 8.4 mantem as probabilidades do documento, que somam
         # 100% -- mesmo com o sorteio uniforme, o dado continua fiel.
         self.assertEqual(sum(e.probabilidade for e in documento), 100)
@@ -159,6 +159,29 @@ class SeedDoPoolTest(TestCase):
         self.assertEqual(
             {e.probabilidade for e in estendidos}, {8}
         )
+
+    def test_choques_regionais_afetam_somente_as_pracas_anunciadas(self):
+        from django.core.management import call_command
+        from app.models import Cidade
+
+        call_command("seed_dados_base")
+        casos = (
+            ("Feiras industriais no Nordeste", "demanda", "1.12", {"Recife", "Fortaleza"}),
+            ("Mais capacidade de transporte no Sul", "custo_transporte", "0.92", {"Porto Alegre"}),
+            ("Desvios rodoviários no litoral nordestino", "custo_transporte", "1.12", {"João Pessoa", "Recife", "Maceió"}),
+            ("Compras industriais adiadas no Sudeste", "demanda", "0.90", {"São Paulo", "Rio de Janeiro"}),
+        )
+        fora = Cidade.objects.get(nome="Belém")
+        for nome, tipo, fator, pracas in casos:
+            with self.subTest(evento=nome):
+                evento = Evento.objects.get(nome=nome)
+                self.assertTrue(evento.extensao)
+                self.assertEqual(evento.duracao_rodadas, 1)
+                self.assertEqual(evento.retencao_entregas_percent, 0)
+                self.assertEqual(set(evento.cidades.values_list("nome", flat=True)), pracas)
+                for cidade in evento.cidades.all():
+                    self.assertEqual(fator_percentual([evento], tipo, cidade.pk), Decimal(fator))
+                self.assertEqual(fator_percentual([evento], tipo, fora.pk), Decimal("1"))
 
     def test_o_surto_e_o_unico_evento_marcado_como_unico_por_jogo(self):
         from django.core.management import call_command

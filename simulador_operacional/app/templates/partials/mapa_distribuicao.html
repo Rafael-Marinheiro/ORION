@@ -1,0 +1,21 @@
+{% load static %}
+<section class="o-decision-card o-guia-mercado" data-guia-distribuicao hidden aria-labelledby="mapa-distribuicao-titulo">
+    <h3 id="mapa-distribuicao-titulo">Mapa de praças</h3>
+    <p class="o-muted">Selecione uma praça pelo mapa ou pelo formulário. O teto de demanda é um limite do cenário por produto.</p>
+    <div class="o-guia-mercado__layout">
+        <div class="o-guia-mercado__mapa" data-mapa-distribuicao role="group" aria-label="Praças de distribuição">
+            <img src="{% static 'img/orion-mapa-distribuicao.svg' %}?v=20261130a" alt="" width="680" height="480">
+        </div>
+        <div aria-live="polite">
+            <h4 data-praca-escolhida>Selecione a praça de destino</h4>
+            <dl class="o-guia-mercado__dados">
+                <div><dt>Distância desde Natal</dt><dd data-distancia>—</dd></div>
+                <div><dt>Teto público por produto</dt><dd data-demanda>—</dd></div>
+                <div><dt>Frete por viagem</dt><dd data-frete-viagem>—</dd></div>
+                <div><dt>Frete estimado do lote</dt><dd data-frete-lote>—</dd></div>
+            </dl>
+            <p class="o-muted">Estimativa de frete-base pelo peso do lote. Eventos podem alterar o valor no fechamento.</p>
+        </div>
+    </div>
+</section>
+{{ guia_distribuicao|json_script:"orion-guia-distribuicao" }}

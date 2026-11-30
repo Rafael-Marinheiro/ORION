@@ -72,6 +72,7 @@ from .services.estoque import (
 from .services.producao import garantir_capacidades_grupo
 from .services.investimentos import impedimento_para_investir, limite_de_expansao
 from .services.logistica import calcular_frete, calcular_frete_materia_prima, peso_do_envio
+from .services.mercado_publico import guia_de_distribuicao
 from .services.marketing import fator_marketing
 from .services.perecibilidade import risco_de_perda_de_estoque
 from .services.suprimentos import limite_de_compra
@@ -1327,11 +1328,12 @@ class PainelGrupoView(LoginRequiredMixin, TemplateView):
             if grupo and grupo.jogo_id
             else []
         )
-        numeros_rodadas_disponiveis = {rodada.numero for rodada in rodadas_disponiveis}
-        rodada_filtro = request.GET.get("rodada", "")
+        rodadas_por_numero = {str(rodada.numero): rodada for rodada in rodadas_disponiveis}
+        rodada_selecionada = rodadas_por_numero.get(request.GET.get("rodada", ""))
+        rodada_filtro = str(rodada_selecionada.numero) if rodada_selecionada else ""
         rodada_mapa = rodada_ativa.numero if rodada_ativa else None
-        if rodada_filtro.isdigit() and int(rodada_filtro) in numeros_rodadas_disponiveis:
-            rodada_filtrada = int(rodada_filtro)
+        if rodada_selecionada:
+            rodada_filtrada = rodada_selecionada.numero
             resultados = resultados.filter(rodada=rodada_filtrada)
             consolidados = consolidados.filter(rodada=rodada_filtrada)
             decisoes = decisoes.filter(rodada=rodada_filtrada)
@@ -1473,6 +1475,7 @@ class PainelGrupoView(LoginRequiredMixin, TemplateView):
                 grupo, rodada_ativa.numero if rodada_ativa else None
             ),
             "rodada_filtro": rodada_filtro or "",
+            "rodada_selecionada": rodada_selecionada,
             "rodadas_disponiveis": rodadas_disponiveis,
         }
 
@@ -1508,6 +1511,10 @@ class PainelGrupoView(LoginRequiredMixin, TemplateView):
         rodada_ativa = obter_rodada_ativa(grupo)
         if not rodada_ativa:
             messages.error(request, "Nao existe rodada ativa no momento.")
+            return redirect("painel_grupo")
+
+        if request.GET.get("rodada", "") not in ("", str(rodada_ativa.numero)):
+            messages.error(request, "Apenas a rodada aberta aceita novas decisões.")
             return redirect("painel_grupo")
 
         garantir_capacidades_grupo(grupo)
@@ -1875,21 +1882,33 @@ class DecisoesRodadaView(PainelGrupoView):
         contexto = super().montar_contexto(*args, **kwargs)
         contexto.update({"somente_decisoes": True, "nav": "decisoes"})
 
-        # A tela decide UMA rodada. As listas vinham com o histórico inteiro:
-        # a conferência final dizia "12 registros" para uma rodada em que a
-        # equipe tinha comprado 4 vezes -- as outras 8 eram de rodadas já
-        # fechadas. O histórico fica em Relatórios.
-        rodada = contexto.get("rodada_ativa")
+        ativa = contexto["rodada_ativa"]
+        rodada = contexto["rodada_selecionada"] or ativa
+        if not rodada and contexto["rodadas_disponiveis"]:
+            rodada = contexto["rodadas_disponiveis"][-1]
         if rodada:
             numero = rodada.numero
+            historico = rodada != ativa
             contexto.update(
                 {
+                    "rodada_exibida": rodada,
+                    "revisao_historica": historico,
                     "compras_mp": contexto["compras_mp"].filter(rodada_pedido=numero),
                     "producoes": contexto["producoes"].filter(rodada=numero),
                     "envios": contexto["envios"].filter(rodada=numero),
                     "investimentos": contexto["investimentos"].filter(rodada=numero),
+                    "decisoes": contexto["decisoes"].filter(rodada=numero),
                 }
             )
+            if historico:
+                contexto.update({
+                    "rodada_filtro": str(numero),
+                    "permite_edicao": False,
+                    "evento": None,
+                    "oferta": None,
+                })
+        if contexto["grupo"] and not contexto.get("revisao_historica"):
+            contexto["guia_distribuicao"] = guia_de_distribuicao(contexto["envio_form"])
         return contexto
 
     def post(self, request, *args, **kwargs):

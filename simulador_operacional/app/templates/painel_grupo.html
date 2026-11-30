@@ -10,7 +10,7 @@
     foi digitado sobrevive a uma queda de rede; o envio, que o 2.1.1 diz
     exigir conexao, continua exigindo.
 {% endcomment %}
-<div data-rascunho="painel-r{{ rodada_ativa.numero|default:'0' }}">
+<div{% if not revisao_historica %} data-rascunho="painel-r{{ rodada_ativa.numero|default:'0' }}"{% endif %}>
 <p class="o-note o-note--warning" data-conexao role="status" hidden>
     <strong>Sem conexão.</strong> Pode continuar preenchendo: o que digitar
     fica guardado neste navegador. O envio precisa de rede.
@@ -33,17 +33,12 @@
                 <h1>{% if somente_decisoes %}Decisões por rodada{% else %}Painel geral{% endif %}{% if grupo %} · {{ grupo.nome }}{% endif %}</h1>
                 <p class="o-head__sub">{% if somente_decisoes %}Registre, confira e envie as decisões oficiais antes do fechamento da rodada.{% else %}Acompanhe a situação da fábrica e abra as decisões quando a equipe estiver pronta.{% endif %}</p>
             </div>
-            {% comment %}
-                A tela de decisoes existe para submeter a rodada corrente; um
-                seletor de rodada antiga ali disputa a atencao com a tarefa.
-                O historico esta em Relatorios.
-            {% endcomment %}
-            {% if not somente_decisoes %}
+            {% if rodadas_disponiveis or not somente_decisoes %}
             <form method="get" class="o-filters" role="search">
                 <p>
                     <label for="rodada">Ver rodada</label>
                     <select id="rodada" name="rodada">
-                        <option value="">Todas as rodadas</option>
+                        <option value="">{% if somente_decisoes %}Rodada atual{% else %}Todas as rodadas{% endif %}</option>
                         {% for rodada in rodadas_disponiveis %}
                         <option value="{{ rodada.numero }}" {% if rodada_filtro == rodada.numero|stringformat:"s" %}selected{% endif %}>Rodada {{ rodada.numero }}{% if rodada.fechada %} · fechada{% endif %}</option>
                         {% endfor %}
@@ -51,7 +46,7 @@
                 </p>
                 <div class="o-btnrow">
                     <button type="submit" class="o-btn">Aplicar</button>
-                    <a href="{% url 'painel_grupo' %}" class="o-btn o-btn--ghost">Limpar</a>
+                    <a href="{% if somente_decisoes %}{% url 'decisoes_rodada' %}{% else %}{% url 'painel_grupo' %}{% endif %}" class="o-btn o-btn--ghost">{% if somente_decisoes %}Voltar à atual{% else %}Limpar{% endif %}</a>
                 </div>
             </form>
             {% endif %}
@@ -234,6 +229,7 @@
         `evento` saiu da condicao: o boletim do cabecalho ja anuncia o evento,
         e mante-lo aqui abria a secao "Atencao na rodada" sem nada dentro.
     {% endcomment %}
+    {% if not revisao_historica %}
     {% if risco_perda_estoque or notificacao or alerta or not pode_submeter or submissao_realizada or not rodada_ativa %}
     {% if somente_decisoes %}<h2 class="o-attention-title">Atenção na rodada</h2>{% endif %}
     <ul class="o-notes {% if somente_decisoes %}o-notes--decision{% endif %}">
@@ -253,6 +249,7 @@
         {% if alerta %}<li class="o-note o-note--error">{{ alerta }}</li>{% endif %}
     </ul>
     {% endif %}
+    {% endif %}
 
     {% if not somente_decisoes %}
     <section class="o-panel o-panel--action" aria-labelledby="decisoes-acesso-titulo">
@@ -265,16 +262,16 @@
     {% endif %}
 
     {% if somente_decisoes %}
-    {% if rodada_filtro %}
+    {% if revisao_historica %}
     <section class="o-panel o-panel--review-state" aria-label="Modo de revisão">
         <strong>Revisão da rodada {{ rodada_filtro }}</strong>
-        <span>Esta rodada está fechada. Os registros abaixo permanecem disponíveis para conferência, mas não podem ser alterados.</span>
+        <span>{% if rodada_exibida.fechada %}Rodada fechada.{% else %}Rodada fora do período de edição.{% endif %} Os registros estão disponíveis para consulta.</span>
     </section>
     {% endif %}
     <section class="o-flow" aria-labelledby="fluxo-titulo" data-decision-flow>
         <div class="o-flow__heading">
-            <h2 id="fluxo-titulo">Planeje, confira e envie</h2>
-            <p class="o-muted">Cada etapa permanece disponível para revisão antes da submissão oficial.</p>
+            <h2 id="fluxo-titulo">{% if revisao_historica %}Decisões registradas{% else %}Planeje, confira e envie{% endif %}</h2>
+            <p class="o-muted">{% if revisao_historica %}Navegue pelas etapas para consultar os registros da rodada.{% else %}Cada etapa permanece disponível para revisão antes da submissão oficial.{% endif %}</p>
         </div>
         <div class="o-flow__steps" role="tablist" aria-label="Etapas de decisão">
             <button type="button" class="o-flow__step" role="tab" aria-selected="true" aria-controls="etapa-compra" id="tab-compra" data-flow-target="compra"><span>1</span>Compra</button>
@@ -289,6 +286,13 @@
     <div class="o-decision-panels">
         <section class="o-panel o-panel--step" data-flow-panel="compra" role="tabpanel" id="etapa-compra" aria-labelledby="tab-compra">
             <h2 class="o-panel__title" data-step="1">Compra de matéria-prima</h2>
+            {% if revisao_historica %}
+            <ul class="o-list">
+                {% for c in compras_mp %}
+                <li>{{ c.quantidade_kg|floatformat:"-2" }} kg de {{ c.materia_prima.codigo }} · {{ c.cidade_fornecedora.nome }}</li>
+                {% empty %}<li class="o-empty">Nenhuma compra nesta rodada.</li>{% endfor %}
+            </ul>
+            {% else %}
             <p class="o-panel__hint">O pedido chega na rodada seguinte.</p>
             <form method="post">
                 {% csrf_token %}
@@ -306,10 +310,18 @@
                 {% endfor %}
             </ul>
             </section>
+            {% endif %}
         </section>
 
         <section class="o-panel o-panel--step" data-flow-panel="producao" role="tabpanel" id="etapa-producao" aria-labelledby="tab-producao">
             <h2 class="o-panel__title" data-step="2">Produção por produto</h2>
+            {% if revisao_historica %}
+            <ul class="o-list">
+                {% for p in producoes %}
+                <li>{{ p.produto.nome }} · planejadas {{ p.quantidade_planejada }} un. · produzidas {{ p.quantidade_produzida }} un.</li>
+                {% empty %}<li class="o-empty">Nenhuma produção nesta rodada.</li>{% endfor %}
+            </ul>
+            {% else %}
             <p class="o-panel__hint">A capacidade da linha limita o volume da rodada.</p>
             <form method="post">
                 {% csrf_token %}
@@ -354,16 +366,20 @@
                 {% endfor %}
             </ul>
             </section>
+            {% endif %}
         </section>
 
         <section class="o-panel o-panel--step" data-flow-panel="distribuicao" role="tabpanel" id="etapa-distribuicao" aria-labelledby="tab-distribuicao">
             <h2 class="o-panel__title" data-step="3">Distribuição</h2>
+            {% if not revisao_historica %}
             <p class="o-panel__hint">Sobra fica parada; falta deixa demanda na mesa.</p>
+            {% if guia_distribuicao.cidades %}{% include 'partials/mapa_distribuicao.html' %}{% endif %}
             <form method="post">
                 {% csrf_token %}
                 {{ envio_form.as_p }}
                 <button type="submit" name="enviar_envio" class="o-btn o-btn--primary" {% if not permite_edicao %}disabled{% endif %}>Registrar distribuição</button>
             </form>
+            {% endif %}
 
             <section class="o-decision-card" aria-label="Envios realizados">
             <h3>Envios realizados</h3>
@@ -379,6 +395,7 @@
 
         <section class="o-panel o-panel--step" data-flow-panel="investimentos" role="tabpanel" id="etapa-investimentos" aria-labelledby="tab-investimentos">
             <h2 class="o-panel__title" data-step="4">Investimentos</h2>
+            {% if not revisao_historica %}
             <p class="o-panel__hint">Marketing por cidade, máquinas e pessoas entram na rodada seguinte. Aplicação financeira rende 1,5% por rodada.</p>
             {% if limite_maquinas %}
             <p class="o-panel__hint">
@@ -393,6 +410,7 @@
                 {{ investimento_form.as_p }}
                 <button type="submit" name="enviar_investimento" class="o-btn o-btn--primary" {% if not permite_edicao %}disabled{% endif %}>Registrar investimento</button>
             </form>
+            {% endif %}
 
             <section class="o-decision-card" aria-label="Investimentos registrados">
             <h3>Investimentos registrados</h3>
@@ -414,12 +432,14 @@
         </section>
 
         <section class="o-panel o-panel--step" data-flow-panel="revisao" role="tabpanel" id="etapa-revisao" aria-labelledby="tab-revisao">
-            <h2 class="o-panel__title" data-step="5">Conferência final e submissão</h2>
+            <h2 class="o-panel__title" data-step="5">{% if revisao_historica %}Conferência da rodada {{ rodada_exibida.numero }}{% else %}Conferência final e submissão{% endif %}</h2>
+            {% if not revisao_historica %}
             <p class="o-panel__hint">
                 Isto é o que vai ser enviado{% if rodada_ativa %} na rodada {{ rodada_ativa.numero }}{% endif %}.
                 Depois de submeter, a rodada fica bloqueada para alterações; sem submeter, a
                 equipe assume os custos e a multa do §11.2.
             </p>
+            {% endif %}
             {% comment %}
                 A conferência mostrava "12 registro(s) disponível(is)" -- um
                 número que não se confere. Aqui está cada decisão da rodada,
@@ -427,7 +447,7 @@
             {% endcomment %}
             <div class="o-tablewrap">
                 <table class="o-table o-table--cartoes">
-                    <caption class="o-sr">Decisões registradas{% if rodada_ativa %} para a rodada {{ rodada_ativa.numero }}{% endif %}</caption>
+                    <caption class="o-sr">Decisões registradas{% if rodada_exibida %} para a rodada {{ rodada_exibida.numero }}{% endif %}</caption>
                     <thead>
                         <tr>
                             <th scope="col">Etapa</th>
@@ -482,12 +502,14 @@
                 formulário: os campos "descrição" e "quantidade" que existiam
                 aqui não eram lidos por regra nenhuma.
             {% endcomment %}
+            {% if not revisao_historica %}
             <form method="post">
                 {% csrf_token %}
                 <button type="submit" name="enviar_decisao" class="o-btn o-btn--primary" {% if not permite_edicao %}disabled{% endif %}>
                     Enviar submissão{% if rodada_ativa %} da rodada {{ rodada_ativa.numero }}{% endif %}
                 </button>
             </form>
+            {% endif %}
 
             <h3>Submissões anteriores</h3>
             <ul class="o-list">
@@ -506,6 +528,7 @@
 
 {% block scripts %}
 <script src="{% static 'js/rascunho.js' %}?v=20261014a" defer></script>
+{% if guia_distribuicao.cidades %}<script src="{% static 'js/mapa_distribuicao.js' %}" defer></script>{% endif %}
 {% if grafico_desempenho.labels and not somente_decisoes %}
 {{ grafico_desempenho|json_script:"dados-desempenho-painel" }}
 <script src="{% static 'js/chart.umd.min.js' %}" defer></script>

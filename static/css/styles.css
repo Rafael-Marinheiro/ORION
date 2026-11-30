@@ -1435,6 +1435,26 @@ html { scroll-behavior: smooth; }
 /* Mapa das praças (§9.1). O relevo é só sombreamento: a informação está na
    altura da barra e no rótulo, que continuam legíveis em preto e branco. */
 .o-mapa { display: block; width: 100%; height: auto; max-height: 26rem; margin: var(--o-4) 0 0; }
+.o-guia-mercado__layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(11rem, 1fr); align-items: start; gap: 1rem; }
+.o-guia-mercado__mapa { position: relative; container-type: inline-size; aspect-ratio: 680 / 480; background: #081827; border-radius: .4rem; }
+.o-guia-mercado__mapa img, .o-guia-mercado__mapa svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.o-guia-mercado__mapa line { stroke: #b2d3e6; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.o-guia-mercado__mapa circle { fill: #e1f5ff; stroke: #081827; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.o-guia-mercado__mapa .o-guia-mercado__trajeto { stroke: #f1c179; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.o-guia-mercado__mapa text { fill: #ffe1b0; stroke: #081827; stroke-width: 3; stroke-linejoin: round; paint-order: stroke; font-size: 18px; font-weight: 700; }
+.o-guia-mercado__pin { position: absolute; transform: translate(-50%, -50%); min-width: 24px; min-height: 24px; padding: .14rem .3rem; border: 1px solid #b2d3e6; border-radius: .25rem; background: #10253b; color: #f4f9ff; font: 650 .71rem/1.1 var(--o-sans); white-space: nowrap; cursor: pointer; }
+.o-guia-mercado__pin:hover { background: #23445e; }
+.o-guia-mercado__pin[aria-pressed="true"] { border-color: #f1c179; background: #263847; color: #ffe1b0; text-decoration: underline; text-underline-offset: .17em; z-index: 1; }
+.o-guia-mercado__pin:focus-visible { outline: 2px solid #f4f9ff; outline-offset: 2px; z-index: 2; }
+.o-guia-mercado__nome { display: none; }
+.o-guia-mercado__dados div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem; padding: .3rem 0; border-bottom: 1px solid var(--o-line); }
+.o-guia-mercado__dados dd { margin: 0; font-weight: 650; }
+@container (min-width: 500px) {
+    .o-guia-mercado__nome { display: inline; }
+    .o-guia-mercado__abreviacao { display: none; }
+    .o-guia-mercado__pin { min-height: 30px; font-size: .85rem; }
+}
+@media (max-width: 700px) { .o-guia-mercado__layout { grid-template-columns: 1fr; } }
 .o-mapa__parede { fill: var(--o-mapa-parede); stroke: var(--o-mapa-parede); stroke-width: 0.6; }
 .o-mapa__terra { fill: var(--o-panel-2); stroke: var(--o-line); stroke-width: 0.9; vector-effect: non-scaling-stroke; }
 .o-mapa__sombra { fill: #000; opacity: var(--o-mapa-sombra); }

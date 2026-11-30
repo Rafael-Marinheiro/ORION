@@ -21,7 +21,9 @@ from app.models import (
     CEOGrupoRodada,
     Cidade,
     CompraMateriaPrima,
+    ComposicaoProduto,
     Decisao,
+    DemandaCidadeProduto,
     Distribuicao,
     GameConfig,
     Grupo,
@@ -104,6 +106,46 @@ class DecisoesDaRodadaCorrenteTest(TestCase):
         self.assertEqual(
             sorted(c.rodada_pedido for c in contexto["compras_mp"]), [1, 2]
         )
+
+    def test_revisa_rodada_fechada_mesmo_com_outra_rodada_aberta(self):
+        self._comprar(1, 100)
+        self._comprar(2, 500)
+
+        resposta = self.client.get(reverse("decisoes_rodada"), {"rodada": "1"})
+
+        self.assertContains(resposta, "Revisão da rodada 1")
+        self.assertContains(resposta, "100 kg de MP1")
+        self.assertNotContains(resposta, "500 kg de MP1")
+        self.assertFalse(resposta.context["permite_edicao"])
+        self.assertIsNone(resposta.context["evento"])
+
+    def test_tentativa_de_envio_da_revisao_nao_submete_rodada_aberta(self):
+        resposta = self.client.post(
+            reverse("decisoes_rodada") + "?rodada=1", {"enviar_decisao": "1"}
+        )
+        self.assertEqual(resposta.status_code, 302)
+        self.assertFalse(Decisao.objects.filter(grupo=self.grupo, rodada=2).exists())
+
+    def test_guia_publico_respeita_as_opcoes_do_formulario_e_o_teto_por_produto(self):
+        ComposicaoProduto.objects.create(
+            produto=self.produto, materia_prima=self.mp, quantidade_por_unidade=300,
+        )
+        DemandaCidadeProduto.objects.create(
+            cidade=self.cidade, produto=self.produto, demanda_maxima=1800,
+        )
+        Cidade.objects.create(nome="Praça legada", distancia_km=10, demanda=0)
+        cidade_sem_ponto = Cidade.objects.create(nome="Praça nova", distancia_km=60, demanda=12)
+
+        resposta = self.client.get(reverse("decisoes_rodada"))
+        guia = resposta.context["guia_distribuicao"]
+        pracas = {cidade["id"]: cidade for cidade in guia["cidades"]}
+
+        self.assertEqual(set(pracas), {self.cidade.pk, cidade_sem_ponto.pk})
+        self.assertEqual(guia["produtos_kg"], {self.produto.pk: 300.0})
+        self.assertEqual(pracas[self.cidade.pk]["limites"], {self.produto.pk: 1800})
+        self.assertEqual(pracas[self.cidade.pk]["frete_viagem"], 1950.0)
+        self.assertIsNone(pracas[cidade_sem_ponto.pk]["ponto"])
+        self.assertContains(resposta, 'id="orion-guia-distribuicao"')
 
     def test_a_conferencia_mostra_cada_decisao_com_o_que_ela_faz(self):
         self._comprar(2, 500)
