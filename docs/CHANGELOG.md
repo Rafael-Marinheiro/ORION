@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## Não publicado — evolução do fluxo da turma
+
+- As equipes podem consultar decisões de rodadas anteriores em modo de leitura.
+- Distribuição ganhou mapa de praças, teto público do produto e estimativa de frete pelo lote. A praça selecionada tem sublinhado e os marcadores têm foco visível pelo teclado.
+- O catálogo opcional ganhou dois eventos regionais favoráveis e dois adversos, com efeitos de demanda ou frete.
+- A proposta de pesquisa paga, satisfação e infraestrutura agora tem protótipo navegável no repositório.
+
 ## Não publicado — 2026-09-20
 
 - Base regional conferida com IBGE e fontes rodoviárias; demanda recalculada.

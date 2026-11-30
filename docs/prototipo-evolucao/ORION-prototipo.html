@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORION · Protótipo de evolução</title>
+<style>
+:root{color-scheme:dark;--base:#081321;--panel:#101f31;--edge:#2c4259;--text:#edf5ff;--muted:#adc1d7;--cyan:#79dbff;--gold:#f1c179;--good:#9ae2c2;--alert:#ffaaa0;--display:"Bahnschrift","Arial Narrow",Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--base);color:var(--text);font:16px/1.52 "Segoe UI",system-ui,sans-serif}button,select,input{font:inherit}a{color:var(--cyan)}button{cursor:pointer;color:inherit}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:3px}[hidden]{display:none!important}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.skip:focus{position:fixed;width:auto;height:auto;clip-path:none;z-index:3;padding:.6rem;background:var(--base)}
+.shell{display:grid;grid-template-columns:216px minmax(0,1fr);min-height:100vh}aside{border-right:1px solid var(--edge);background:#0c1928;padding:24px 14px;display:flex;flex-direction:column;gap:24px}.brand{display:flex;align-items:center;gap:10px;padding:0 9px;font:700 1.65rem var(--display);letter-spacing:.12em}.brand img{width:44px;height:44px;object-fit:contain}.brand small{display:block;font:600 .69rem "Segoe UI",sans-serif;color:var(--muted);letter-spacing:.02em;margin-top:3px}nav{display:grid;gap:4px}.nav-btn{display:flex;align-items:center;gap:12px;background:transparent;border:1px solid transparent;text-align:left;padding:11px 10px;border-radius:5px;color:var(--muted);min-height:44px}.nav-btn[aria-current="page"]{color:var(--cyan);border-color:#325371;background:#172b40;box-shadow:inset 3px 0 var(--cyan)}.nav-btn:hover,.secondary:hover{background:#203853;color:var(--text)}.icon{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}.doc{padding:0 10px;font-size:.86rem;margin-top:auto}
+main{max-width:1540px;width:100%;margin:auto;padding:22px clamp(16px,3.3vw,54px) 40px;align-self:start}.board{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:13px;border-bottom:1px solid var(--edge);font-size:.89rem;color:var(--muted)}.board strong{color:var(--text)}.tag{display:inline-block;border:1px solid #405e78;padding:4px 9px;border-radius:4px;color:var(--cyan);font-size:.76rem;font-weight:650}.round{color:var(--gold);font-variant-numeric:tabular-nums}.section-header{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:25px 0 17px}.section-header p{margin:4px 0 0}.section-header h1{margin:0;font:700 clamp(2rem,4vw,3.5rem)/1.03 var(--display);letter-spacing:-.035em}h2,h3,p{margin-top:0}h2{font:650 1.42rem/1.22 var(--display);margin-bottom:9px}h3{font-size:1rem;margin-bottom:6px}.muted,p{color:var(--muted)}.callout{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#251f19;border:1px solid #695536;border-left:3px solid var(--gold);padding:11px 15px;margin-bottom:14px}.callout p{margin:2px 0 0;color:#e4d3bc;font-size:.875rem}.callout .icon{color:var(--gold)}.callout-copy{display:flex;align-items:center;gap:12px}.callout .secondary{white-space:nowrap}.primary,.secondary{min-height:44px;border-radius:5px;padding:8px 13px;font-weight:650}.primary{background:var(--cyan);border:1px solid var(--cyan);color:#072131}.primary:hover{background:#b6edff}.secondary{border:1px solid #41617d;background:#14273a}.layout{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(240px,1fr);gap:15px;align-items:start}.panel{background:var(--panel);border:1px solid var(--edge);padding:17px 19px;border-radius:7px;min-width:0}.rail{display:grid;gap:13px}.plant{margin:0;border:1px solid #35506d;background:#071737;border-radius:7px;overflow:hidden}.scene{position:relative}.scene img{display:block;width:100%;height:auto}.hot{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;background:#081a30ef;border:1px solid #84d5ff;color:#e9f7ff;border-radius:5px;padding:7px 10px;min-height:40px;font-size:clamp(.65rem,1.1vw,.9rem);white-space:nowrap;font-weight:650;box-shadow:0 4px 14px #030c22b0}.hot:hover{background:#254768}.plant figcaption{padding:9px 12px;color:var(--muted);font-size:.84rem;background:#0d1d30}.mobile-zones{display:none}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.stat{border-top:2px solid #365676;padding:10px 8px;background:#0b1929}.stat small{display:block;color:var(--muted);font-size:.8rem}.stat strong{display:block;font:650 clamp(1.15rem,2.4vw,1.9rem)/1.28 var(--display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.stat.gold{border-color:#a48252}.stat.gold strong,.gold-text{color:var(--gold)}.good{color:var(--good)}.loss{color:var(--alert)!important}.data-list{margin:7px 0 0}.data-list div{display:flex;justify-content:space-between;gap:15px;border-top:1px solid var(--edge);padding:8px 0}.data-list dt{color:var(--muted)}.data-list dd{margin:0;font-weight:650;text-align:right;overflow-wrap:anywhere}.panel p:last-child{margin-bottom:0}.bar{display:flex;height:11px;overflow:hidden;border-radius:3px;background:#24364c;margin:9px 0 4px}.bar span{width:var(--fill);background:var(--cyan);transition:width .18s ease}.bar .rival{background:#4d6484}.bar .rival:last-child{background:#9bacc3}.bar-row{margin-top:12px}.bar-row small,.note{color:var(--muted);font-size:.82rem}.step-list{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 0;padding:0;list-style:none;color:var(--muted);font-size:.79rem}.step-list li{border-top:2px solid #344b64;padding-top:5px;flex:1 1 7rem}.step-list li.active{color:var(--cyan);border-color:var(--cyan)}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.catalog-card{min-height:220px;display:flex;flex-direction:column}.catalog-card p{margin-bottom:10px}.catalog-card strong{color:var(--cyan)}.catalog-card small{margin-top:auto;color:var(--muted)}.code-icon{display:grid;place-items:center;font:700 1.2rem var(--display);width:39px;height:39px;border:1px solid #49769e;background:#203b53;color:var(--cyan);margin-bottom:12px;border-radius:3px}.catalog-toolbar{display:flex;gap:7px;margin-bottom:12px}.catalog-toolbar [aria-pressed="true"]{border-color:var(--cyan);color:var(--cyan)}.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field-grid label,.field{display:grid;gap:5px;font-weight:650}select,input[type="number"]{border:1px solid #45637d;border-radius:4px;background:#0b1929;color:var(--text);padding:8px;min-height:44px;width:100%}input[type="range"]{width:100%;accent-color:var(--cyan);min-height:36px}input[type="checkbox"]{width:20px;height:20px;accent-color:var(--cyan)}.switch{display:flex;min-height:44px;align-items:center;gap:8px}.next{margin-top:14px}.split{border-top:1px solid var(--edge);padding-top:12px;margin-top:13px}.notice{display:block;margin-top:13px;color:var(--gold)}.success{border-color:#3d7868;color:var(--good)}
+@media(max-width:1050px){.shell{grid-template-columns:174px minmax(0,1fr)}.layout{grid-template-columns:minmax(0,1fr) minmax(215px,.55fr)}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.rail{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.shell{display:block}aside{border-right:0;border-bottom:1px solid var(--edge);padding:8px 12px 11px;gap:6px}.brand{font-size:1.15rem;padding:0 3px}.brand img{width:32px;height:32px}.brand small,.doc{display:none}nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.nav-btn{font-size:.78rem;padding:5px 4px;gap:5px;justify-content:center}.nav-btn .icon{width:16px;height:16px}main{padding-top:12px}.board{font-size:.78rem;flex-wrap:wrap}.section-header{margin-top:17px;align-items:start;flex-direction:column;gap:7px}.callout{align-items:start;flex-direction:column}.callout .secondary{width:100%}.rail,.grid{grid-template-columns:1fr}.panel{padding:13px}.hot{display:none}.mobile-zones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:6px;background:#0d1d30}.mobile-zones button{font-size:.82rem;padding:5px}.step-list{display:none}.stats .stat{padding:7px 4px}.stat small{font-size:.72rem}.catalog-card{min-height:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+.journey{display:flex;gap:6px;margin:15px 0 0;list-style:none;padding:0}.journey li{flex:1;min-width:0}.journey button{width:100%;min-height:44px;padding:6px 8px;border:1px solid var(--edge);background:var(--panel);text-align:left;border-radius:4px;font-size:.88rem}.journey button[aria-current="step"]{color:var(--cyan);border-color:var(--cyan)}.journey small{display:block;color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.view-link{border-top:1px solid var(--edge);padding-top:12px}.view-link svg{color:var(--gold)}.chart{display:grid;gap:8px;margin-top:10px}.chart-row{display:grid;grid-template-columns:minmax(66px,95px) minmax(40px,1fr) minmax(55px,max-content);align-items:center;gap:9px;font-size:.85rem}.track{background:#263b53;border-radius:3px;height:10px;position:relative}.track i{display:block;position:absolute;left:var(--offset,0%);width:var(--length);height:100%;border-radius:3px;background:var(--cyan)}.track .accent{background:var(--gold)}.track .negative{background:var(--alert)}.track.zero::before{content:"";position:absolute;left:50%;height:16px;top:-3px;border-left:1px solid #b5c7d8}.chart-row strong{text-align:right;font-variant-numeric:tabular-nums}.teacher-status{border-top:1px solid var(--edge);padding:7px 0;margin:0}.teacher-status p{margin:0}.teacher-status strong{display:block}.mini-title{margin-top:16px}.stack{display:grid;gap:12px}.study-offer{margin-top:12px}.study-offer p{margin-bottom:8px}button:disabled{cursor:default;opacity:.65}.identity{display:flex;gap:5px;align-items:center}.step-no{color:var(--gold);font-weight:700;margin-right:4px}.step-done{color:var(--good)}.context-line{padding-bottom:8px;color:var(--muted)}
+@media(max-width:620px){.journey{flex-wrap:wrap}.journey li{flex:1 1 30%}.journey button{font-size:.76rem}.journey small{font-size:.67rem}.chart-row{grid-template-columns: minmax(55px,80px) minmax(35px,1fr) minmax(46px,max-content);font-size:.79rem}}
+.analytics-grid{display:grid;gap:13px;margin-top:13px}.analytic-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.chart-frame{margin:0}.chart-frame svg{display:block;width:100%;height:auto;max-height:330px;overflow:visible}.chart-grid{stroke:#39536b;stroke-dasharray:4 4}.chart-axis{stroke:#8ca4bb}.chart-label{fill:var(--muted);font:15px "Segoe UI",sans-serif}.chart-path{fill:none;stroke-width:2.5;vector-effect:non-scaling-stroke}.legend{display:flex;gap:7px 16px;flex-wrap:wrap;list-style:none;padding:0;margin:9px 0;color:var(--muted);font-size:.86rem}.legend span{display:inline-block;width:16px;border-top:3px solid var(--series);margin-right:6px;vertical-align:middle}.analytics-table{border-collapse:collapse;width:100%;font-size:.9rem}.analytics-table caption{text-align:left;color:var(--muted);padding:5px 0}.analytics-table th,.analytics-table td{padding:8px 7px;border-top:1px solid var(--edge);text-align:left}.analytics-table td:last-child,.analytics-table th:last-child{text-align:right}.analytics-table .own-team{background:#193149;color:#e5f6ff}.trophy{width:1.15em;height:1.15em;margin-right:4px;vertical-align:-.18em;stroke-width:1.8}.trophy--1{color:var(--gold)}.trophy--2{color:#c4d2df}.trophy--3{color:#d99364}.history-details{margin-top:10px;color:var(--muted)}.history-details summary{cursor:pointer;min-height:36px;display:list-item}.comparison{font-size:.81rem;margin-top:5px;display:block;color:var(--muted)}.chart-desc{margin-bottom:3px}.workspace-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+@media(min-width:1250px){.analytic-metrics{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:620px){.analytic-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-table{font-size:.78rem}.analytics-table th,.analytics-table td{padding:7px 3px}.chart-label{font-size:19px}.history-details{font-size:.85rem}}
+.map-layout{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(210px,1fr);gap:14px;align-items:start}.map-face{position:relative;aspect-ratio:435/255;isolation:isolate;background:#0a1829;border:1px solid var(--edge);border-radius:7px}.map-face img,.map-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.map-lines .route{stroke:#f1c179;stroke-width:1.7;stroke-dasharray:4 4}.map-lines .leader{stroke:#91b5cf;stroke-width:.75}.map-lines .anchor{fill:#a8ddff}.map-lines .base{fill:var(--gold);stroke:#081321;stroke-width:1}.map-pin{position:absolute;transform:translate(-50%,-50%);min-width:30px;min-height:27px;padding:3px 5px;border:1px solid #63829d;border-radius:4px;color:var(--text);background:#122a40;font-size:.7rem;line-height:1}.map-pin[aria-pressed="true"]{border-color:var(--gold);color:var(--gold);background:#243245;z-index:1}.map-pin.researched::after{content:"✓";padding-left:3px;color:var(--good)}.map-pin:hover{background:#25445e}.map-caption{margin-top:7px;font-size:.82rem}.map-public{border-left:2px solid #526f89;padding-left:11px}.map-public h3{margin-top:3px}.map-selector{display:block;margin-top:10px}.teacher-navigation{display:flex;flex-wrap:wrap;gap:5px;padding:0;margin:12px 0;list-style:none}.teacher-navigation button[aria-pressed="true"]{border-color:var(--cyan);color:var(--cyan)}
+@media(max-width:850px){.map-layout{grid-template-columns:1fr}}
+@media(max-width:620px){.map-pin{min-height:22px;min-width:23px;padding:2px 3px;font-size:.62rem}.map-public{border-left:0;border-top:1px solid var(--edge);padding:9px 0 0}.teacher-navigation .secondary{font-size:.82rem;padding:6px 8px}}
+.scoped-alerts{margin:0 0 13px;padding:10px 13px;background:#241f19;border:1px solid #6b5638;border-left:3px solid var(--gold);border-radius:4px}.scoped-alerts h2{font-size:1rem;margin:0 0 3px;color:var(--gold)}.scoped-alerts ul{margin:1px 0;padding-left:1.2rem;color:#f1e1c9;font-size:.87rem}.scoped-alerts li+li{margin-top:4px}.market-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.market-grid label{display:grid;gap:5px;font-weight:650}
+@media(max-width:620px){.market-grid{grid-template-columns:1fr}}
+.map-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;flex-wrap:wrap}.map-tools select{width:auto;max-width:100%}.map-tools label{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--muted)}.map-pin[data-tier="2"]{background:#1b3c52}.map-pin[data-tier="3"]{background:#245064}.map-pin[data-tier="unknown"]{border-style:dashed;color:#b0c0d1;background:#152333}.map-pin[data-compared="true"]{box-shadow:0 0 0 2px #9ae2c2}.map-pin[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}.map-compare{border-top:1px solid var(--edge);margin-top:14px;padding-top:12px}.compare-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.compare-card{background:#0d1b2b;border:1px solid var(--edge);padding:10px;border-radius:5px}.compare-card .actions{margin-top:8px}.compare-card .secondary{font-size:.85rem}.compare-card h4{margin:3px 0}.report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.report-grid section{min-width:0}.report-grid h4{margin:10px 0 3px}.scenario-toolbar{display:flex;align-items:end;gap:8px;flex-wrap:wrap}.scenario-toolbar label{max-width:300px;flex:1 1 210px}.scenario-toolbar button{flex:none}
+@media(max-width:850px){.report-grid{grid-template-columns:1fr}}
+@media(max-width:620px){.compare-cards{grid-template-columns:1fr}}
+.map-face{container:mapa / inline-size;aspect-ratio:680/480;border-color:#36546e;background:radial-gradient(circle at 47% 43%,#152d43 0,#0b1b2d 72%)}.map-face::before{content:"";position:absolute;inset:0;border-radius:inherit;background-image:radial-gradient(circle,#55718b 1px,transparent 1px);background-size:18px 18px;opacity:.16;z-index:-1}.map-face img{z-index:0}.map-lines{z-index:1;overflow:visible}.map-lines .leader{stroke:#9db7c9;stroke-width:1;opacity:.6}.map-lines .leader.active{stroke:var(--gold);stroke-width:1.55;opacity:1}.map-lines .anchor{fill:#c5e2f3;stroke:#0b1b2d;stroke-width:1.2}.map-lines .anchor.active{fill:var(--gold);stroke:#f8e0af;stroke-width:1.4}.map-lines .base{fill:var(--gold);stroke:#0b1b2d;stroke-width:1.5}.map-lines .route{fill:none;stroke:var(--gold);stroke-width:2;stroke-dasharray:6 5;stroke-linecap:round}.map-lines .base-label{fill:#f9d7a7;stroke:#0b1b2d;stroke-width:3.2;paint-order:stroke;font:650 17px "Segoe UI",sans-serif}.map-lines .compass{fill:#a8bfd2;stroke:#a8bfd2;stroke-width:1.1}.map-lines .north-label{fill:#adc1d7;font:700 15px "Segoe UI",sans-serif}.map-pin{z-index:2;min-width:31px;min-height:25px;padding:4px 7px;border-color:#7895aa;border-radius:4px;background:#173048;box-shadow:0 2px 6px #060f19a6;font-size:.73rem;font-weight:650;white-space:nowrap}.map-pin[aria-pressed="true"]{z-index:3;border-color:var(--gold);color:#ffe0aa;background:#323145}.map-pin:focus-visible{z-index:4}.map-pin[data-tier="1"]{background-color:#182b42}.map-pin[data-tier="2"]{background-color:#20455f}.map-pin[data-tier="3"]{background-color:#2b6178}.map-pin[data-tier="unknown"]{background-color:#121f2f}.map-pin .pin-long{display:none}.map-tools{align-items:end}.map-legend{display:flex;gap:6px 10px;flex-wrap:wrap;font-size:.78rem;color:var(--muted);margin:0;padding:0;list-style:none}.map-key{display:inline-block;width:.8rem;height:.8rem;border:1px solid #8ba4b8;border-radius:3px;margin-right:4px;vertical-align:-.1rem;background:#182b42}.map-key.mid{background:#20455f}.map-key.high{background:#2b6178}.map-key.missing{border-style:dashed;background:#121f2f}
+.map-face{background:#081827}
+.map-lines .leader{stroke:#b2d3e6;opacity:1;vector-effect:non-scaling-stroke}
+.map-lines .anchor{fill:#e1f5ff;stroke:#081827;vector-effect:non-scaling-stroke}
+.map-pin{border-color:#b2d3e6;color:#f4f9ff;font:650 .8rem/1.15 "Segoe UI",system-ui,sans-serif;text-shadow:0 1px 2px #081522}
+.map-pin[aria-pressed="true"]{border-color:var(--gold);background:#263847;color:#ffe1b0;text-decoration:underline;text-underline-offset:.17em}
+.map-pin:focus-visible{outline:2px solid #f4f9ff;outline-offset:2px}
+.map-pin.researched::after{position:absolute;top:-4px;right:-5px;display:grid;place-items:center;padding:0;width:13px;height:13px;border-radius:50%;border:1px solid #9ae2c2;color:#aef4d6;background:#153429;font-size:9px;text-shadow:none}
+@container mapa (min-width:500px){.map-pin{min-height:32px;font-size:.875rem}.map-pin .pin-short{display:none}.map-pin .pin-long{display:inline}}
+@media(max-width:620px){.map-pin{min-height:24px;min-width:24px;padding:2px 4px;font-size:.71rem}.map-caption{margin-bottom:5px}}
+</style>
+</head>
+<body>
+<a class="sr skip" href="#conteudo">Pular para o conteúdo</a>
+<svg class="sr" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-factory" viewBox="0 0 24 24"><path d="M3 21V8l6 4V8l6 4V4h4l2 17zM7 17h2m3 0h2m3 0h2"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10m-4-16 9 4"/></symbol>
+<symbol id="i-market" viewBox="0 0 24 24"><path d="M3 20h18M5 17v-5m5 5V9m5 8v-4m5 4V5M4 9l6-4 5 4 5-6"/></symbol>
+<symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2m1-16a3 3 0 0 1 0 6m1 4a4 4 0 0 1 4 4v2"/></symbol>
+<symbol id="i-infra" viewBox="0 0 24 24"><path d="M3 21h18V8L12 3 3 8zm4 0V10h10v11m-10-7h10m-10 3.5h10"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M7 4h10l3 3v13H4V4h3zm0 0v3h10V4m-9 9 3 3 5-5"/></symbol>
+<symbol id="i-news" viewBox="0 0 24 24"><path d="M3 9h4l11-5v16L7 15H3zm4 6 2 6h3l-2-5m11-7 2-1m-2 7 2 1"/></symbol>
+<symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 1v5m-4 2h8"/></symbol>
+</svg>
+<div class="shell">
+<aside>
+ <div class="brand"><img src="../../static/img/orion-emblem.png" alt=""><div>ORION<small>Simulador gerencial</small></div></div>
+ <nav aria-label="Áreas da fábrica">
+ <button class="nav-btn" data-screen="fabrica"><svg class="icon" aria-hidden="true"><use href="#i-factory"/></svg>Fábrica</button>
+ <button class="nav-btn" data-screen="compra"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Decisões</button>
+ <button class="nav-btn" data-screen="catalogo"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>Catálogo</button>
+ <button class="nav-btn" data-screen="resultados"><svg class="icon" aria-hidden="true"><use href="#i-market"/></svg>Resultados</button>
+ <button class="nav-btn" data-screen="ranking"><svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg>Ranking</button>
+ <button class="nav-btn view-link" data-screen="professor"><svg class="icon" aria-hidden="true"><use href="#i-market"/></svg>Professor</button>
+ </nav>
+ <a class="doc" href="ORION-proposta-de-evolucao.md">Documento da proposta</a>
+</aside>
+<main id="conteudo">
+ <header class="board"><span id="board-identity"><strong>Equipe Vega</strong> / Natal, RN</span><span class="round" id="board-round">Rodada 5 de 8 · aberta</span><span class="tag">Protótipo · dados fictícios</span></header>
+ <ol class="journey" id="journey" aria-label="Etapas da decisão" hidden>
+  <li><button data-screen="compra"><span class="step-no">1</span> Compra<small id="step-compra"></small></button></li>
+  <li><button data-screen="producao"><span class="step-no">2</span> Produção<small id="step-producao"></small></button></li>
+  <li><button data-screen="mercado"><span class="step-no">3</span> Distribuição e preço<small id="step-mercado"></small></button></li>
+  <li><button data-screen="pessoas"><span class="step-no">4</span> Investimentos<small id="step-pessoas"></small></button></li>
+  <li><button data-screen="conferencia"><span class="step-no">5</span> Conferência<small id="step-conferencia"></small></button></li>
+ </ol>
+ <section id="fabrica" data-view>
+  <header class="section-header"><div><h1>Sua fábrica</h1><p>Explore as áreas da planta para preparar as decisões da rodada.</p></div></header>
+  <div class="callout"><div class="callout-copy"><svg class="icon" aria-hidden="true"><use href="#i-news"/></svg><div><strong>Boletim da rodada · Demanda em alta em Recife</strong><p>Revise os preços e o volume antes de planejar a expedição.</p></div></div><button class="secondary" data-screen="mercado">Analisar mercado</button></div>
+  <div class="layout">
+   <figure class="plant"><div class="scene">
+    <img src="orion-fabrica.png" alt="Vista isométrica da fábrica, com linhas de produção à esquerda, armazém ao centro, docas à direita e escritório à frente." width="1672" height="941">
+    <button class="hot" style="left:25%;top:39%" data-screen="catalogo"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>Linhas A, B e C</button>
+    <button class="hot" style="left:59%;top:40%" data-screen="infra"><svg class="icon" aria-hidden="true"><use href="#i-infra"/></svg>Armazém</button>
+    <button class="hot" style="left:83%;top:56%" data-screen="mercado"><svg class="icon" aria-hidden="true"><use href="#i-market"/></svg>Expedição</button>
+    <button class="hot" style="left:43%;top:77%" data-screen="pessoas"><svg class="icon" aria-hidden="true"><use href="#i-people"/></svg>Equipe</button>
+   </div><figcaption>Selecione uma área para consultar seus dados.</figcaption>
+   <div class="mobile-zones"><button class="secondary" data-screen="catalogo">Linhas A, B e C</button><button class="secondary" data-screen="infra">Armazém</button><button class="secondary" data-screen="mercado">Expedição</button><button class="secondary" data-screen="pessoas">Equipe</button></div>
+   </figure>
+   <div class="rail">
+    <div class="panel"><h2>Situação da planta</h2><dl class="data-list"><div><dt>Caixa</dt><dd id="factory-cash"></dd></div><div><dt>Satisfação</dt><dd>72 / 100</dd></div><div><dt>Operadores</dt><dd>80</dd></div></dl></div>
+    <div class="panel"><h2>Carga por linha</h2><div class="bar-row"><strong>Atlas</strong><div class="bar" aria-hidden="true"><span style="--fill:82%"></span></div><small>82% da capacidade</small></div><div class="bar-row"><strong>Brisa</strong><div class="bar" aria-hidden="true"><span style="--fill:63%"></span></div><small>63% · vence nesta rodada</small></div><div class="bar-row"><strong>Cobalto</strong><div class="bar" aria-hidden="true"><span style="--fill:47%"></span></div><small>47% da capacidade</small></div></div>
+   </div>
+  </div>
+  <div class="workspace-actions"><button class="primary" data-screen="compra">Planejar decisões da rodada</button><button class="secondary" data-screen="resultados">Ver resultados publicados</button></div>
+ </section>
+ <section id="catalogo" data-view hidden>
+  <header class="section-header"><div><h1>Catálogo industrial</h1><p>Confira composição, custo e fornecedores antes de produzir.</p></div></header>
+  <div class="catalog-toolbar" role="group" aria-label="Tipo de item"><button class="secondary" id="show-products" aria-controls="products" aria-pressed="true">Produtos</button><button class="secondary" id="show-materials" aria-controls="materials" aria-pressed="false">Matérias-primas</button></div>
+  <div class="grid" id="products"></div><div class="grid" id="materials" hidden></div>
+  <button class="primary next" data-screen="compra">Planejar compras</button>
+ </section>
+ <section id="compra" data-view hidden>
+  <header class="section-header"><div><h1>Compra de insumos</h1><p>Planeje a reposição para a próxima rodada.</p></div></header>
+  <div class="layout"><div class="panel"><h2>Pedido de liga-base (MP1)</h2><div class="field-grid"><label>Fornecedor<select id="supplier"><option value="Fortaleza">Fortaleza, CE</option><option value="Maceió">Maceió, AL</option></select></label><label>Quantidade (kg)<input type="number" id="purchase" min="0" max="20000" step="1" value="10000"></label></div>
+  <dl class="data-list"><div><dt>Mercadoria a R$ 3/kg</dt><dd id="purchase-cost"></dd></div><div><dt>Recebimento previsto</dt><dd>Rodada 6</dd></div></dl>
+  <p class="note split">O total mostrado é o valor da mercadoria. O fechamento calcula o frete conforme o fornecedor e a carga.</p><div class="actions"><button class="secondary" data-screen="catalogo">Consultar catálogo</button><button class="primary" data-next="producao" data-complete="compra">Guardar e avançar</button></div></div>
+  <div class="panel"><h2>Estoque disponível</h2><p>O pedido de hoje não entra no estoque usado para produzir nesta rodada.</p><dl class="data-list"><div><dt>Liga-base (MP1)</dt><dd>60.000 kg</dd></div><div><dt>Consumo de MP1 no Atlas</dt><dd>120 kg/un.</dd></div></dl></div></div>
+ </section>
+ <section id="producao" data-view hidden>
+  <header class="section-header"><div><h1>Produção</h1><p>Defina o lote do Atlas a partir dos insumos já disponíveis.</p></div></header>
+  <div class="layout"><div class="panel"><h2>Linha A · Módulo Atlas</h2><label class="field">Quantidade planejada (un.)<input type="number" id="production" min="0" max="500" step="1" value="400"></label>
+  <dl class="data-list"><div><dt>Liga-base requerida</dt><dd id="production-material"></dd></div><div><dt>Saldo projetado para oferta</dt><dd id="available-output"></dd></div></dl>
+  <div class="actions"><button class="secondary" data-screen="compra">Voltar</button><button class="primary" data-next="mercado" data-complete="producao">Guardar e avançar</button></div></div>
+  <div class="panel"><h2>Uso do insumo limitante</h2><div class="chart" id="production-chart"></div><p class="note split">Limite de 500 un. pela MP1. A MP1 comprada na etapa anterior só chega na rodada 6.</p></div></div>
+ </section>
+ <section id="mercado" data-view hidden>
+  <header class="section-header"><div><h1>Mercado e preços</h1><p>Teste o preço de uma oferta e compare volume e contribuição.</p></div></header>
+  <div class="scoped-alerts" id="market-alerts" hidden><h2>Avisos desta oferta</h2><ul id="market-alert-list" aria-live="polite"></ul></div>
+  <div class="panel"><h2>Mapa de praças</h2><div class="map-tools"><label>Camada do mapa<select id="map-mode"><option value="ceiling">Teto público de demanda</option><option value="freight">Custo por viagem</option><option value="research">Demanda pesquisada</option></select></label><ul class="map-legend" id="map-legend" aria-label="Legenda da camada do mapa"></ul></div><div class="map-layout"><div>
+   <div class="map-face" id="market-map" role="group" aria-label="Mapa de praças de venda"><img src="../../static/img/orion-mapa-distribuicao.svg" alt=""></div>
+   <p class="note map-caption">A linha tracejada mostra o destino selecionado, com origem em Natal. A distância rodoviária aparece na ficha. <span id="map-status-keys">✓ Pesquisa contratada · contorno verde: em comparação.</span></p>
+  </div><div class="map-public"><label class="map-selector">Selecionar praça<select id="city"></select></label><h3 id="city-public-name" class="mini-title"></h3><dl class="data-list"><div><dt>Distância desde Natal</dt><dd id="city-distance"></dd></div><div><dt>Teto público por produto</dt><dd id="city-ceiling"></dd></div><div><dt>Frete por viagem</dt><dd id="city-trip-cost"></dd></div><div><dt>Pesquisa da rodada</dt><dd id="city-study-state"></dd></div></dl><div class="actions"><button id="go-study" class="secondary">Ver opções de pesquisa</button><button id="map-compare-add" class="secondary">Adicionar à comparação</button></div><p id="map-compare-status" class="note" role="status"></p></div></div>
+   <div class="map-compare" id="map-compare" hidden><h3>Comparar praças</h3><p class="note">Até três praças para o mesmo produto e volume da sua oferta. Os fretes consideram o número inteiro de viagens.</p><div class="compare-cards" id="compare-cards"></div></div>
+  </div>
+  <div class="layout next">
+   <div class="panel"><h2>Montar oferta</h2>
+    <div class="market-grid"><label>Produto<select id="product"><option value="A">A · Módulo Atlas</option><option value="B">B · Composto Brisa</option><option value="C">C · Conjunto Cobalto</option></select></label><label>Preço de venda (R$/un)<input id="price" type="number" min="1" max="15000" step="0.01" value="3200"></label><label>Quantidade ofertada<input id="offer" type="number" min="1" max="900" step="1" value="450"></label></div>
+    <div class="stats" aria-live="polite"><div class="stat"><small>Vendas estimadas</small><strong id="units"></strong></div><div class="stat"><small>Participação</small><strong id="share"></strong></div><div class="stat gold"><small>Contribuição direta</small><strong id="profit"></strong></div></div>
+    <p class="split note" id="market-message"></p>
+    <div class="actions"><button class="secondary" data-screen="producao">Voltar</button><button class="primary" data-next="pessoas" data-complete="mercado">Guardar e avançar</button></div>
+   </div>
+   <div class="panel"><h2>Cenário de disputa</h2><p class="note" id="demand-source"></p><dl class="data-list"><div><dt>Demanda simulada</dt><dd id="market-demand"></dd></div><div><dt>Referência média</dt><dd id="average"></dd></div><div><dt>Peso do seu preço</dt><dd id="weight"></dd></div><div><dt>Custo direto por un.</dt><dd id="unit-cost"></dd></div><div><dt>Frete estimado</dt><dd id="freight"></dd></div></dl><div class="bar" id="market-bar" aria-hidden="true"><span></span><span class="rival"></span><span class="rival"></span></div><p id="rivals" class="note"></p></div>
+  </div>
+  <div class="panel study-offer" id="market-study"><h2>Pesquisa de mercado</h2><p>Consulte a faixa de procura estimada, o histórico disponível e quanto a oferta pode render em três cenários para a praça selecionada.</p>
+   <p class="context-line" id="study-budget"></p><button class="secondary" id="study-buy">Contratar pesquisa por R$ 6.500</button>
+   <div class="split" id="study-report" hidden><h3 id="study-title"></h3><p class="note" id="study-signal"></p>
+    <div class="report-grid"><section><h4>Procura estimada por produto</h4><p class="note">Faixas da rodada 5, em unidades. O ponto central é uma hipótese de planejamento.</p><div class="chart" id="study-chart"></div></section>
+    <section><h4 id="study-history-title">Histórico publicado</h4><p class="note" id="study-history-note"></p><div id="study-history-table"></div></section></div>
+    <div class="split"><h4>Resultado da sua oferta em três cenários</h4><p class="note" id="study-sensitivity-note"></p><div id="study-sensitivity"></div>
+    <div class="scenario-toolbar next"><label class="field">Procura usada no simulador<select id="study-scenario"><option value="low">Baixa · limite inferior</option><option value="mid">Central · meio da faixa</option><option value="high">Alta · limite superior</option></select></label><button id="apply-study" class="secondary">Usar na simulação</button><button id="reset-study" class="secondary" hidden>Voltar ao cenário padrão</button></div><p id="study-apply-status" role="status" class="note"></p></div>
+   </div>
+   <p id="study-status" role="status" class="notice"></p>
+  </div>
+ </section>
+ <section id="pessoas" data-view hidden>
+  <header class="section-header"><div><h1>Pessoas e operação</h1><p>Compare a carga de trabalho com o efeito de um treinamento.</p></div></header>
+  <div class="layout"><div class="panel"><h2>Planejar a rodada</h2>
+   <label class="field">Carga da linha mais ocupada <output id="load-out" for="load"></output><input id="load" type="range" min="0" max="100" value="100"></label>
+   <label class="switch"><input id="training" type="checkbox"> Treinar equipe por R$ 12.000</label>
+   <div class="stats" aria-live="polite"><div class="stat"><small>Índice atual</small><strong>72 / 100</strong></div><div class="stat gold"><small>Índice projetado</small><strong id="satisfaction"></strong></div><div class="stat"><small>Capacidade na próxima</small><strong id="capacity"></strong></div></div>
+   <p class="split note">A satisfação abaixo de 70 reduz os minutos disponíveis na rodada seguinte, com perda máxima proposta de 10%.</p>
+   <div class="actions"><button class="secondary" data-screen="mercado">Voltar</button><button class="primary" data-screen="infra">Planejar infraestrutura</button></div>
+  </div><div class="panel"><h2>Satisfação dos funcionários por rodada</h2><div class="chart" id="people-chart"></div><dl class="data-list"><div><dt>Ajuste pela carga</dt><dd id="load-points"></dd></div><div><dt>Treinamento</dt><dd id="training-points"></dd></div><div><dt>Variação total</dt><dd id="total-points"></dd></div></dl><p id="load-explanation" class="split note"></p><p class="note">A faixa de 65% a 80% rende +2 pontos. Até 50% ou a 85%, a carga é neutra. Acima de 85%, a perda cresce até −6 pontos.</p></div></div>
+ </section>
+ <section id="infra" data-view hidden>
+  <header class="section-header"><div><h1>Infraestrutura</h1><p>Calcule se a economia do armazém compensa dentro da partida.</p></div></header>
+  <div class="layout"><div class="panel"><h2>Armazenagem eficiente</h2><p>Reduz em 15% os custos elegíveis de armazenagem. Entra em operação na rodada seguinte.</p>
+   <label class="field">Estoque médio de Atlas (A) <input id="stock" type="number" min="0" max="5000" step="1" value="800"></label>
+   <label class="switch"><input id="upgrade" type="checkbox"> Incluir melhoria no plano</label>
+   <div class="stats" aria-live="polite"><div class="stat"><small>Economia bruta / rodada</small><strong id="gross"></strong></div><div class="stat gold"><small>Economia líquida / rodada</small><strong id="net"></strong></div><div class="stat"><small>Retorno simples</small><strong id="payback"></strong></div></div>
+   <p id="infra-message" class="notice"></p><div class="actions"><button class="secondary" data-screen="pessoas">Voltar</button><button class="primary" data-next="conferencia" data-complete="pessoas">Guardar e conferir</button></div>
+  </div><div class="panel"><h2>Orçamento do projeto</h2><dl class="data-list"><div><dt>Desembolso inicial</dt><dd>R$ 24.000</dd></div><div><dt>Manutenção por rodada</dt><dd>R$ 1.000</dd></div><div><dt>Ativação</dt><dd>Rodada 6</dd></div></dl><h3 class="mini-title">Saldo acumulado do projeto</h3><div class="chart" id="infra-chart"></div><p class="split note">A barra parte de zero. Com estoque zero, o custo recorrente continua.</p></div></div>
+ </section>
+ <section id="conferencia" data-view hidden>
+  <header class="section-header"><div><h1>Conferência final</h1><p>Revise a oferta e os investimentos planejados para a rodada.</p></div></header>
+  <div class="layout"><div class="panel"><h2>Seu plano nesta rodada</h2><dl class="data-list"><div><dt>Compra de insumos</dt><dd id="review-purchase"></dd></div><div><dt>Produção</dt><dd id="review-production"></dd></div><div><dt>Distribuição e preço</dt><dd id="review-offer"></dd></div><div><dt>Treinamento</dt><dd id="review-training"></dd></div><div><dt>Armazenagem</dt><dd id="review-upgrade"></dd></div><div><dt>Desembolso inicial dos projetos</dt><dd id="review-cost"></dd></div><div><dt>Pesquisas pagas nesta rodada</dt><dd id="review-studies"></dd></div></dl>
+  <p class="split note">Pesquisas são contratadas na hora. A conferência registra as decisões planejadas, incluindo as etapas sem nova ação.</p>
+  <button class="secondary" data-screen="infra">Voltar</button> <button class="primary" id="preview-confirm">Simular envio pelo CEO</button>
+  <p id="confirmation" class="notice good" role="status"></p></div>
+  <div class="panel"><h2>Depois do fechamento</h2><p>O relatório mostraria as unidades vendidas, a margem, o efeito sobre os minutos disponíveis e os custos do projeto em cada rodada.</p></div></div>
+ </section>
+ <section id="resultados" data-view hidden>
+  <header class="section-header"><div><h1>Resultados da equipe</h1><p>Compare o fechamento da Vega com a rodada anterior.</p></div><label>Rodada publicada<select id="report-round"><option value="4">Rodada 4</option><option value="3">Rodada 3</option><option value="2">Rodada 2</option><option value="1">Rodada 1</option></select></label></header>
+  <div class="stats analytic-metrics" id="result-kpis"></div>
+  <div class="analytics-grid">
+   <div class="panel"><h2>Trajetória financeira</h2><p class="note chart-desc">Receita, custos e lucro ou prejuízo da Vega até a rodada selecionada. Valores em R$ mil.</p><div id="result-trend"></div><details class="history-details"><summary>Ver valores por rodada</summary><div id="result-table"></div></details></div>
+   <div class="layout"><div class="panel"><h2>Resultado líquido por equipe</h2><p class="note">Vega em destaque. Prejuízos ficam à esquerda do zero.</p><div class="chart" id="relative-result"></div></div>
+   <div class="panel"><h2>Composição dos custos</h2><p class="note">Participação de cada categoria no custo da Vega na rodada selecionada.</p><div class="chart" id="result-costs"></div></div></div>
+  </div>
+ </section>
+ <section id="ranking" data-view hidden>
+  <header class="section-header"><div><h1>Ranking da turma</h1><p>Veja a posição de cada equipe e como ela mudou ao longo do jogo.</p></div><label>Rodada publicada<select id="ranking-round"><option value="4">Rodada 4</option><option value="3">Rodada 3</option><option value="2">Rodada 2</option><option value="1">Rodada 1</option></select></label></header>
+  <div class="analytics-grid"><div class="panel"><h2>Classificação por rodada</h2><p class="note">Pontuação multicritério. Satisfação dos funcionários é um indicador de gestão separado da satisfação da demanda.</p><div id="rank-board"></div></div>
+  <div class="panel" id="rank-progress-panel"><h2>Trajetória das equipes</h2><p class="note">Quanto mais perto do topo, melhor a posição. A Vega aparece em dourado.</p><div id="rank-progress"></div><details class="history-details"><summary>Ver posições por rodada</summary><div id="rank-table"></div></details></div></div>
+ </section>
+ <section id="professor" data-view hidden>
+  <header class="section-header"><div><h1>Game Master</h1><p id="teacher-intro">Acompanhe entregas, prazos e resultados da turma.</p></div></header>
+  <div class="panel"><div class="field-grid"><label>Turma<select id="teacher-class"><option value="A">Gestão A</option><option value="B">Gestão B</option></select></label><label>Rodada<select id="teacher-round"><option value="5">Rodada 5 · aberta</option><option value="4">Rodada 4 · encerrada</option><option value="3">Rodada 3 · encerrada</option><option value="2">Rodada 2 · encerrada</option><option value="1">Rodada 1 · encerrada</option></select></label></div></div>
+  <div class="scoped-alerts next" id="gm-alerts"><h2>Avisos da turma</h2><ul id="gm-alert-list" aria-live="polite"></ul></div>
+  <ul class="teacher-navigation" aria-label="Telas do Game Master">
+   <li><button class="secondary" data-gm="acompanhamento">Acompanhamento</button></li><li><button class="secondary" data-gm="turmas">Turmas e equipes</button></li><li><button class="secondary" data-gm="mercado">Mapa e pesquisas</button></li><li><button class="secondary" data-gm="resultados">Resultados</button></li><li><button class="secondary" data-gm="ranking">Ranking</button></li><li><button class="secondary" data-gm="operacao">Configuração e operação</button></li>
+  </ul>
+  <div id="gm-acompanhamento" class="layout" data-gm-view>
+   <div class="stack"><div class="panel"><h2 id="teacher-chart-title"></h2><p class="note" id="teacher-chart-note"></p><div class="chart" id="teacher-chart"></div></div><div class="panel" id="teacher-study-panel" hidden><h2>Uso de pesquisa por rodada</h2><p class="note">Relatórios contratados nas rodadas encerradas da turma selecionada.</p><div class="chart" id="teacher-study-chart"></div></div></div>
+   <div class="panel"><h2 id="teacher-status-title"></h2><div id="teacher-details"></div><p class="note split" id="teacher-privacy"></p></div>
+  </div>
+  <div id="gm-turmas" class="panel" data-gm-view hidden><h2>Equipes da turma</h2><p class="note">Cadastro e composição por equipe. Na versão integrada, esta tela dá acesso à gestão de grupos e à definição de responsáveis.</p><div id="gm-roster"></div></div>
+  <div id="gm-mercado" class="panel" data-gm-view hidden><h2>Mercado por praça</h2><div class="map-layout"><div>
+   <div class="map-face" id="gm-map" role="group" aria-label="Mapa de praças para acompanhamento docente"><img src="../../static/img/orion-mapa-distribuicao.svg" alt=""></div>
+   <label class="map-selector">Selecionar praça<select id="gm-city"></select></label></div>
+   <div class="map-public"><h3 id="gm-city-name"></h3><dl class="data-list"><div><dt>Distância desde Natal</dt><dd id="gm-city-distance"></dd></div><div><dt>Teto público por produto</dt><dd id="gm-city-ceiling"></dd></div></dl><p class="note split" id="gm-city-status"></p><div class="chart" id="gm-city-chart"></div></div></div></div>
+  <div id="gm-resultados" class="panel" data-gm-view hidden><h2>Resultados publicados</h2><p class="note" id="gm-results-context"></p><div class="chart" id="gm-results-chart"></div><h3 class="mini-title" id="gm-trend-title">Resultado da turma ao longo do ciclo</h3><div class="chart" id="gm-results-trend"></div></div>
+  <div id="gm-ranking" class="panel" data-gm-view hidden><h2>Classificação da turma</h2><p class="note" id="gm-rank-context"></p><div id="gm-rank-board"></div><div id="gm-rank-trend"></div><details id="gm-rank-history" class="history-details"><summary>Ver posições por rodada</summary><div id="gm-rank-table"></div></details></div>
+  <div id="gm-operacao" class="layout" data-gm-view hidden>
+   <div class="panel"><h2>Configuração da turma</h2><p class="note">Parâmetros ilustrativos do cenário. No ORION, os pesos, os prazos e os eventos são administrados por turma.</p><dl class="data-list"><div><dt>Ciclo de rodadas</dt><dd>8 rodadas</dd></div><div><dt>Pesquisa de mercado</dt><dd>R$ 6.500 por praça</dd></div><div><dt>Pesos do ranking</dt><dd>30% · 25% · 15% · 20% · 10%</dd></div></dl></div>
+   <div class="panel"><h2>Rodada e fechamento</h2><dl class="data-list"><div><dt>Rodada selecionada</dt><dd id="gm-operation-round"></dd></div><div><dt>Estado da rodada</dt><dd id="gm-operation-status"></dd></div><div><dt>Job de fechamento</dt><dd id="gm-operation-job"></dd></div></dl><label class="field split" id="gm-close-demo-label">Simular aviso de fechamento<select id="gm-close-demo"><option value="open">Dentro do prazo</option><option value="pending">Prazo vencido · aguardando fechamento</option><option value="failed">Falha de processamento</option></select></label><p class="note split">Na versão integrada, o Game Master pode configurar prazo e eventos, abrir a próxima rodada, acompanhar o fechamento e consultar o registro de falhas. Esta tela apresenta somente a visualização.</p></div>
+  </div>
+ </section>
+</main></div>
+<script>
+const money = new Intl.NumberFormat("pt-BR", {style:"currency", currency:"BRL", maximumFractionDigits:0});
+const priceMoney = new Intl.NumberFormat("pt-BR", {style:"currency", currency:"BRL", minimumFractionDigits:2});
+const n = new Intl.NumberFormat("pt-BR", {maximumFractionDigits:1});
+const get = id => document.getElementById(id);
+const write = (id, value) => { get(id).textContent = value; };
+const catalog = [
+ ["A","Módulo Atlas","Módulo de montagem industrial para reposição e integração em linha.","300 kg · 2 min · Não perecível","MP1 120 kg · MP2 40 kg · MP3 60 kg · MP4 80 kg"],
+ ["B","Composto Brisa","Lote de composto de processo com janela curta de uso.","630 kg · 4 min · Vence no fechamento","MP1 360 kg · MP2 160 kg · MP3 110 kg"],
+ ["C","Conjunto Cobalto","Conjunto estrutural pesado para instalações industriais.","650 kg · 5 min · Não perecível","MP1 280 kg · MP2 280 kg · MP4 90 kg"],
+ ["MP1","Liga-base","Base para os produtos A, B e C.","R$ 3,00/kg","Fortaleza e Maceió"],
+ ["MP2","Matriz técnica","Componente para estabilizar lotes de A, B e C.","R$ 5,50/kg","Recife e Porto Alegre"],
+ ["MP3","Aditivo de processo","Insumo de formulação para os produtos A e B.","R$ 8,00/kg","Rio de Janeiro, Aracaju e Belém"],
+ ["MP4","Reforço estrutural","Componente de reforço usado nos produtos A e C.","R$ 15,00/kg","São Paulo, João Pessoa e Goiânia"]
+];
+for (const [code, title, desc, stats, detail] of catalog) {
+  const card = document.createElement("article");
+  card.className = "panel catalog-card";
+  for (const [tag, className, value] of [["div","code-icon",code],["h2","",title],["p","",desc],["p","gold-text",stats],["small","",detail]]) {
+    const item = document.createElement(tag);
+    item.className = className;
+    item.textContent = value;
+    card.append(item);
+  }
+  get(code.length === 1 ? "products" : "materials").append(card);
+}
+for (const kind of ["products","materials"]) {
+  get("show-"+kind).addEventListener("click", () => {
+    for (const other of ["products","materials"]) {
+      get(other).hidden = kind !== other;
+      get("show-"+other).setAttribute("aria-pressed", String(kind === other));
+    }
+  });
+}
+const cases = {
+ A:{name:"Atlas",price:3200, rivals:[3400,3800], cost:2600,kg:300},
+ B:{name:"Brisa",price:3900, rivals:[4100,4400], cost:3270,kg:630},
+ C:{name:"Cobalto",price:5000, rivals:[5300,5600], cost:4280,kg:650}
+};
+// Mesmos pontos de app/geografia.py, reprojetados na malha com norte para cima.
+const marketPlaces = [
+ ["recife","Recife, PE","Recife",290,4000,[519.6,177],[585,195]],
+ ["joao","João Pessoa, PB","J. Pessoa",181,2000,[519.8,167.2],[585,125]],
+ ["fortaleza","Fortaleza, CE","Fortaleza",527,6000,[476.4,131.1],[553,55]],
+ ["maceio","Maceió, AL","Maceió",542,2000,[509.3,194],[575,265]],
+ ["aracaju","Aracaju, SE","Aracaju",782,1000,[493.6,207.2],[592,335]],
+ ["saopaulo","São Paulo, SP","S. Paulo",2896,27000,[380.9,341.2],[336,377]],
+ ["rio","Rio de Janeiro, RJ","Rio",2588,15000,[421.7,334.5],[465,357]],
+ ["goiania","Goiânia, GO","Goiânia",1949,3000,[350,268.5],[315,244]],
+ ["belem","Belém, PA","Belém",1952,3000,[358.8,107.1],[353,68]],
+ ["portoalegre","Porto Alegre, RS","P. Alegre",4034,3000,[326.6,410],[166,441]]
+].map(([id,name,short,distance,ceiling,point,label])=>({id,name,short,distance,ceiling,point,label}));
+const cities = Object.fromEntries(marketPlaces.map(place=>[
+ place.id,{...place,demand:Math.round(place.ceiling*.28)}
+]));
+cities.recife.demand=900;
+cities.joao.demand=700;
+const studies = {
+ recife:{
+  ranges:[[780,1080],[690,940],[540,790]],
+  history:{A:[[2,612,3260,3],[3,744,3370,4],[4,816,3420,5]],B:[[2,481,3900,3],[3,593,4060,4],[4,717,4110,4]],C:[[2,397,4980,2],[3,504,5290,3],[4,592,5350,4]]}
+ },
+ joao:{
+  ranges:[[490,760],[430,610],[380,550]],
+  history:{A:[[2,454,3190,3],[3,523,3250,3],[4,595,3300,4]],B:[[2,311,3860,2],[3,374,3970,3],[4,415,4100,3]],C:[[2,240,4790,2],[3,310,4920,2],[4,372,5200,3]]}
+ }
+};
+const studyFee = 6500;
+const boughtStudies = new Set();
+const comparedPlaces = new Set();
+const productKeys = ["A","B","C"];
+let demandMode = null;
+const coveredSteps = new Set();
+const checkpoints = ["compra","producao","mercado","pessoas"];
+let pendingStudy = null;
+const numberFieldValid = id => get(id).value !== "" && get(id).validity.valid;
+get("offer").min = 0;
+for (const id of ["purchase","production","price","offer","stock"]) get(id).required = true;
+const tripCost=place=>place.distance*5+500;
+function shipping(place,product,offer) {
+ const trips=Math.ceil(offer*product.kg/12000);
+ return {trips,total:trips*tripCost(place)};
+}
+function studyRange(place,code) {
+ const i=productKeys.indexOf(code);
+ const band=[[.19,.29],[.15,.22],[.11,.19]][i];
+ return studies[place.id]?.ranges[i]||band.map(ratio=>Math.round(place.ceiling*ratio/10)*10);
+}
+function studyScenarios(place,code) {
+ const [low,high]=studyRange(place,code);
+ return [{id:"low",label:"Baixa",demand:low},{id:"mid",label:"Central",demand:Math.round((low+high)/2)},{id:"high",label:"Alta",demand:high}];
+}
+function selectMarketPlace(id) {
+ const select=get("city");
+ if(id===select.value) return;
+ select.value=id;
+ select.dispatchEvent(new Event("input",{bubbles:true}));
+}
+function mapShape(type, attrs) {
+ const shape=document.createElementNS("http://www.w3.org/2000/svg",type);
+ Object.entries(attrs).forEach(([key,value])=>shape.setAttribute(key,value));
+ return shape;
+}
+function setUpMarketMap(mapId,selectId) {
+ const host=get(mapId);
+ const select=get(selectId);
+ const size={width:680,height:480};
+ const [baseX,baseY]=[515.6,152.9];
+ const layer=mapShape("svg",{viewBox:"0 0 680 480",class:"map-lines","aria-hidden":"true"});
+ const route=mapShape("path",{class:"route"});
+ const pins=new Map();
+ select.replaceChildren();
+ layer.append(route);
+ for(const place of marketPlaces){
+  const [x,y]=place.point;
+  const [lx,ly]=place.label;
+  const pin=document.createElement("button");
+  pin.className="map-pin";
+  pin.style.left=lx/size.width*100+"%";
+  pin.style.top=ly/size.height*100+"%";
+  const shorthand=document.createElement("span");
+  shorthand.className="pin-short";
+  shorthand.textContent=place.short;
+  const fullName=document.createElement("span");
+  fullName.className="pin-long";
+  fullName.textContent=place.name.split(",")[0];
+  pin.append(shorthand,fullName);
+  pin.type="button";
+  pin.title=place.name;
+  pin.addEventListener("click",()=>{
+   if(select.value!==place.id){
+    select.value=place.id;
+    select.dispatchEvent(new Event("input",{bubbles:true}));
+   }
+  });
+  const leader=mapShape("line",{x1:x,y1:y,x2:lx,y2:ly,class:"leader"});
+  const anchor=mapShape("circle",{cx:x,cy:y,r:3.8,class:"anchor"});
+  layer.append(leader,anchor);
+  host.append(pin);
+  select.add(new Option(place.name,place.id));
+  pins.set(place.id,{pin,leader,anchor});
+ }
+ layer.append(mapShape("path",{d:"M515.6 146.4L522.1 152.9L515.6 159.4L509.1 152.9Z",class:"base"}));
+ const baseLabel=mapShape("text",{x:501,y:157,"text-anchor":"end",class:"base-label"});
+ baseLabel.textContent="Natal";
+ const north=mapShape("text",{x:61,y:52,"text-anchor":"middle",class:"north-label"});
+ north.textContent="N";
+ layer.append(baseLabel,north,mapShape("path",{d:"M61 58l-6 13 6-3 6 3z",class:"compass"}));
+ host.prepend(layer);
+ return (active,researched=new Set(),readPin=null)=>{
+  const [x,y]=cities[active].point;
+  const [dx,dy]=[x-baseX,y-baseY];
+  const span=Math.hypot(dx,dy)||1;
+  const bend=Math.min(50,span*.23);
+  route.setAttribute("d","M"+baseX+","+baseY+" Q"+((baseX+x)/2+dy/span*bend)+","+((baseY+y)/2-dx/span*bend)+" "+x+","+y);
+  for(const place of marketPlaces){
+   const {pin,leader,anchor}=pins.get(place.id);
+   const selected=active===place.id;
+   const info=readPin?.(place);
+   pin.setAttribute("aria-pressed",String(selected));
+   leader.classList.toggle("active",selected);
+   anchor.classList.toggle("active",selected);
+   anchor.setAttribute("r",selected?"5.5":"3.8");
+   pin.classList.toggle("researched",researched.has(place.id));
+   if(info){
+    pin.dataset.tier=info.tier;
+    pin.dataset.compared=String(comparedPlaces.has(place.id));
+   }
+   const description=place.name+(info?" · "+info.label:"")+(researched.has(place.id)?" · pesquisa contratada":"");
+   pin.title=description;
+   pin.setAttribute("aria-label",description);
+  }
+ };
+}
+const markMarket=setUpMarketMap("market-map","city");
+const markTeacherMap=setUpMarketMap("gm-map","gm-city");
+get("go-study").addEventListener("click",()=>{
+ const target=get("study-report").hidden?get("study-buy"):get("study-title");
+ if(target.id==="study-title") target.tabIndex=-1;
+ target.focus();
+ target.scrollIntoView({block:"center"});
+});
+
+function chart(id, rows, max, signed = false) {
+ const host = get(id);
+ host.replaceChildren();
+ for (const {label, value, desc, low = 0, accent = false} of rows) {
+   const row = document.createElement("div");
+   row.className = "chart-row";
+   const name = document.createElement("span");
+   name.textContent = label;
+   const track = document.createElement("span");
+   track.className = signed ? "track zero" : "track";
+   track.setAttribute("aria-hidden","true");
+   const fill = document.createElement("i");
+   const size = signed ? Math.abs(value)/max*50 : (value-low)/max*100;
+   const offset = signed ? 50-(value<0?size:0) : low/max*100;
+   fill.style.setProperty("--offset",offset+"%");
+   fill.style.setProperty("--length",size+"%");
+   fill.className = value<0?"negative":accent?"accent":"";
+   track.append(fill);
+   const data = document.createElement("strong");
+   data.textContent = desc;
+   row.append(name, track, data);
+   host.append(row);
+ }
+}
+function renderAlerts(id, messages) {
+ const list=get(id);
+ list.parentElement.hidden=messages.length===0;
+ if(JSON.stringify(Array.from(list.children,li=>li.textContent))===JSON.stringify(messages)) return;
+ list.replaceChildren(...messages.map(message=>{
+  const li=document.createElement("li");
+  li.textContent=message;
+  return li;
+ }));
+}
+const mapSettings={
+ ceiling:{labels:["Até 2 mil un.","Mais de 2 a 6 mil","Acima de 6 mil"],limits:[2000,6000]},
+ freight:{labels:["Até R$ 3 mil","Mais de R$ 3 a 8 mil","Acima de R$ 8 mil"],limits:[3000,8000]},
+ research:{labels:["Até 600 un.","Mais de 600 a 1.200","Acima de 1.200","Sem pesquisa"],limits:[600,1200]}
+};
+function marketLegend(labels) {
+ const legend=get("map-legend");
+ if(legend.dataset.labels===labels.join("|")) return;
+ legend.dataset.labels=labels.join("|");
+ legend.replaceChildren(...labels.map((label,index)=>{
+  const item=document.createElement("li");
+  const swatch=document.createElement("span");
+  swatch.className="map-key "+["","mid","high","missing"][index];
+  swatch.setAttribute("aria-hidden","true");
+  item.append(swatch,label);
+  return item;
+ }));
+}
+function renderMarketMap() {
+ const mode=get("map-mode").value;
+ const code=get("product").value;
+ const active=get("city").value;
+ get("map-mode").options[2].textContent="Demanda pesquisada · "+cases[code].name;
+ const [first,second]=mapSettings[mode].limits;
+ marketLegend(mapSettings[mode].labels);
+ markMarket(active,boughtStudies,place=>{
+  if(mode==="research"&&!boughtStudies.has(place.id)) return {tier:"unknown",label:"Sem pesquisa contratada"};
+  const value=mode==="research"?studyScenarios(place,code)[1].demand:mode==="freight"?tripCost(place):place.ceiling;
+  const metric=mode==="freight"?money.format(value)+" por viagem":n.format(value)+" un. "+(mode==="research"?"na hipótese central":"de teto");
+  return {tier:value<=first?1:value<=second?2:3,label:metric};
+ });
+ const included=comparedPlaces.has(active);
+ get("map-compare-add").disabled=included||comparedPlaces.size>=3;
+ write("map-compare-add",included?"Já em comparação":comparedPlaces.size>=3?"Limite de 3 praças":"Adicionar à comparação");
+ get("map-compare").hidden=comparedPlaces.size===0;
+ const product=cases[code];
+ const offer=numberFieldValid("offer")?+get("offer").value:null;
+ const cards=Array.from(comparedPlaces,id=>{
+  const place=cities[id];
+  const card=document.createElement("article");
+  card.className="compare-card";
+  const title=document.createElement("h4");
+  title.textContent=place.name;
+  const freight=offer===null?null:shipping(place,product,offer);
+  const facts=document.createElement("p");
+  facts.className="note";
+  const demand=boughtStudies.has(id)?studyRange(place,code).map(value=>n.format(value)).join("–")+" un. estimadas":"pesquisa não contratada";
+  const tripLabel=freight?.trips===1?" viagem":" viagens";
+  facts.textContent=n.format(place.distance)+" km · teto "+n.format(place.ceiling)+" un. · "+(freight?money.format(freight.total)+" em "+freight.trips+tripLabel:"frete do lote indisponível")+" · "+product.name+": "+demand;
+  const actions=document.createElement("div");
+  actions.className="actions";
+  for(const [label,action] of [["Selecionar",()=>{selectMarketPlace(id);get("city").focus();}],["Remover",()=>{
+   comparedPlaces.delete(id);
+   renderMarketMap();
+   write("map-compare-status","Removida da comparação: "+place.name+".");
+   get("city").focus();
+  }]]){
+   const button=document.createElement("button");
+   button.className="secondary";
+   button.textContent=label;
+   button.setAttribute("aria-label",label+" "+place.name);
+   button.addEventListener("click",action);
+   actions.append(button);
+  }
+  card.append(title,facts,actions);
+  return card;
+ });
+ get("compare-cards").replaceChildren(...cards);
+}
+get("map-mode").addEventListener("input",renderMarketMap);
+get("map-compare-add").addEventListener("click",()=>{
+ const id=get("city").value;
+ if(comparedPlaces.size<3) comparedPlaces.add(id);
+ renderMarketMap();
+ write("map-compare-status",cities[id].name+" na comparação ("+comparedPlaces.size+" de 3).");
+ get("city").focus();
+});
+function renderStudy() {
+ const city = get("city").value;
+ const place = cities[city];
+ const code=get("product").value;
+ const product=cases[code];
+ const unlocked = boughtStudies.has(city);
+ const balance = money.format(286400-boughtStudies.size*studyFee);
+ write("factory-cash",balance);
+ write("study-budget", "Praça: "+place.name+" · Caixa disponível após pesquisas: "+balance);
+ write("city-public-name",place.name);
+ write("city-distance",n.format(place.distance)+" km");
+ write("city-ceiling",n.format(place.ceiling)+" un.");
+ write("city-trip-cost",money.format(tripCost(place)));
+ write("city-study-state",unlocked?"Contratada":"R$ 6.500 para contratar");
+ write("go-study",unlocked?"Abrir relatório da praça":"Ver opções de pesquisa");
+ renderMarketMap();
+ get("study-report").hidden = !unlocked;
+ get("study-buy").disabled = unlocked;
+ write("study-buy",unlocked?"Pesquisa já contratada":pendingStudy===city?"Confirmar contratação por R$ 6.500":"Contratar pesquisa por R$ 6.500");
+ if (unlocked) {
+   write("study-title","Relatório de "+place.name);
+   write("study-signal",city==="recife"?"Sinal da rodada: boletim de demanda em alta em Recife. As faixas são estimativas do cenário demonstrativo, sem acesso a ofertas rivais.":"As faixas são hipóteses do cenário demonstrativo, sem acesso a ofertas rivais.");
+   const ranges=productKeys.map(key=>studyRange(place,key));
+   chart("study-chart",ranges.map(([low,value],i)=>({label:cases[productKeys[i]].name,low,value,desc:n.format(low)+"–"+n.format(value)+" un.",accent:code===productKeys[i]})),Math.ceil(Math.max(...ranges.map(row=>row[1]))/100)*100);
+   const history=studies[city]?.history[code]||[];
+   write("study-history-title","Histórico publicado · "+product.name);
+   write("study-history-note",history.length?"Histórico da turma. Vendas e preço médio ponderado aparecem com pelo menos três equipes com venda.":"Sem histórico publicado para esta praça e produto no cenário.");
+   if(history.length) table("study-history-table",["Rodada","Unidades","Preço médio"],history.map(([round,sold,price,teams])=>teams>=3?["R"+round,n.format(sold),priceMoney.format(price)]:["R"+round,"—","Amostra insuficiente"]));
+   else get("study-history-table").replaceChildren();
+   const price=+get("price").value;
+   const offer=+get("offer").value;
+   const freight=shipping(place,product,offer).total;
+   const hasOffer=numberFieldValid("price")&&numberFieldValid("offer");
+   write("study-sensitivity-note",!hasOffer?"Informe preço e quantidade válidos para comparar.":"Simulação com ofertas concorrentes fictícias. A contribuição desconta custo direto, frete e R$ 6.500 da pesquisa.");
+   if(hasOffer) table("study-sensitivity",["Cenário","Procura","Vendas","Contribuição"],studyScenarios(place,code).map(({label,demand})=>{
+    const {sales}=estimateSales([price,...product.rivals],[offer,450,450],demand);
+    return [label,n.format(demand)+" un.",n.format(sales[0])+" un.",money.format((price-product.cost)*sales[0]-freight-studyFee)];
+   }));
+   else get("study-sensitivity").replaceChildren();
+   get("reset-study").hidden=demandMode===null;
+   write("study-apply-status",demandMode===null?"Cenário padrão em uso.":studyScenarios(place,code).find(item=>item.id===demandMode).label+" em uso no simulador para "+product.name+".");
+ }
+}
+get("apply-study").addEventListener("click",()=>{
+ if(!boughtStudies.has(get("city").value)) return;
+ demandMode=get("study-scenario").value;
+ refresh();
+});
+get("reset-study").addEventListener("click",()=>{
+ demandMode=null;
+ refresh();
+ get("study-scenario").focus();
+});
+get("study-buy").addEventListener("click",()=>{
+ const city = get("city").value;
+ if (boughtStudies.has(city)) return;
+ if (pendingStudy !== city) {
+   pendingStudy = city;
+   write("study-status","Confirme para debitar o valor do caixa demonstrativo e abrir o relatório.");
+   renderStudy();
+   return;
+ }
+ boughtStudies.add(city);
+ pendingStudy = null;
+ refresh();
+ write("study-status","Relatório liberado para a equipe nesta rodada. Débito de R$ 6.500 registrado no cenário.");
+});
+const currentRound = 5;
+const vegaResults = [
+ {round:1,revenue:0,components:[0,0,12,0,6]},
+ {round:2,revenue:462,components:[127,52,39,41,88]},
+ {round:3,revenue:366,components:[159,54,77,61,64]},
+ {round:4,revenue:600,components:[200,70,56,42,104]}
+].map(row=>{
+ const cost=row.components.reduce((total,value)=>total+value,0);
+ return {...row,cost,profit:row.revenue-cost};
+});
+const teacherData = {
+ A:{teams:["Vega","Rigel","Sirius","Altair","Deneb"],submitted:3,progress:[4,5,4,5],profit:{1:[-18,-12,-25,-15,-29],2:[115,64,-19,42,-35],3:[-49,76,55,32,-26],4:[128,85,51,-27,-56]},research:[0,4,6,7]},
+ B:{teams:["Órbita","Pulsar","Aurora","Nadir"],submitted:2,progress:[3,4,4,3],profit:{1:[-12,-14,-20,-22],2:[67,-27,91,16],3:[32,59,62,-18],4:[77,50,95,-34]},research:[0,2,3,5]}
+};
+const scores = {2:[82,74,62,77,49],3:[66,88,77,73,55],4:[89,81,73,69,54]};
+const scoresB = {2:[70,57,85,68],3:[67,85,80,62],4:[84,79,90,65]};
+const financeColors = ["#79dbff","#b5c9de","#f1c179"];
+const rankColors = ["#f1c179","#79dbff","#b6a0f0","#7adbc2","#e2a7b0"];
+const rankFor = round=>teacherData.A.teams.map((team,i)=>({team,score:scores[round][i]})).sort((a,b)=>b.score-a.score);
+const moneyK = amount=>money.format(amount*1000);
+const signedMoneyK = amount=>(amount>0?"+":"")+moneyK(amount);
+let gmArea="acompanhamento";
+const closeExamples={
+ open:{label:"Aberta",state:"Aberta para as equipes",job:"Aguardando o prazo"},
+ pending:{label:"Prazo vencido",state:"Prazo encerrado, sem publicação",job:"Aguardando processamento",alert:"Prazo vencido. As equipes não podem mais enviar decisões. Aguardando processamento."},
+ failed:{label:"Falha no fechamento",state:"Prazo encerrado, sem publicação",job:"Falha de processamento",alert:"Falha no fechamento. Resultados aguardam publicação. Consulte o registro de execução em Configuração e operação."}
+};
+function renderGmMarket(){
+ const place=cities[get("gm-city").value];
+ const round=+get("teacher-round").value;
+ const group=get("teacher-class").value;
+ const closed=round<currentRound;
+ markTeacherMap(place.id);
+ write("gm-city-name",place.name);
+ write("gm-city-distance",n.format(place.distance)+" km");
+ write("gm-city-ceiling",n.format(place.ceiling)+" un.");
+ const values=round===1?[]:({recife:[816,717,592],joao:[595,415,372]}[place.id]||[]);
+ const selected=values.map(value=>Math.round(value*(group==="B" ? .76 : 1)*(round/4)));
+ const count=teacherData[group].research[round-1]||0;
+ const published=place.id==="recife"?Math.ceil(count*.6):place.id==="joao"?Math.floor(count*.4):0;
+ write("gm-city-status",!closed?"Rodada ainda não publicada. A ficha exibe somente dados públicos.":(published+" "+(published===1?"pesquisa contratada":"pesquisas contratadas")+" nesta praça. ")+(!selected.length?"Sem vendas publicadas neste cenário.":"Unidades vendidas · total da turma."));
+ chart("gm-city-chart",closed?selected.map((value,i)=>({label:["Atlas","Brisa","Cobalto"][i],value,desc:n.format(value)+" un."})):[],Math.max(1,...selected));
+}
+get("gm-city").addEventListener("input",renderGmMarket);
+document.querySelectorAll("[data-gm]").forEach(button=>button.addEventListener("click",()=>{
+ gmArea=button.dataset.gm;
+ renderTeacher();
+}));
+function renderGmSection(data,round,live) {
+ const key=get("teacher-class").value;
+ document.querySelectorAll("[data-gm]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.gm===gmArea)));
+ document.querySelectorAll("[data-gm-view]").forEach(el=>{el.hidden=el.id!=="gm-"+gmArea;});
+ if(gmArea==="mercado"){renderGmMarket();return;}
+ if(gmArea==="turmas"){
+  table("gm-roster",["Equipe","Integrantes","Cadastro"],data.teams.map((team,i)=>[team,3+i%3,"Ativo"]));
+  return;
+ }
+ if(gmArea==="resultados"){
+  write("gm-results-context",live?"Aguardando o fechamento. Selecione uma rodada encerrada para ver os resultados.":"Lucro ou prejuízo por equipe na rodada "+round+".");
+  get("gm-trend-title").hidden=live;
+  const rows=live?[]:data.profit[round].map((value,i)=>({label:data.teams[i],value,desc:moneyK(value),accent:i===0}));
+  chart("gm-results-chart",rows.sort((a,b)=>b.value-a.value),130,true);
+  const totals=live?[]:Object.entries(data.profit).filter(([id])=>+id<=round).map(([id,values])=>{
+   const value=values.reduce((sum,team)=>sum+team,0);
+   return {label:"Rodada "+id,value,desc:moneyK(value)};
+  });
+  chart("gm-results-trend",totals,Math.max(1,...totals.map(row=>Math.abs(row.value))),true);
+  return;
+ }
+ if(gmArea==="ranking"){
+  const show=!live&&round>1;
+  write("gm-rank-context",live?"A classificação será publicada após o fechamento.":round===1?"A rodada de preparação não tem classificação.":"Pontuação multicritério da rodada "+round+". A posição 1 fica no topo.");
+  get("gm-rank-history").hidden=!show;
+  if(!show){
+   for(const id of ["gm-rank-board","gm-rank-trend","gm-rank-table"]) get(id).replaceChildren();
+   return;
+  }
+  const byRound=key==="A"?scores:scoresB;
+  const ranked=id=>data.teams.map((team,i)=>({team,score:byRound[id][i]})).sort((a,b)=>b.score-a.score);
+  const rounds=Object.keys(byRound).map(Number).filter(id=>id<=round);
+  table("gm-rank-board",["Posição","Equipe","Pontuação"],ranked(round).map(({team,score},i)=>[(i+1)+"º",team,n.format(score)]));
+  const series=data.teams.map((team,i)=>({label:team,color:rankColors[i],values:rounds.map(id=>ranked(id).findIndex(row=>row.team===team)+1)}));
+  trend("gm-rank-trend",rounds,series,data.teams.map((_,i)=>i+1),true);
+  table("gm-rank-table",["Equipe",...rounds.map(id=>"R"+id)],series.map(({label,values})=>[label,...values.map(pos=>pos+"º")]));
+  return;
+ }
+ if(gmArea==="operacao"){
+  const example=closeExamples[get("gm-close-demo").value];
+  get("gm-close-demo-label").hidden=!live;
+  write("gm-operation-round","Rodada "+round+" · Gestão "+key);
+  write("gm-operation-status",live?example.state:"Encerrada e publicada");
+  write("gm-operation-job",live?example.job:"Processado");
+ }
+}
+function table(hostId, columns, rows) {
+ const el = document.createElement("table");
+ el.className = "analytics-table";
+ const header = el.createTHead().insertRow();
+ columns.forEach(name=>{
+  const cell=document.createElement("th");
+  cell.scope="col";
+  cell.textContent=name;
+  header.append(cell);
+ });
+ const body=el.createTBody();
+ rows.forEach(row=>{
+  const tr=body.insertRow();
+  if(row.includes("Vega")) tr.className="own-team";
+  row.forEach(value=>{
+   const td=tr.insertCell();
+   if(value instanceof Element) td.append(value);
+   else td.textContent=value;
+  });
+ });
+ get(hostId).replaceChildren(el);
+}
+function trend(hostId, rounds, series, ticks, ranked = false) {
+ const ns="http://www.w3.org/2000/svg";
+ const figure=document.createElement("figure");
+ figure.className="chart-frame";
+ const svg=document.createElementNS(ns,"svg");
+ svg.setAttribute("viewBox","0 0 620 230");
+ svg.setAttribute("aria-hidden","true");
+ const legend=document.createElement("ul");
+ legend.className="legend";
+ const x=i=>rounds.length===1?331:58+i*544/(rounds.length-1);
+ const y=value=>ranked?24+(value-1)*43:196-(value-ticks[0])*172/(ticks.at(-1)-ticks[0]);
+ const shape=(type,attrs,content)=>{
+  const part=document.createElementNS(ns,type);
+  Object.entries(attrs).forEach(([key,value])=>part.setAttribute(key,value));
+  if (content!==undefined) part.textContent=content;
+  svg.append(part);
+ };
+ for(const tick of ticks){
+  shape("line",{x1:58,x2:602,y1:y(tick),y2:y(tick),class:tick===0?"chart-axis":"chart-grid"});
+  shape("text",{x:49,y:y(tick)+5,"text-anchor":"end",class:"chart-label"},ranked?tick+"º":tick);
+ }
+ rounds.forEach((round,i)=>shape("text",{x:x(i),y:222,"text-anchor":"middle",class:"chart-label"},"R"+round));
+ for(const serie of series){
+  shape("polyline",{points:serie.values.map((value,i)=>x(i)+","+y(value)).join(" "),stroke:serie.color,class:"chart-path","stroke-dasharray":serie.dash||"none"});
+  serie.values.forEach((value,i)=>shape("circle",{cx:x(i),cy:y(value),r:4,fill:"#081321",stroke:serie.color,"stroke-width":2}));
+  const li=document.createElement("li");
+  const mark=document.createElement("span");
+  mark.style.setProperty("--series",serie.color);
+  li.append(mark,serie.label);
+  legend.append(li);
+ }
+ figure.append(legend,svg);
+ get(hostId).replaceChildren(figure);
+}
+function renderResults() {
+ const round=+get("report-round").value;
+ const history=vegaResults.slice(0,round);
+ const now=history.at(-1);
+ const prev=history.at(-2);
+ const totalResult=history.reduce((total,row)=>total+row.profit,0);
+ const margin=row=>row?.revenue?100*row.profit/row.revenue:null;
+ const marginDelta=margin(now)===null||margin(prev)===null?null:margin(now)-margin(prev);
+ const comparison=prev?" vs. R"+prev.round:"";
+ const kpis=[
+  ["Receita",moneyK(now.revenue),prev?signedMoneyK(now.revenue-prev.revenue)+comparison:"Primeira rodada",false],
+  ["Custos",moneyK(now.cost),prev?signedMoneyK(now.cost-prev.cost)+comparison:"Primeira rodada",false],
+  ["Lucro / prejuízo",moneyK(now.profit),prev?signedMoneyK(now.profit-prev.profit)+comparison:"Primeira rodada",now.profit<0],
+  ["Margem",margin(now)===null?"—":n.format(margin(now))+"%",marginDelta===null?"Sem base de comparação":(marginDelta>0?"+":"")+n.format(marginDelta)+" p.p."+comparison,now.profit<0],
+  ["Resultado acumulado",moneyK(totalResult),"Da R1 à R"+round,totalResult<0]
+ ];
+ get("result-kpis").replaceChildren(...kpis.map(([label,value,delta,loss],i)=>{
+  const card=document.createElement("div");
+  card.className=i===2?"stat gold":"stat";
+  for(const [tag,copy] of [["small",label],["strong",value],["span",delta]]){
+   const el=document.createElement(tag);
+   el.textContent=copy;
+   if(tag==="strong"&&loss) el.className="loss";
+   if(tag==="span") el.className="comparison";
+   card.append(el);
+  }
+  return card;
+ }));
+ trend("result-trend",history.map(row=>row.round),[
+  {label:"Receita",values:history.map(row=>row.revenue),color:financeColors[0]},
+  {label:"Custos",values:history.map(row=>row.cost),color:financeColors[1],dash:"6 4"},
+  {label:"Lucro / prejuízo",values:history.map(row=>row.profit),color:financeColors[2]}
+ ],[-150,0,150,300,450,600]);
+ table("result-table",["Rodada","Receita","Custos","Resultado"],history.map(row=>["R"+row.round,moneyK(row.revenue),moneyK(row.cost),moneyK(row.profit)]));
+ chart("relative-result",teacherData.A.profit[round].map((value,i)=>({label:teacherData.A.teams[i],value,desc:moneyK(value),accent:i===0})).sort((a,b)=>b.value-a.value),130,true);
+ const costLabels=["Operação","Fretes","Folha","Armazenagem","Outros"];
+ chart("result-costs",now.components.map((value,i)=>({label:costLabels[i],value,desc:moneyK(value)+" · "+n.format(value/now.cost*100)+"%"})),now.cost);
+}
+function renderRanking(){
+ const round=+get("ranking-round").value;
+ get("rank-progress-panel").hidden=round===1;
+ if(round===1){
+  write("rank-board","A rodada 1 foi de preparação. Sem produção ou vendas, não há desempenho a classificar.");
+  return;
+ }
+ const positions=rankFor(round);
+ table("rank-board",["Posição","Equipe","Pontuação"],positions.map(({team,score},index)=>{
+  const place=document.createElement("span");
+  if(index<3){
+   const icon=document.createElementNS("http://www.w3.org/2000/svg","svg");
+   icon.setAttribute("class","icon trophy trophy--"+(index+1));
+   icon.setAttribute("aria-hidden","true");
+   const symbol=document.createElementNS("http://www.w3.org/2000/svg","use");
+   symbol.setAttribute("href","#i-trophy");
+   icon.append(symbol);
+   place.append(icon);
+  }
+  place.append((index+1)+"º");
+  return [place,team,n.format(score)];
+ }));
+ const rounds=Object.keys(scores).map(Number).filter(value=>value<=round);
+ const series=teacherData.A.teams.map((team,i)=>({label:team,color:rankColors[i],values:rounds.map(r=>rankFor(r).findIndex(item=>item.team===team)+1)}));
+ trend("rank-progress",rounds,series,[1,2,3,4,5],true);
+ table("rank-table",["Equipe",...rounds.map(r=>"R"+r)],series.map(({label,values})=>[label,...values.map(pos=>pos+"º")]));
+}
+get("report-round").addEventListener("change",renderResults);
+get("ranking-round").addEventListener("change",renderRanking);
+function renderTeacher() {
+ const table = teacherData[get("teacher-class").value];
+ const round = +get("teacher-round").value;
+ const live = round === currentRound;
+ const size = table.teams.length;
+ const missing=size-table.submitted;
+ const example=closeExamples[get("gm-close-demo").value];
+ get("teacher-round").options[0].textContent="Rodada "+currentRound+" · "+example.label.toLowerCase();
+ const alerts=example.alert?[example.alert]:[];
+ if(missing) alerts.push(missing+" equipes "+(example.alert?"sem entrega registrada":"ainda não entregaram")+" na rodada "+round+". Veja o estado de cada grupo em Acompanhamento.");
+ renderAlerts("gm-alert-list",live?alerts:[]);
+ const data = live ? [...table.progress,table.submitted] : table.profit[round];
+ write("teacher-chart-title",live?"Entregas no prazo":"Resultado líquido por equipe");
+ write("teacher-chart-note",live?"Equipe com submissão válida / equipes da turma. Rodadas anteriores são finais.":"Valores em reais. Perdas ficam à esquerda do zero.");
+ write("teacher-status-title",live?"Estado das submissões":"Resumo após o fechamento");
+ write("teacher-privacy",live?"Enquanto a rodada está aberta, este painel mostra apenas o progresso das entregas. Valores, pesquisas e estratégias aparecem conforme o perfil e as regras de publicação após o fechamento.":"Apenas rodadas publicadas da turma selecionada. Os dados deste painel são fictícios.");
+ chart("teacher-chart",data.map((value,index)=>({
+   label:live?"Rodada "+(index+1):table.teams[index],
+   value,
+   desc:live?value+" de "+size:money.format(value*1000),
+   accent:live&&index===currentRound-1
+ })),live?size:130,!live);
+ const panel = get("teacher-details");
+ panel.replaceChildren();
+ table.teams.forEach((team,index)=>{
+   const row = document.createElement("div");
+   row.className = "teacher-status";
+   const title = document.createElement("strong");
+   const detail = document.createElement("p");
+   title.textContent=team;
+   detail.textContent=live?(index<table.submitted?"Enviada":index===table.submitted?"Rascunho":"Sem atividade"):money.format(data[index]*1000);
+   row.append(title,detail);
+   panel.append(row);
+ });
+ get("teacher-study-panel").hidden=live;
+ if (!live) chart("teacher-study-chart",table.research.slice(0,round).map((value,i)=>({label:"Rodada "+(i+1),value,desc:value+" relat."})),8);
+ if (!get("professor").hidden) write("board-round","Gestão "+get("teacher-class").value+" · rodada "+round+" · "+(live?example.label:"Publicada"));
+ renderGmSection(table,round,live);
+}
+for (const id of ["teacher-class","teacher-round","gm-close-demo"]) get(id).addEventListener("change",renderTeacher);
+function priceWeight(price, average) {
+  const d = (price - average) / average * 100;
+  return d <= -20 ? 5 : d <= -10 ? 3 : d <= 0 ? 2 : d <= 10 ? 1 : .5;
+}
+function estimateSales(prices, offers, demand) {
+  const average = prices.reduce((sum, item) => sum + item, 0) / prices.length;
+  const weights = prices.map(price => priceWeight(price, average));
+  const scores = weights.map((weight, index) => weight * offers[index]);
+  const totalScore = scores.reduce((sum, item) => sum + item, 0);
+  const shares = scores.map(score => demand * score / totalScore);
+  const sales = shares.map((share, index) => Math.min(Math.floor(share), offers[index]));
+  let remaining = Math.min(demand, offers.reduce((sum, item) => sum + item, 0)) - sales.reduce((sum, item) => sum + item, 0);
+  const fraction = x => x - Math.floor(x);
+  const order = [0,1,2].sort((a,b) => fraction(shares[b]) - fraction(shares[a]) || scores[b] - scores[a] || a - b);
+  while (remaining > 0) {
+    for (const index of order) {
+      if (remaining > 0 && sales[index] < offers[index]) {sales[index]++; remaining--;}
+    }
+  }
+  return {average, weights, sales};
+}
+function setAmount(id, value) {
+  write(id, money.format(value));
+  get(id).classList.toggle("loss", value < 0);
+}
+function workloadPoints(load) {
+ if(load<=50) return 0;
+ if(load<65) return 2*(load-50)/15;
+ if(load<=80) return 2;
+ if(load<=85) return 2*(85-load)/5;
+ return -6*(load-85)/15;
+}
+function refresh() {
+ const product = cases[get("product").value];
+ const city = cities[get("city").value];
+ const planned = numberFieldValid("production") ? +get("production").value : null;
+ const purchase = numberFieldValid("purchase") ? +get("purchase").value : null;
+ const available = {A:planned===null?50:50+planned,B:550,C:500}[get("product").value];
+ get("offer").max = available;
+ const stock = get("stock").validity.valid ? Math.max(0, Number(get("stock").value)) : null;
+ const validOffer = numberFieldValid("price") && numberFieldValid("offer");
+ const price = +get("price").value;
+ const offer = +get("offer").value;
+ const marketAlerts = [];
+ if (offer>available) marketAlerts.push("A oferta ultrapassa o saldo de "+available+" unidades. Ajuste a quantidade ou revise a produção.");
+ if (offer>0&&price>0&&price<product.cost) marketAlerts.push("Preço abaixo do custo direto de referência. Vender mais pode ampliar a perda.");
+ if (offer>0&&get("product").value==="B") marketAlerts.push("O Composto Brisa vence no fechamento desta rodada.");
+ if (city.id==="recife") marketAlerts.push("Evento da rodada · Demanda em alta em Recife. A pesquisa mostra uma faixa estimada para a praça.");
+ renderAlerts("market-alert-list",marketAlerts);
+ write("purchase-cost",purchase===null?"—":money.format(3*purchase));
+ write("production-material",planned===null?"—":n.format(planned*120)+" kg");
+ write("available-output",planned===null?"—":n.format(availableOutput(planned))+" un.");
+ chart("production-chart",planned===null?[]:[{label:"Usado",value:planned*120,desc:n.format(planned*120)+" kg"},{label:"Disponível",value:60000,desc:"60.000 kg"}],60000);
+ write("review-purchase",purchase===null?"Pedido precisa de revisão":purchase===0?"Sem compra":n.format(purchase)+" kg de MP1 · "+get("supplier").value+" · "+money.format(purchase*3)+" + frete");
+ write("review-production",planned===null?"Quantidade precisa de revisão":planned===0?"Sem produção":n.format(planned)+" un. de Atlas");
+ const applied=demandMode===null?null:studyScenarios(city,get("product").value).find(row=>row.id===demandMode);
+ const demand=applied?.demand??city.demand;
+ write("market-demand", n.format(demand)+" un.");
+ write("demand-source",applied?"Procura usada: hipótese "+applied.label.toLowerCase()+" da pesquisa. As ofertas rivais continuam fictícias.":"Cenário padrão de demonstração. A demanda e as ofertas rivais são fictícias.");
+ write("unit-cost", money.format(product.cost));
+ if (validOffer) {
+   const rivals = product.rivals;
+   const {average, weights, sales} = estimateSales([price,...rivals],[offer,450,450],demand);
+   const total = sales.reduce((sum,item) => sum + item,0);
+   const {total:freight,trips}=shipping(city,product,offer);
+   write("units", sales[0]+" un.");
+   write("share", n.format(sales[0] / total * 100)+"%");
+   setAmount("profit", (price-product.cost)*sales[0]-freight);
+   write("average", priceMoney.format(average));
+   write("weight", n.format(weights[0])+"×");
+   write("freight", money.format(freight)+" · "+trips+" "+(trips===1?"viagem":"viagens"));
+   Array.from(get("market-bar").children).forEach((bar,index) => bar.style.setProperty("--fill",(sales[index]/total*100)+"%"));
+   write("rivals", "Vega "+sales[0]+" un. · B "+sales[1]+" un. · C "+sales[2]+" un.");
+   write("market-message","Disponíveis "+available+" un. · sobra estimada "+(offer-sales[0])+" un. A contribuição desconta custo direto e frete.");
+   write("review-offer", get("product").selectedOptions[0].textContent+" · "+get("city").selectedOptions[0].textContent+" · "+offer+" un. a "+priceMoney.format(price));
+ } else {
+   for (const id of ["units","share","profit","average","weight","freight"]) write(id,"—");
+   get("profit").classList.remove("loss");
+   Array.from(get("market-bar").children).forEach(bar => bar.style.setProperty("--fill","0%"));
+   write("rivals", "");
+   write("market-message","Informe um preço entre R$ 1 e R$ 15.000 e uma oferta entre 0 e "+available+" unidades.");
+   write("review-offer","Oferta precisa de revisão");
+ }
+ const load = +get("load").value;
+ const training = get("training").checked;
+ const upgrade = get("upgrade").checked;
+ const loadPoints = workloadPoints(load);
+ const points = loadPoints+(training?5:0);
+ const satisfaction = Math.min(100,Math.max(0,72+points));
+ const capacity = 100-10*Math.max(0,Math.min(1,(70-satisfaction)/30));
+ const signed = amount => (amount>0?"+":"")+n.format(amount)+" pts";
+ write("load-out",load+"%"); write("satisfaction",n.format(satisfaction)+" / 100"); write("capacity",n.format(capacity)+"%");
+ write("load-points",signed(loadPoints));write("training-points",signed(training?5:0));write("total-points",signed(points));
+ chart("people-chart",[{label:"Rodada 3",value:74,desc:"74 / 100"},{label:"Rodada 4",value:72,desc:"72 / 100"},{label:"Projeção R5",value:satisfaction,desc:n.format(satisfaction)+" / 100",accent:true}],100);
+ write("load-explanation",loadPoints<0?"Pressão alta na linha mais ocupada. A perda cresce conforme a carga se aproxima do limite.":loadPoints>0?"A carga deixa margem operacional e permite recuperar pontos no índice.":"A carga avaliada não altera a satisfação.");
+ if (stock !== null && get("stock").value !== "") {
+   const gross = stock*45.2*.15;
+   const net = gross-1000;
+   const payback = net>0?Math.ceil(24000/net):null;
+   setAmount("gross",gross);setAmount("net",net);
+   write("payback",payback?payback+" rod.":"Sem retorno");
+   const balances = [0,1,2,3].map(i=>-24000+i*net);
+   const highest = Math.max(...balances.map(Math.abs));
+   chart("infra-chart",balances.map((value,i)=>({label:"Rodada "+(currentRound+i),value,desc:money.format(value),accent:i===3})),highest,true);
+   write("infra-message",payback===null?"A economia prevista não cobre a manutenção.":payback>3?"O retorno estimado supera as 3 rodadas restantes.":"O retorno estimado cabe nas 3 rodadas restantes.");
+ } else {
+   for (const id of ["gross","net","payback"]) write(id,"—");
+   get("infra-chart").replaceChildren();
+   get("net").classList.remove("loss");
+   write("infra-message","Informe um estoque entre 0 e 5.000 unidades.");
+ }
+ write("review-training",training?"Incluir · "+money.format(12000):"Não incluído");
+ write("review-upgrade",upgrade?"Incluir · "+money.format(24000):"Não incluída");
+ setAmount("review-cost",(training?12000:0)+(upgrade?24000:0));
+ const studyNames=[...boughtStudies].map(id=>cities[id].name.split(",")[0]).join(" · ");
+ write("review-studies",boughtStudies.size?studyNames+" · "+money.format(boughtStudies.size*studyFee)+" já debitados":"Nenhuma");
+ for (const step of checkpoints) {
+   write("step-"+step,coveredSteps.has(step)?"Guardada":"A revisar");
+   get("step-"+step).classList.toggle("step-done",coveredSteps.has(step));
+ }
+ write("step-conferencia",coveredSteps.size+" de 4 guardadas");
+ renderStudy();
+ write("confirmation","");
+}
+function availableOutput(planned) { return 50 + planned; }
+const views = Array.from(document.querySelectorAll("[data-view]"));
+function navigate(id, focus) {
+ const view = views.find(item => item.id === id) || views[0];
+ const currentStep = view.id==="infra"?"pessoas":view.id;
+ const inDecisions = checkpoints.includes(currentStep) || currentStep==="conferencia";
+ get("journey").hidden = !inDecisions;
+ for (const item of get("journey").querySelectorAll("button")) {
+   if (item.dataset.screen===currentStep) item.setAttribute("aria-current","step");
+   else item.removeAttribute("aria-current");
+ }
+ for (const item of views) item.hidden = item !== view;
+ for (const item of document.querySelectorAll(".nav-btn")) {
+   if (item.dataset.screen === (inDecisions?"compra":view.id)) item.setAttribute("aria-current","page");
+   else item.removeAttribute("aria-current");
+ }
+ if (view.id==="professor") {
+   write("board-identity","Área do professor");
+   renderTeacher();
+ } else {
+   write("board-identity","Equipe Vega / Natal, RN");
+   write("board-round","Rodada 5 de 8 · aberta");
+ }
+ if(view.id==="resultados") renderResults();
+ if(view.id==="ranking") renderRanking();
+ if (focus) {
+   const heading = view.querySelector("h1");
+   heading.tabIndex = -1;
+   heading.focus();
+   window.scrollTo(0, 0);
+ }
+}
+document.querySelectorAll("[data-screen]").forEach(button => button.addEventListener("click", () => {
+ const id = button.dataset.screen;
+ if (location.hash === "#"+id) navigate(id,true);
+ else location.hash = id;
+}));
+window.addEventListener("hashchange", () => navigate(location.hash.slice(1), true));
+const inputs = {supplier:"compra",purchase:"compra",production:"producao",city:"mercado",product:"mercado",price:"mercado",offer:"mercado",load:"pessoas",training:"pessoas",stock:"pessoas",upgrade:"pessoas"};
+for (const [id,step] of Object.entries(inputs)) {
+ get(id).addEventListener("input", () => {
+   if (id === "product") {
+     get("price").value = cases[get("product").value].price;
+     demandMode=null;
+   }
+   if (id === "city") {
+     pendingStudy=null;
+     demandMode=null;
+     write("study-status","");
+   }
+   coveredSteps.delete(step);
+   if (id === "production") coveredSteps.delete("mercado");
+   refresh();
+ });
+}
+function invalidField(step) {
+ return ({compra:["purchase"],producao:["production"],mercado:["price","offer"],pessoas:get("upgrade").checked?["stock"]:[]}[step]).find(id=>!numberFieldValid(id));
+}
+document.querySelectorAll("[data-next]").forEach(button=>button.addEventListener("click",()=>{
+ const step = button.dataset.complete;
+ const invalid = invalidField(step);
+ if (invalid) {get(invalid).reportValidity(); get(invalid).focus(); return;}
+ coveredSteps.add(step);
+ refresh();
+ location.hash=button.dataset.next;
+}));
+get("preview-confirm").addEventListener("click", () => {
+ const missing = checkpoints.find(step=>!coveredSteps.has(step)||invalidField(step));
+ if (missing) {
+   write("confirmation","Revise e guarde as etapas pendentes antes de simular o envio.");
+   return;
+ }
+ write("confirmation","Envio pelo CEO simulado. Nenhuma decisão foi gravada no ORION.");
+});
+refresh();
+navigate(location.hash.slice(1),false);
+</script>
+</body>
+</html>

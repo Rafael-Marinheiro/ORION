@@ -18,6 +18,11 @@ Este diretorio concentra toda a documentacao funcional, tecnica e operacional do
 - Quando necessario, registrar apenas resumo curto e referenciar o documento canonico.
 
 ## Estrutura
+- [Proposta de evolução e protótipo](prototipo-evolucao/ORION-proposta-de-evolucao.md).
+  Para testar o protótipo, baixe ou clone o repositório e abra
+  `docs/prototipo-evolucao/ORION-prototipo.html` no navegador. É uma demonstração
+  com dados fictícios. A pesquisa paga e os novos módulos de pessoas
+  e infraestrutura ainda não afetam partidas reais.
 - `roadmap.md`: ideias e sugestoes de evolucao.
 - `release/`: notas e artefatos de releases (`rc1`, `rc2`, etc.).
 - `reports/`: relatorios gerados por automacao (smoke).

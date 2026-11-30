@@ -1608,12 +1608,13 @@ Consequências já mapeadas das decisões:
 | Sorteio automático por rodada | §8.2 | `CONFORME` | `services/eventos.py` + comando agendado; isolamento por jogo e idempotência em `SortearEventosRodadaCommandTest` (20/09/2026) |
 | Evento aplicado igualmente a todos os grupos | §8.2 | `CONFORME` | `EventoRodada` por rodada |
 | Os 6 eventos nomeados do §8.4 | §8.4 | `CONFORME` | `seed_dados_base` |
-| Probabilidades 15 / 20 / 20 / 15 / 15 / 15 | §8.4 | `CONFORME` | `seed_dados_base` + sorteio ponderado em `services/eventos.py` |
+| Probabilidades 15 / 20 / 20 / 15 / 15 / 15 | §8.4 | `DESVIO REGISTRADO` | Valores originais mantidos para referência. O sorteio dá a mesma chance a cada evento elegível; ver item 5 de `RATIFICACOES_PENDENTES.md` e `services/eventos.py`. |
 | Impactos específicos por evento (ex.: greve retém 30% das entregas) | §8.4 | `CONFORME` | `services/retencao.py` + `Evento.retencao_entregas_percent` |
 | Frase indicativa por evento | §8.5 | `CONFORME` | `Evento.frase_indicativa`, exibida no boletim |
-| Até 2 eventos simultâneos | RN-10 | `CONFORME` | 25/09/2026: o sorteio segue tirando um (B4, §8.2); o segundo vem da ativação pelo moderador na abertura da rodada |
+| Até 2 eventos simultâneos | RN-10 | `CONFORME` | Pode haver um segundo evento sorteado com chance de 30%, sujeito à elegibilidade. A abertura também permite configurar eventos pelo moderador. |
 | Ativação do evento pelo moderador | RN-10 | `CONFORME` | `RodadaCreateView.registrar_evento_manual`, bloco "Evento da rodada" em `rodada_form.html` |
 | Efeito de evento por cidade (ex.: −30% de demanda) | RN-10 | `CONFORME` | `Evento.cidades`; vazio significa todas, como o catálogo do §8.4 |
+| Quatro eventos locais adicionais | Extensão opcional por turma | `IMPLEMENTADO` | Feiras industriais: demanda +12% em Recife e Fortaleza. Capacidade de transporte: frete −8% para Porto Alegre. Desvios rodoviários: frete +12% para João Pessoa, Recife e Maceió. Compras adiadas: demanda −10% em São Paulo e Rio de Janeiro. Todos duram uma rodada. |
 | Efeito em valor absoluto | RN-10 | `PARCIAL` | só nos eventos criados pelo professor; o catálogo do §8.4 é todo percentual |
 
 ### 4.7 Fechamento, financeiro e ranking
