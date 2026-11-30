@@ -16,6 +16,10 @@ COMPONENTES_CUSTO = (
     ("custos_operacionais", "Operacionais"),
     ("custo_armazenagem_mp", "Armazenagem de MP"),
     ("custo_armazenagem_produtos", "Armazenagem de produtos"),
+    ("custo_pesquisa_mercado", "Pesquisa de mercado"),
+    ("custo_treinamento", "Treinamento"),
+    ("custo_aquisicao_armazenagem", "Projeto de armazenagem"),
+    ("custo_manutencao_armazenagem", "Manutenção da armazenagem"),
     ("perda_pereciveis", "Perda de perecíveis"),
     ("penalidade_sem_submissao", "Penalidade"),
 )
@@ -23,6 +27,13 @@ COMPONENTES_CUSTO = (
 
 def _soma(valores):
     return sum(valores, ZERO)
+
+
+def _valor_componente(consolidado, campo):
+    valor = getattr(consolidado, campo)
+    if campo == "custo_armazenagem_produtos":
+        return valor - consolidado.economia_armazenagem
+    return valor
 
 
 def _variacao(atual, anterior):
@@ -73,10 +84,11 @@ def montar_painel(consolidados, grupo_destaque=None):
     composicao = [
         {
             "label": rotulo,
-            "data": [float(_soma(getattr(r, campo) for r in por_rodada[n])) for n in rodadas],
+            "data": [float(_soma(_valor_componente(r, campo) for r in por_rodada[n])) for n in rodadas],
         }
         for campo, rotulo in COMPONENTES_CUSTO
     ]
+    composicao = [componente for componente in composicao if any(componente["data"])]
 
     grupos = {}
     for r in registros:

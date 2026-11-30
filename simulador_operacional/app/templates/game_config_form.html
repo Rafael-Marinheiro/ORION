@@ -67,13 +67,27 @@
     <fieldset class="o-panel">
         <legend class="o-panel__title">Eventos aleatórios</legend>
         <p class="o-panel__hint">
-            Por padrão a turma sorteia apenas os seis eventos do §8.4, com as
-            probabilidades do documento. O pool estendido acrescenta oito eventos
-            fora da especificação — entre eles os que duram mais de uma rodada —
-            e passa a responder por metade dos sorteios.
+            O catálogo padrão usa os seis eventos do §8.4. O catálogo estendido
+            inclui ocorrências regionais e de várias rodadas. Cada evento elegível
+            tem a mesma chance de ser sorteado.
         </p>
         <div class="o-config__grid">
             {% include 'partials/campo.html' with campo=form.eventos_estendidos %}
+        </div>
+    </fieldset>
+
+    <fieldset class="o-panel">
+        <legend class="o-panel__title">Módulos do piloto</legend>
+        {% if form.piloto_bloqueado %}
+        <p class="o-panel__hint">Para alterar estes parâmetros, selecione uma turma que ainda não abriu a primeira rodada.</p>
+        {% else %}
+        <p class="o-panel__hint">Ative os recursos que a turma vai testar. A configuração é fixada na primeira abertura de rodada.</p>
+        {% endif %}
+        <div class="o-config__grid">
+            {% include 'partials/campo.html' with campo=form.pesquisa_mercado %}
+            {% include 'partials/campo.html' with campo=form.preco_pesquisa_mercado %}
+            {% include 'partials/campo.html' with campo=form.pessoas %}
+            {% include 'partials/campo.html' with campo=form.infraestrutura %}
         </div>
     </fieldset>
 

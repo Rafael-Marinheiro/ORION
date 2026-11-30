@@ -36,6 +36,7 @@ class CustomUserChangeForm(UserChangeForm):
 
 
 class GameConfigForm(forms.ModelForm):
+    campos_piloto = ("pesquisa_mercado", "preco_pesquisa_mercado", "pessoas", "infraestrutura")
     peso_eo = forms.DecimalField(
         label="Peso - Eficiência Operacional (EO)",
         min_value=0, max_value=1, decimal_places=4, max_digits=6,
@@ -73,16 +74,26 @@ class GameConfigForm(forms.ModelForm):
             "modulo_distribuicao",
             "modulo_financeiro",
             "eventos_estendidos",
+            "pesquisa_mercado",
+            "preco_pesquisa_mercado",
+            "pessoas",
+            "infraestrutura",
         ]
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, piloto_bloqueado=False, **kwargs):
         super().__init__(*args, **kwargs)
+        self.piloto_bloqueado = piloto_bloqueado
+        self.fields["preco_pesquisa_mercado"].required = False
+        for campo in self.campos_piloto:
+            self.fields[campo].disabled = piloto_bloqueado
         pesos = self.instance.ranking_pesos if self.instance and self.instance.ranking_pesos else default_ranking_pesos()
         for sigla, padrao in default_ranking_pesos().items():
             self.fields[f"peso_{sigla.lower()}"].initial = pesos.get(sigla, padrao)
 
     def clean(self):
         cleaned_data = super().clean()
+        if cleaned_data.get("preco_pesquisa_mercado") is None:
+            cleaned_data["preco_pesquisa_mercado"] = self.instance.preco_pesquisa_mercado
         campos = [f"peso_{sigla.lower()}" for sigla in default_ranking_pesos()]
         if all(campo in cleaned_data for campo in campos):
             soma = sum(cleaned_data[campo] for campo in campos)

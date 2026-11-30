@@ -25,7 +25,7 @@
         com a tipografia trocada.
     {% endcomment %}
     <link rel="stylesheet" href="{% static 'css/fontes.css' %}?v=20261014a">
-    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=20261130a">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=20261130b">
     {% block head_extra %}{% endblock %}
 </head>
 <body{% if user.is_authenticated %} data-app="true"{% endif %}>
@@ -201,7 +201,7 @@
     </div>
 </footer>
 
-<script src="{% static 'js/theme.js' %}?v=20260925b" defer></script>
+<script src="{% static 'js/theme.js' %}?v=20261130b" defer></script>
 {% block scripts %}{% endblock %}
 {% comment %}
     2.1 -- registro do service worker. So em HTTPS (ou localhost): o

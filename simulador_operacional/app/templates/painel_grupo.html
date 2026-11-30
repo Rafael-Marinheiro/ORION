@@ -3,6 +3,10 @@
 
 {% block title %}{% if somente_decisoes %}Decisões por rodada{% else %}Painel do grupo{% endif %} — ORION{% endblock %}
 
+{% block head_extra %}
+{% if catalogo %}<link rel="stylesheet" href="{% static 'css/catalogo.css' %}">{% endif %}
+{% endblock %}
+
 {% block content %}
 {% comment %}
     2.1 -- "os grupos poderao trabalhar em suas analises e decisoes sem a
@@ -117,6 +121,15 @@
     {% if linhas_fabrica %}
     <section class="o-panel o-factory" aria-labelledby="fabrica-titulo">
         <h2 id="fabrica-titulo" class="o-panel__title">Fábrica em operação</h2>
+        <figure class="o-factory__scene">
+            <img src="{% static 'img/orion-fabrica.png' %}" alt="Vista da fábrica com linhas de produção, armazenagem e docas de expedição" loading="lazy">
+            <figcaption class="o-btnrow">
+                <a class="o-btn" href="{% url 'decisoes_rodada' %}#etapa-compra">Suprimentos</a>
+                <a class="o-btn" href="{% url 'decisoes_rodada' %}#etapa-producao">Linhas de produção</a>
+                <a class="o-btn" href="{% url 'decisoes_rodada' %}#etapa-distribuicao">Expedição e mercado</a>
+                <a class="o-btn" href="{% url 'decisoes_rodada' %}#etapa-investimentos">Pessoas e infraestrutura</a>
+            </figcaption>
+        </figure>
         <p class="o-panel__hint">Produção registrada em relação à capacidade disponível de cada linha nesta rodada.</p>
         <div class="o-factory__lines">
             {% for linha in linhas_fabrica %}
@@ -300,6 +313,7 @@
                 <button type="submit" name="enviar_compra_mp" class="o-btn o-btn--primary" {% if not permite_edicao %}disabled{% endif %}>Registrar compra</button>
             </form>
 
+            {% if catalogo %}{% include 'partials/catalogo_materias_primas.html' with fichas=catalogo.materias_primas only %}{% endif %}
             <section class="o-decision-card" aria-label="Saldo de matérias-primas">
             <h3>Saldo de matérias-primas</h3>
             <ul class="o-list o-list--metrics">
@@ -329,11 +343,12 @@
                 <button type="submit" name="enviar_producao" class="o-btn o-btn--primary" {% if not permite_edicao %}disabled{% endif %}>Registrar produção</button>
             </form>
 
+            {% if catalogo %}{% include 'partials/catalogo_produtos.html' with fichas=catalogo.produtos only %}{% endif %}
             <section class="o-decision-card" aria-label="Capacidade por linha">
             <h3>Capacidade por linha</h3>
             <ul class="o-list o-list--metrics">
-                {% for c in capacidades_produto %}
-                <li><span class="tag">{{ c.produto.codigo }}</span> <span class="num">{{ c.maquinas }}</span> máq · <span class="num">{{ c.operadores }}</span> op · <span class="num">{{ c.capacidade_unidades_rodada }}</span> un</li>
+                {% for c in linhas_fabrica %}
+                <li><span class="tag">{{ c.produto.codigo }}</span> <span class="num">{{ c.maquinas }}</span> máq · <span class="num">{{ c.operadores }}</span> op · <span class="num">{{ c.capacidade }}</span> un</li>
                 {% empty %}
                 <li class="o-empty">Nenhuma capacidade configurada.</li>
                 {% endfor %}
@@ -380,6 +395,17 @@
                 <button type="submit" name="enviar_envio" class="o-btn o-btn--primary" {% if not permite_edicao %}disabled{% endif %}>Registrar distribuição</button>
             </form>
             {% endif %}
+            {% if revisao_historica and pesquisas_rodada %}
+            <section class="o-decision-card">
+                <h3>Pesquisas contratadas na rodada</h3>
+                {% for compra in pesquisas_rodada %}
+                <details>
+                    <summary>{{ compra.cidade.nome }} · R$ {{ compra.valor|floatformat:2 }}</summary>
+                    {% include 'partials/relatorio_pesquisa.html' with compra=compra no_mapa=True only %}
+                </details>
+                {% endfor %}
+            </section>
+            {% endif %}
 
             <section class="o-decision-card" aria-label="Envios realizados">
             <h3>Envios realizados</h3>
@@ -395,6 +421,7 @@
 
         <section class="o-panel o-panel--step" data-flow-panel="investimentos" role="tabpanel" id="etapa-investimentos" aria-labelledby="tab-investimentos">
             <h2 class="o-panel__title" data-step="4">Investimentos</h2>
+            {% include 'partials/operacao_piloto.html' %}
             {% if not revisao_historica %}
             <p class="o-panel__hint">Marketing por cidade, máquinas e pessoas entram na rodada seguinte. Aplicação financeira rende 1,5% por rodada.</p>
             {% if limite_maquinas %}
@@ -484,7 +511,28 @@
                             <td class="num" data-label="Valor">R$ {{ i.valor|floatformat:2 }}</td>
                         </tr>
                         {% endfor %}
-                        {% if not compras_mp and not producoes and not envios and not investimentos %}
+                        {% for pesquisa in pesquisas_rodada %}
+                        <tr>
+                            <th scope="row" data-label="Etapa">Pesquisa</th>
+                            <td data-label="Decisão">Estudo de {{ pesquisa.cidade.nome }} contratado</td>
+                            <td class="num" data-label="Valor">R$ {{ pesquisa.valor|floatformat:2 }}</td>
+                        </tr>
+                        {% endfor %}
+                        {% if treinamento %}
+                        <tr>
+                            <th scope="row" data-label="Etapa">Pessoas</th>
+                            <td data-label="Decisão">Treinamento contratado</td>
+                            <td class="num" data-label="Valor">R$ {{ treinamento.custo|floatformat:2 }}</td>
+                        </tr>
+                        {% endif %}
+                        {% if projeto_nesta_rodada %}
+                        <tr>
+                            <th scope="row" data-label="Etapa">Infraestrutura</th>
+                            <td data-label="Decisão">Armazenagem eficiente · ativa na rodada {{ projeto_nesta_rodada.rodada_ativacao }}</td>
+                            <td class="num" data-label="Valor">R$ {{ projeto_nesta_rodada.custo_aquisicao|floatformat:2 }}</td>
+                        </tr>
+                        {% endif %}
+                        {% if not compras_mp and not producoes and not envios and not investimentos and not pesquisas_rodada and not treinamento and not projeto_nesta_rodada %}
                         <tr>
                             <td colspan="3">
                                 <div class="o-empty o-empty--center">
@@ -528,7 +576,7 @@
 
 {% block scripts %}
 <script src="{% static 'js/rascunho.js' %}?v=20261014a" defer></script>
-{% if guia_distribuicao.cidades %}<script src="{% static 'js/mapa_distribuicao.js' %}" defer></script>{% endif %}
+{% if guia_distribuicao.cidades %}<script src="{% static 'js/mapa_distribuicao.js' %}?v=piloto-2" defer></script>{% endif %}
 {% if grafico_desempenho.labels and not somente_decisoes %}
 {{ grafico_desempenho|json_script:"dados-desempenho-painel" }}
 <script src="{% static 'js/chart.umd.min.js' %}" defer></script>

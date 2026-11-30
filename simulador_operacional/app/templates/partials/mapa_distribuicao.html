@@ -2,6 +2,13 @@
 <section class="o-decision-card o-guia-mercado" data-guia-distribuicao hidden aria-labelledby="mapa-distribuicao-titulo">
     <h3 id="mapa-distribuicao-titulo">Mapa de praças</h3>
     <p class="o-muted">Selecione uma praça pelo mapa ou pelo formulário. O teto de demanda é um limite do cenário por produto.</p>
+    <label for="camada-pracas">Camada do mapa</label>
+    <select id="camada-pracas" data-mapa-camada>
+        <option value="demanda">Teto público por produto</option>
+        <option value="frete">Frete por viagem</option>
+        {% if pesquisas_rodada %}<option value="estudo">Demanda pesquisada</option>{% endif %}
+    </select>
+    <p class="o-muted" data-mapa-escala></p>
     <div class="o-guia-mercado__layout">
         <div class="o-guia-mercado__mapa" data-mapa-distribuicao role="group" aria-label="Praças de distribuição">
             <img src="{% static 'img/orion-mapa-distribuicao.svg' %}?v=20261130a" alt="" width="680" height="480">
@@ -11,11 +18,64 @@
             <dl class="o-guia-mercado__dados">
                 <div><dt>Distância desde Natal</dt><dd data-distancia>—</dd></div>
                 <div><dt>Teto público por produto</dt><dd data-demanda>—</dd></div>
+                <div><dt>Custo de insumos por unidade</dt><dd data-custo-unitario>—</dd></div>
                 <div><dt>Frete por viagem</dt><dd data-frete-viagem>—</dd></div>
                 <div><dt>Frete estimado do lote</dt><dd data-frete-lote>—</dd></div>
             </dl>
             <p class="o-muted">Estimativa de frete-base pelo peso do lote. Eventos podem alterar o valor no fechamento.</p>
+            <p data-margem-negativa class="o-note o-note--warning" hidden>O preço informado está abaixo do custo estimado dos insumos por unidade.</p>
         </div>
     </div>
+    {% if pesquisa_habilitada %}
+    <section class="o-decision-card" aria-labelledby="pesquisa-mercado-titulo" data-pesquisa-mercado>
+        <h4 id="pesquisa-mercado-titulo">Pesquisa de mercado</h4>
+        <p class="o-muted" data-pesquisa-status aria-live="polite">Selecione uma praça para consultar a pesquisa.</p>
+        {% if pesquisa_pode_comprar %}
+        <form method="post" action="{% url 'pesquisa_mercado' pesquisa_rodada_pk %}" data-comprar-pesquisa hidden>
+            {% csrf_token %}
+            <input type="hidden" name="cidade">
+            <p>Faixa de demanda para A, B e C, vendas e preço médio de rodadas encerradas quando disponíveis, e notícias de demanda da praça. A confirmação desconta <strong>R$ {{ pesquisa_preco|floatformat:"2g" }}</strong> do caixa e libera o relatório para a equipe.</p>
+            <button type="submit" class="o-btn o-btn--primary">Confirmar compra · R$ {{ pesquisa_preco|floatformat:"2g" }}</button>
+        </form>
+        {% endif %}
+        <details data-comparacao-pracas hidden>
+            <summary>Comparar praças para este produto e lote</summary>
+            <div class="o-pilot-equipes">
+                {% for ordem in "12" %}
+                <p><label for="comparar-praca-{{ ordem }}">Praça adicional {{ ordem }}</label>
+                <select id="comparar-praca-{{ ordem }}">
+                    <option value="">Selecione a praça</option>
+                    {% for praca in guia_distribuicao.cidades %}
+                    <option value="{{ praca.id }}">{{ praca.nome }}</option>
+                    {% endfor %}
+                </select></p>
+                {% endfor %}
+            </div>
+            <ul class="o-list o-list--metrics" data-comparacao-dados></ul>
+        </details>
+        {% for compra in pesquisas_rodada %}
+        {% include "partials/relatorio_pesquisa.html" with compra=compra only %}
+        {% endfor %}
+        {% if pesquisas_rodada %}
+        <section class="o-decision-card" data-simulacao-pesquisa aria-labelledby="simulacao-pesquisa-titulo" hidden>
+            <h5 id="simulacao-pesquisa-titulo">Cenários para a oferta selecionada</h5>
+            <p class="o-muted">A participação é uma hipótese da equipe. A contribuição estimada desconta os insumos das unidades vendidas, o frete do lote e o custo integral da pesquisa.</p>
+            <label for="participacao-simulada">Participação hipotética da equipe (%)</label>
+            <input type="number" id="participacao-simulada" value="25" min="0" max="100" step="1">
+            <p data-simulacao-mensagem class="o-muted">Preencha o produto, a quantidade e o preço no formulário de envio.</p>
+            <div data-simulacao-resultados class="o-tablewrap" hidden>
+                <table class="o-table">
+                    <thead><tr><th scope="col">Demanda da praça</th><th scope="col">Vendas estimadas</th><th scope="col">Contribuição estimada</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">Baixa</th><td data-simulacao-vendas></td><td data-simulacao-saldo></td></tr>
+                        <tr><th scope="row">Base</th><td data-simulacao-vendas></td><td data-simulacao-saldo></td></tr>
+                        <tr><th scope="row">Alta</th><td data-simulacao-vendas></td><td data-simulacao-saldo></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        {% endif %}
+    </section>
+    {% endif %}
 </section>
 {{ guia_distribuicao|json_script:"orion-guia-distribuicao" }}

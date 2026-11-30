@@ -18,8 +18,13 @@ def montar_dre(consolidado):
     """Linhas do DRE de uma rodada, da receita ao lucro liquido."""
     deducoes = [
         ("Compras, investimentos e frete", consolidado.custos_operacionais),
+        ("Pesquisa de mercado", consolidado.custo_pesquisa_mercado),
+        ("Treinamento de funcionários", consolidado.custo_treinamento),
+        ("Aquisição de armazenagem eficiente", consolidado.custo_aquisicao_armazenagem),
+        ("Manutenção de armazenagem eficiente", consolidado.custo_manutencao_armazenagem),
         ("Armazenagem de matéria-prima", consolidado.custo_armazenagem_mp),
         ("Armazenagem de produtos e mão de obra", consolidado.custo_armazenagem_produtos),
+        ("Economia de armazenagem de A e C", -consolidado.economia_armazenagem),
         ("Perdas de estoque (perecibilidade e quebra)", consolidado.perda_pereciveis),
         ("Penalidade por não submissão", consolidado.penalidade_sem_submissao),
     ]

@@ -120,6 +120,14 @@ class GameConfig(models.Model):
     eventos_estendidos = models.BooleanField(
         default=False, verbose_name="Sortear também o pool estendido"
     )
+    pesquisa_mercado = models.BooleanField(default=False, verbose_name="Pesquisa de mercado")
+    preco_pesquisa_mercado = models.DecimalField(
+        max_digits=12, decimal_places=2, default=6500,
+        validators=[MinValueValidator(Decimal("0.01"))],
+        verbose_name="Preço da pesquisa por praça",
+    )
+    pessoas = models.BooleanField(default=False, verbose_name="Satisfação e treinamento")
+    infraestrutura = models.BooleanField(default=False, verbose_name="Infraestrutura de armazenagem")
 
     class Meta:
         db_table = "CONFIG"
@@ -565,6 +573,11 @@ class ConsolidadoRodadaGrupo(models.Model):
     perda_pereciveis = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     custo_armazenagem_mp = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     custo_armazenagem_produtos = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    custo_pesquisa_mercado = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    custo_treinamento = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    custo_aquisicao_armazenagem = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    custo_manutencao_armazenagem = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    economia_armazenagem = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     custos_totais = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     lucro_rodada = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     saldo_caixa = models.DecimalField(max_digits=12, decimal_places=2, default=0)
@@ -1056,3 +1069,11 @@ class ExecucaoJob(models.Model):
         if not self.finalizado_em:
             return None
         return round((self.finalizado_em - self.iniciado_em).total_seconds(), 1)
+
+
+from .modelos_operacao import (  # noqa: E402,F401
+    InfraestruturaArmazenagemGrupo,
+    SatisfacaoRodadaGrupo,
+    TreinamentoRodadaGrupo,
+)
+from .modelos_pesquisa import PesquisaMercado  # noqa: E402,F401

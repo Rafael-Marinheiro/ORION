@@ -5,15 +5,31 @@
     const dados = document.getElementById("orion-guia-distribuicao");
     if (!guia || !dados) return;
 
-    const form = guia.closest("[data-flow-panel]").querySelector("form");
+    const form = guia.closest("[data-flow-panel]").querySelector("form:not([data-comprar-pesquisa])");
+    if (!form) return;
     const cidade = form.elements.cidade;
     const produto = form.elements.produto;
     const quantidade = form.elements.quantidade;
-    const { cidades, origem, produtos_kg, caminhao_kg } = JSON.parse(dados.textContent);
+    const preco = form.elements.preco_unitario;
+    const { cidades, origem, produtos_kg, custos_produto, codigos_produto, caminhao_kg } = JSON.parse(dados.textContent);
     const mapa = guia.querySelector("[data-mapa-distribuicao]");
     const numero = new Intl.NumberFormat("pt-BR");
     const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
     const botoes = new Map();
+    const pesquisa = guia.querySelector("[data-pesquisa-mercado]");
+    const compra = pesquisa?.querySelector("[data-comprar-pesquisa]");
+    const comparacao = pesquisa?.querySelector("[data-comparacao-pracas]");
+    const outrasPracas = Array.from(comparacao?.querySelectorAll("select") || []);
+    const camada = guia.querySelector("[data-mapa-camada]");
+    const escala = guia.querySelector("[data-mapa-escala]");
+    const alertaMargem = guia.querySelector("[data-margem-negativa]");
+    const simulacao = pesquisa?.querySelector("[data-simulacao-pesquisa]");
+    const participacao = simulacao?.querySelector("input");
+    const relatorios = new Map(
+        Array.from(guia.querySelectorAll("[data-relatorio-praca]"), relatorio => [
+            relatorio.dataset.relatorioPraca, relatorio,
+        ]),
+    );
 
     function svg(tag, atributos) {
         const elemento = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -41,11 +57,12 @@
         botao.style.left = x / 680 * 100 + "%";
         botao.style.top = y / 480 * 100 + "%";
         nome.className = "o-guia-mercado__nome";
-        nome.textContent = praca.nome;
+        const pesquisada = relatorios.has(String(praca.id));
+        nome.textContent = praca.nome + (pesquisada ? " ✓" : "");
         abreviacao.className = "o-guia-mercado__abreviacao";
-        abreviacao.textContent = compacto;
+        abreviacao.textContent = compacto + (pesquisada ? " ✓" : "");
         botao.append(nome, abreviacao);
-        botao.setAttribute("aria-label", "Selecionar " + praca.nome);
+        botao.setAttribute("aria-label", "Selecionar " + praca.nome + (pesquisada ? ", pesquisa contratada" : ""));
         botao.addEventListener("click", () => {
             cidade.value = String(praca.id);
             cidade.dispatchEvent(new Event("change", { bubbles: true }));
@@ -54,6 +71,112 @@
         desenho.append(guiaDaPraca, svg("circle", { cx: px, cy: py, r: 3 }));
         mapa.append(botao);
         botoes.set(praca.id, botao);
+    }
+
+    function faixaPesquisada(id) {
+        const relatorio = relatorios.get(String(id));
+        return Array.from(relatorio?.querySelectorAll("[data-pesquisa-produto]") || [])
+            .find(linha => linha.dataset.pesquisaProduto === codigos_produto[produto.value]);
+    }
+
+    function atualizarCamada() {
+        const valores = cidades.map(praca => {
+            if (camada.value === "frete") return praca.frete_viagem;
+            if (camada.value === "demanda") return produto.value ? praca.limites[produto.value] ?? praca.demanda : null;
+            const faixa = faixaPesquisada(praca.id);
+            return faixa ? Math.floor((Number(faixa.dataset.minimo) + Number(faixa.dataset.maximo)) / 2) : null;
+        });
+        const maximo = Math.max(0, ...valores);
+        const formatar = camada.value === "frete" ? moeda.format : numero.format;
+        const mensagem = maximo > 0
+            ? "Tons mais claros indicam valores maiores, até " + formatar(maximo) + (camada.value === "frete" ? "." : " un.")
+            : "Selecione um produto com dados para destacar as praças.";
+        if (escala.textContent !== mensagem) escala.textContent = mensagem;
+        cidades.forEach((praca, i) => {
+            const botao = botoes.get(praca.id);
+            if (!botao) return;
+            const valor = valores[i];
+            botao.dataset.intensidade = maximo > 0 && valor !== null ? String(Math.min(3, Math.ceil(valor / maximo * 3))) : "";
+            botao.title = valor === null ? praca.nome : praca.nome + " · " + formatar(valor);
+        });
+    }
+
+    function atualizarPesquisa(praca, viagens) {
+        if (!pesquisa) return;
+        const selecionada = String(praca?.id || "");
+        const pesquisada = relatorios.has(selecionada);
+        if (compra) {
+            compra.hidden = !praca || pesquisada;
+            compra.elements.cidade.value = selecionada;
+        }
+        if (comparacao) {
+            comparacao.hidden = !praca;
+            const ids = new Set([selecionada]);
+            for (const campo of outrasPracas) {
+                if (ids.has(campo.value)) campo.value = "";
+                if (campo.value) ids.add(campo.value);
+            }
+            for (const campo of outrasPracas) {
+                for (const opcao of campo.options) {
+                    opcao.disabled = opcao.value !== campo.value && ids.has(opcao.value);
+                }
+            }
+            const itens = [praca, ...cidades.filter(item => ids.has(String(item.id)) && item !== praca)]
+                .filter(Boolean).map(item => {
+                    const li = document.createElement("li");
+                    const nome = document.createElement("strong");
+                    nome.textContent = item.nome;
+                    const teto = produto.value ? numero.format(item.limites[produto.value] ?? item.demanda) + " un." : "selecione o produto";
+                    const frete = viagens ? moeda.format(viagens * item.frete_viagem) + " pelo lote" : moeda.format(item.frete_viagem) + " por viagem";
+                    const faixa = faixaPesquisada(item.id);
+                    let descricao = " · " + numero.format(item.distancia) + " km · teto " + teto + " · " + frete;
+                    if (faixa) descricao += " · estudo: " + faixa.dataset.minimo + " a " + faixa.dataset.maximo + " un.";
+                    li.append(nome, descricao);
+                    return li;
+                });
+            comparacao.querySelector("[data-comparacao-dados]").replaceChildren(...itens);
+        }
+        for (const [pracaId, relatorio] of relatorios) {
+            relatorio.hidden = pracaId !== selecionada;
+        }
+        const status = pesquisa.querySelector("[data-pesquisa-status]");
+        const mensagem = !praca ? "Selecione uma praça para consultar a pesquisa."
+            : pesquisada ? "Pesquisa contratada para " + praca.nome + "."
+            : "Sem pesquisa contratada para " + praca.nome + ".";
+        if (status.textContent !== mensagem) status.textContent = mensagem;
+    }
+
+    function atualizarSimulacao(praca, unidades, viagens) {
+        if (!simulacao) return;
+        const relatorio = relatorios.get(String(praca?.id));
+        simulacao.hidden = !relatorio;
+        if (!relatorio) return;
+
+        const faixa = faixaPesquisada(praca.id);
+        const precoOfertado = preco?.valueAsNumber;
+        const fracao = participacao.valueAsNumber / 100;
+        const resultados = simulacao.querySelector("[data-simulacao-resultados]");
+        const mensagem = simulacao.querySelector("[data-simulacao-mensagem]");
+        const dadosValidos = faixa && viagens && precoOfertado > 0;
+        const participacaoValida = Number.isFinite(fracao) && fracao >= 0 && fracao <= 1;
+        resultados.hidden = !dadosValidos || !participacaoValida;
+        mensagem.hidden = !resultados.hidden;
+        if (resultados.hidden) {
+            mensagem.textContent = dadosValidos ? "Informe uma participação entre 0% e 100%."
+                : "Preencha o produto, a quantidade e o preço no formulário de envio.";
+            return;
+        }
+
+        const minimo = Number(faixa.dataset.minimo);
+        const maximo = Number(faixa.dataset.maximo);
+        const desembolso = viagens * praca.frete_viagem + Number(relatorio.dataset.valorPesquisa);
+        const vendas = resultados.querySelectorAll("[data-simulacao-vendas]");
+        const saldos = resultados.querySelectorAll("[data-simulacao-saldo]");
+        [minimo, Math.floor((minimo + maximo) / 2), maximo].forEach((demanda, i) => {
+            const vendidas = Math.min(unidades, Math.floor(demanda * fracao));
+            vendas[i].textContent = numero.format(vendidas) + " un.";
+            saldos[i].textContent = moeda.format(vendidas * (precoOfertado - custos_produto[produto.value]) - desembolso);
+        });
     }
 
     function atualizar() {
@@ -68,6 +191,8 @@
             botao.setAttribute("aria-pressed", String(id === praca?.id));
         }
         const peso = produtos_kg[produto.value];
+        const custo = custos_produto[produto.value];
+        alertaMargem.hidden = !(preco.valueAsNumber > 0 && preco.valueAsNumber < custo);
         const unidades = quantidade.valueAsNumber;
         const viagens = Number.isInteger(unidades) && unidades > 0 && peso > 0
             ? Math.ceil(peso * unidades / caminhao_kg) : null;
@@ -75,6 +200,7 @@
             "praca-escolhida": praca?.nome || "Selecione a praça de destino",
             "distancia": praca ? numero.format(praca.distancia) + " km" : "—",
             "demanda": praca && produto.value ? numero.format(praca.limites[produto.value] ?? praca.demanda) + " un." : "Selecione o produto",
+            "custo-unitario": custo === undefined ? "Selecione o produto" : moeda.format(custo),
             "frete-viagem": praca ? moeda.format(praca.frete_viagem) : "—",
             "frete-lote": praca && viagens ? moeda.format(praca.frete_viagem * viagens) + " · " + viagens + (viagens === 1 ? " viagem" : " viagens") : "—",
         };
@@ -82,10 +208,21 @@
             const destino = guia.querySelector("[data-" + campo + "]");
             if (destino.textContent !== valor) destino.textContent = valor;
         }
+        atualizarCamada();
+        atualizarPesquisa(praca, viagens);
+        atualizarSimulacao(praca, unidades, viagens);
     }
 
     form.addEventListener("change", atualizar);
     quantidade.addEventListener("input", atualizar);
+    preco?.addEventListener("input", atualizar);
+    for (const campo of outrasPracas) campo.addEventListener("change", atualizar);
+    camada.addEventListener("change", atualizar);
+    participacao?.addEventListener("input", atualizar);
+    const pracaRetorno = new URLSearchParams(window.location.search).get("praca");
+    if (pracaRetorno && cidades.some(praca => String(praca.id) === pracaRetorno)) {
+        cidade.value = pracaRetorno;
+    }
     atualizar();
     guia.hidden = false;
 })();

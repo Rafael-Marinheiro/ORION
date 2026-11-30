@@ -1619,6 +1619,10 @@ Consequências já mapeadas das decisões:
 
 ### 4.7 Fechamento, financeiro e ranking
 
+Os módulos opcionais de [pesquisa, pessoas e armazenagem](PILOTO_MODULOS.md)
+ampliam as decisões e o DRE com parâmetros de piloto. O adendo descreve
+ativação por turma, congelamento da configuração, sigilo e efeito contábil.
+
 | Regra | Origem | Status | Onde |
 |---|---|---|---|
 | Fechamento automático no prazo | §11.1 | `DIVERGENTE` | O painel bloqueia decisões ao vencer o prazo; o serviço local consulta `fechar_rodadas` a cada 1 s, além da duração do comando. Não há garantia do instante exato exigido pelo DOCX 11, mas a janela técnica foi reduzida. Transação por rodada e retomada após falha verificadas em `FechamentoRecuperacaoTest` (20/09/2026). Ensaio HTTP isolado de migração, seed e rodada vencida concluído em 21/09/2026; validar a tolerância na rede da instituição antes da aula. |

@@ -196,6 +196,9 @@ main { flex: 1; padding-block: var(--o-5) var(--o-7); }
 .o-mark { object-fit: contain; }
 
 .o-factory__lines { display: grid; gap: var(--o-3); }
+.o-factory__scene { margin: 0 0 var(--o-4); }
+.o-factory__scene img { display: block; width: 100%; height: auto; border-radius: var(--o-radius); }
+.o-factory__scene .o-btnrow { margin-top: var(--o-3); }
 .o-factory__line { padding: var(--o-3); border: 1px solid var(--o-line); border-radius: var(--o-radius); background: var(--o-panel-2); }
 .o-factory__line-head { display: flex; justify-content: space-between; gap: var(--o-3); align-items: baseline; }
 .o-factory__line p { margin: var(--o-2) 0 0; font-size: 0.8125rem; }
@@ -1444,6 +1447,8 @@ html { scroll-behavior: smooth; }
 .o-guia-mercado__mapa text { fill: #ffe1b0; stroke: #081827; stroke-width: 3; stroke-linejoin: round; paint-order: stroke; font-size: 18px; font-weight: 700; }
 .o-guia-mercado__pin { position: absolute; transform: translate(-50%, -50%); min-width: 24px; min-height: 24px; padding: .14rem .3rem; border: 1px solid #b2d3e6; border-radius: .25rem; background: #10253b; color: #f4f9ff; font: 650 .71rem/1.1 var(--o-sans); white-space: nowrap; cursor: pointer; }
 .o-guia-mercado__pin:hover { background: #23445e; }
+.o-guia-mercado__pin[data-intensidade="2"] { background: #23445e; }
+.o-guia-mercado__pin[data-intensidade="3"] { background: #345b73; }
 .o-guia-mercado__pin[aria-pressed="true"] { border-color: #f1c179; background: #263847; color: #ffe1b0; text-decoration: underline; text-underline-offset: .17em; z-index: 1; }
 .o-guia-mercado__pin:focus-visible { outline: 2px solid #f4f9ff; outline-offset: 2px; z-index: 2; }
 .o-guia-mercado__nome { display: none; }
@@ -1455,6 +1460,16 @@ html { scroll-behavior: smooth; }
     .o-guia-mercado__pin { min-height: 30px; font-size: .85rem; }
 }
 @media (max-width: 700px) { .o-guia-mercado__layout { grid-template-columns: 1fr; } }
+.o-pilot-track li { display: grid; grid-template-columns: 2.5rem minmax(3rem, 1fr) minmax(3rem, auto); align-items: center; gap: .5rem; }
+.o-pilot-track meter { width: 100%; }
+.o-pilot-balance { position: relative; height: .8rem; background: var(--o-line); border-radius: .25rem; }
+.o-pilot-balance::before { content: ""; position: absolute; left: 50%; height: 100%; width: 1px; background: var(--o-ink); }
+.o-pilot-balance span { position: absolute; left: 50%; height: 100%; background: var(--o-ok); border-radius: .25rem; }
+.o-pilot-balance .is-loss { left: auto; right: 50%; background: var(--o-bad); }
+.o-pilot-equipes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; }
+.o-pilot-equipes .o-decision-card { min-width: 0; }
+.o-mapa-docente .o-guia-mercado__pin { display: inline-flex; align-items: center; gap: .25rem; cursor: default; }
+.o-pilot-count { color: #ffe1b0; }
 .o-mapa__parede { fill: var(--o-mapa-parede); stroke: var(--o-mapa-parede); stroke-width: 0.6; }
 .o-mapa__terra { fill: var(--o-panel-2); stroke: var(--o-line); stroke-width: 0.9; vector-effect: non-scaling-stroke; }
 .o-mapa__sombra { fill: #000; opacity: var(--o-mapa-sombra); }

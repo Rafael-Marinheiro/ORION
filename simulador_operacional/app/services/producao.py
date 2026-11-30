@@ -84,6 +84,13 @@ def executar_producao(*, grupo, rodada, evento=None, eventos=None,
         maximo_produzivel_por_insumo,
     )
     from .eventos import efeito_absoluto, fator_percentual, lista_de_eventos
+    from .operacao_piloto import (
+        capacidade_linha_na_rodada,
+        fator_capacidade_satisfacao,
+        modulo_habilitado,
+        producao_bloqueada,
+        satisfacao_anterior,
+    )
 
     ativos = lista_de_eventos(eventos, evento)
     custo_total = Decimal("0")
@@ -93,11 +100,10 @@ def executar_producao(*, grupo, rodada, evento=None, eventos=None,
     # O fechamento produzia assim mesmo o que tivesse sido registrado antes
     # do evento entrar -- efeito pela metade, que e pior que efeito nenhum:
     # a tela diz que a producao esta bloqueada e o resultado mostra producao.
-    bloqueada = any(
-        evento_ativo.modo_aplicacao == "estado"
-        and evento_ativo.efeito_estado == "bloqueio_producao"
-        for evento_ativo in ativos
-    )
+    bloqueada = producao_bloqueada(ativos)
+    fator_satisfacao = Decimal("1")
+    if modulo_habilitado(grupo, "pessoas"):
+        fator_satisfacao = fator_capacidade_satisfacao(satisfacao_anterior(grupo, rodada))
 
     capacidades = {
         linha.produto_id: linha
@@ -119,7 +125,9 @@ def executar_producao(*, grupo, rodada, evento=None, eventos=None,
         else:
             # Afastamento de pessoal na rodada derruba o teto da linha:
             # maquina sem os dois operadores do RN-06 nao produz.
-            teto_tempo = linha.capacidade_com_operadores(fracao_operadores)
+            teto_tempo = capacidade_linha_na_rodada(
+                linha, rodada, fracao_operadores, fator=fator_satisfacao
+            )
         teto_insumo = maximo_produzivel_por_insumo(grupo, produto)
 
         # 4: producao parcial, limitada pelo menor dos tres.
@@ -129,6 +137,14 @@ def executar_producao(*, grupo, rodada, evento=None, eventos=None,
             limitador = "tempo de linha" if teto_tempo <= teto_insumo else "matéria-prima"
             if fracao_operadores < 1 and teto_tempo <= teto_insumo:
                 limitador = "equipe afastada"
+            if (
+                linha and fator_satisfacao < 1 and teto_tempo <= teto_insumo
+                and teto_tempo < linha.capacidade_com_operadores(fracao_operadores)
+            ):
+                limitador = (
+                    "equipe afastada e satisfação dos funcionários"
+                    if fracao_operadores < 1 else "satisfação dos funcionários"
+                )
             if bloqueada:
                 limitador = "produção bloqueada por evento"
             ajustes.append(

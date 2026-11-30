@@ -1,0 +1,101 @@
+{% load static l10n %}
+<section class="o-panel" aria-labelledby="analise-piloto">
+    <div class="o-head__row">
+        <div>
+            <h2 id="analise-piloto" class="o-panel__title">Acompanhamento do piloto</h2>
+            <p class="o-panel__hint">{{ analise_piloto.jogo.nome }} · dados consolidados das rodadas fechadas.</p>
+        </div>
+        {% if analise_piloto.rodadas %}
+        <form method="get" class="o-filters" role="search" aria-label="Filtrar resultados do piloto">
+            <input type="hidden" name="jogo" value="{{ analise_piloto.jogo.pk }}">
+            <p>
+                <label for="rodada-piloto">Rodada encerrada</label>
+                <select id="rodada-piloto" name="rodada">
+                    {% for rodada in analise_piloto.rodadas %}
+                    <option value="{{ rodada.numero }}" {% if rodada == analise_piloto.rodada %}selected{% endif %}>Rodada {{ rodada.numero }}</option>
+                    {% endfor %}
+                </select>
+            </p>
+            <button type="submit" class="o-btn">Aplicar</button>
+        </form>
+        {% endif %}
+    </div>
+    {% if not analise_piloto.rodada %}
+    <p class="o-empty">Os resultados do piloto aparecem após o primeiro fechamento.</p>
+    {% endif %}
+    {% if analise_piloto.pesquisa %}
+    <h3>Mapa e pesquisas de mercado</h3>
+    <div class="o-guia-mercado__layout">
+        <div class="o-guia-mercado__mapa o-mapa-docente" aria-hidden="true">
+            <img src="{% static 'img/orion-mapa-distribuicao.svg' %}?v=20261130a" alt="" width="680" height="480">
+            {% for praca in analise_piloto.pracas %}
+            {% if praca.x %}
+            <span class="o-guia-mercado__pin" style="left:{{ praca.x|unlocalize }}%;top:{{ praca.y|unlocalize }}%">
+                <span class="o-guia-mercado__nome">{{ praca.nome }}</span><span class="o-guia-mercado__abreviacao">{{ praca.compacto }}</span>
+                {% if praca.quantidade_pesquisas %}<strong class="o-pilot-count">{{ praca.quantidade_pesquisas }}</strong>{% endif %}
+            </span>
+            {% endif %}
+            {% endfor %}
+        </div>
+        <div>
+            {% if analise_piloto.rodada %}
+            <dl class="o-guia-mercado__dados">
+                <div><dt>Estudos contratados</dt><dd>{{ analise_piloto.total_pesquisas }}</dd></div>
+                <div><dt>Gasto médio por equipe</dt><dd>R$ {{ analise_piloto.gasto_medio|floatformat:2 }}</dd></div>
+                <div><dt>Mercados dentro da faixa</dt>
+                    <dd>{% if analise_piloto.cobertura.amostra %}{{ analise_piloto.cobertura.dentro }} de {{ analise_piloto.cobertura.amostra }}{% else %}Sem pesquisas{% endif %}</dd>
+                </div>
+            </dl>
+            <h4>Contratações por rodada</h4>
+            <ul class="o-list o-pilot-track">
+                {% for item in analise_piloto.historico_pesquisas %}
+                <li><span>R{{ item.rodada }}</span>
+                    <meter min="0" max="{{ analise_piloto.max_pesquisas|unlocalize }}" value="{{ item.total|unlocalize }}" aria-label="Estudos contratados na rodada {{ item.rodada }}"></meter>
+                    <strong>{{ item.total }}</strong></li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+            <details>
+                <summary>Ver indicadores por praça</summary>
+                <ul class="o-list o-list--metrics">
+                    {% for praca in analise_piloto.pracas %}
+                    <li>
+                        <strong>{{ praca.nome }}</strong> · {{ praca.distancia }} km
+                        {% if analise_piloto.rodada %}
+                        · {{ praca.quantidade_pesquisas }} estudo(s) · {{ praca.quantidade_vendida }} un. vendida(s)
+                        {% else %}
+                        · teto base {{ praca.demanda }} un.
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </details>
+        </div>
+    </div>
+    {% endif %}
+    {% if analise_piloto.equipes %}
+    <h3>Resultados da rodada {{ analise_piloto.rodada.numero }} por equipe</h3>
+    <div class="o-pilot-equipes">
+        {% for item in analise_piloto.equipes %}
+        <article class="o-decision-card">
+            <h4>{{ item.resumo.grupo.nome }}</h4>
+            <dl class="o-guia-mercado__dados">
+                <div><dt>Resultado líquido</dt><dd>R$ {{ item.resumo.lucro_rodada|floatformat:2 }}</dd></div>
+                {% if analise_piloto.pesquisa %}
+                <div><dt>Pesquisa</dt><dd>R$ {{ item.resumo.custo_pesquisa_mercado|floatformat:2 }}</dd></div>
+                {% endif %}
+                {% if analise_piloto.pessoas %}
+                <div><dt>Satisfação dos funcionários</dt><dd>{{ item.satisfacao|default_if_none:"—" }}</dd></div>
+                <div><dt>Treinamento</dt><dd>R$ {{ item.resumo.custo_treinamento|floatformat:2 }}</dd></div>
+                {% endif %}
+                {% if analise_piloto.infraestrutura %}
+                <div><dt>Projeto de armazenagem</dt><dd>R$ {{ item.resumo.custo_aquisicao_armazenagem|floatformat:2 }}</dd></div>
+                <div><dt>Manutenção de armazenagem</dt><dd>R$ {{ item.resumo.custo_manutencao_armazenagem|floatformat:2 }}</dd></div>
+                <div><dt>Economia de armazenagem</dt><dd>R$ {{ item.resumo.economia_armazenagem|floatformat:2 }}</dd></div>
+                {% endif %}
+            </dl>
+        </article>
+        {% endfor %}
+    </div>
+    {% endif %}
+</section>

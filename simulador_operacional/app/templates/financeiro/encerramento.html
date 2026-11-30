@@ -91,6 +91,11 @@
                     <td class="o-num">R$ {{ consolidado.penalidade_sem_submissao|floatformat:2 }}</td>
                 </tr>
                 {% endif %}
+                {% if consolidado.custo_pesquisa_mercado %}<tr><th scope="row">Pesquisa de mercado</th><td class="o-num">R$ {{ consolidado.custo_pesquisa_mercado|floatformat:2 }}</td></tr>{% endif %}
+                {% if consolidado.custo_treinamento %}<tr><th scope="row">Treinamento</th><td class="o-num">R$ {{ consolidado.custo_treinamento|floatformat:2 }}</td></tr>{% endif %}
+                {% if consolidado.custo_aquisicao_armazenagem %}<tr><th scope="row">Projeto de armazenagem</th><td class="o-num">R$ {{ consolidado.custo_aquisicao_armazenagem|floatformat:2 }}</td></tr>{% endif %}
+                {% if consolidado.custo_manutencao_armazenagem %}<tr><th scope="row">Manutenção de armazenagem</th><td class="o-num">R$ {{ consolidado.custo_manutencao_armazenagem|floatformat:2 }}</td></tr>{% endif %}
+                {% if consolidado.economia_armazenagem %}<tr><th scope="row">Economia na armazenagem</th><td class="o-num">−R$ {{ consolidado.economia_armazenagem|floatformat:2 }}</td></tr>{% endif %}
                 <tr>
                     <th scope="row">Custos totais da rodada</th>
                     <td class="o-num">R$ {{ consolidado.custos_totais|floatformat:2 }}</td>

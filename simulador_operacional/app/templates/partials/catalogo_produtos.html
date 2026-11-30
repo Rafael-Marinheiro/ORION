@@ -1,0 +1,56 @@
+{% if fichas %}
+<section class="o-decision-card o-catalogo" aria-labelledby="catalogo-produtos-titulo">
+    <h3 id="catalogo-produtos-titulo">Fichas de produtos</h3>
+    {% for ficha in fichas %}
+    <details class="o-catalogo__ficha">
+        <summary><span class="tag">{{ ficha.produto.codigo }}</span> {{ ficha.produto.nome }}</summary>
+        <div class="o-catalogo__corpo">
+            {% if ficha.nome != ficha.produto.nome %}
+            <p class="o-catalogo__nome-comercial">{{ ficha.nome }}</p>
+            {% endif %}
+            {% if ficha.descricao %}<p>{{ ficha.descricao }}</p>{% endif %}
+            <dl class="o-catalogo__dados">
+                <div><dt>Estoque de acabados</dt><dd>{{ ficha.saldo|floatformat:"0g" }} un.</dd></div>
+                <div><dt>Peso por unidade</dt><dd>{{ ficha.peso|floatformat:"-2g" }} kg</dd></div>
+                <div><dt>Tempo por unidade</dt><dd>{{ ficha.produto.tempo_producao_min }} min</dd></div>
+                <div><dt>Custo de insumos por unidade</dt><dd>R$ {{ ficha.custo|floatformat:"2g" }}</dd></div>
+                <div>
+                    <dt>Validade</dt>
+                    <dd{% if ficha.validade %} class="o-catalogo__aviso"{% endif %}>
+                        {% if ficha.validade == 1 %}
+                        Vence no fechamento da rodada de produção
+                        {% elif ficha.validade %}
+                        {{ ficha.validade }} rodadas, incluindo a de produção
+                        {% else %}
+                        Não perecível
+                        {% endif %}
+                    </dd>
+                </div>
+            </dl>
+            {% if ficha.receita %}
+            <h4>Receita e estoque de insumos</h4>
+            <ul class="o-catalogo__lista">
+                {% for item in ficha.receita %}
+                <li>
+                    <span class="tag">{{ item.codigo }}</span>
+                    <span>{{ item.quantidade|floatformat:"-2g" }} kg por un.</span>
+                    <span>{{ item.saldo|floatformat:"-2g" }} kg em estoque</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+            {% if ficha.limitantes %}
+            <p class="o-catalogo__limite">
+                <strong>O estoque sustenta até {{ ficha.limite_insumos|floatformat:"0g" }} un.</strong>
+                Insumo{{ ficha.limitantes|length|pluralize }} limitante{{ ficha.limitantes|length|pluralize }} ·
+                {{ ficha.limitantes|join:", " }}.
+            </p>
+            <p class="o-catalogo__registro">Estimativa para este produto isoladamente, antes do limite da linha e do consumo dos demais planos.</p>
+            {% else %}
+            <p>Sem receita com quantidades cadastradas para calcular o limite de insumos.</p>
+            {% endif %}
+        </div>
+    </details>
+    {% endfor %}
+</section>
+{% endif %}

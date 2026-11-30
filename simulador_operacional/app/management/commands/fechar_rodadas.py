@@ -31,6 +31,12 @@ from app.services.penalidade_service import registrou_decisao
 from app.services.suprimentos import processar_recebimentos_materia_prima
 from app.services.distribuicao_service import executar_expedicao
 from app.services.producao import executar_producao, garantir_capacidades_grupo
+from app.services.operacao_piloto import (
+    apurar_satisfacao,
+    custo_armazenagem_produtos,
+    custos_contratados,
+    efeitos_armazenagem,
+)
 from app.services.marketing import fator_marketing
 from app.services.pontuacao import calcular_eixos, coletar_insumos, pontuacao_total
 from app.services.perecibilidade import lote_vencido
@@ -46,6 +52,7 @@ from app.models import (
     Evento,
     EventoRodada,
     ExecucaoJob,
+    PesquisaMercado,
     GameConfig,
     Grupo,
     IndicadorRodadaGrupo,
@@ -82,18 +89,6 @@ class Command(BaseCommand):
         # 7.4: 2% sobre o valor de compra das MPs estocadas.
         return total_valor * CUSTO_ARMAZENAGEM_PERCENT / Decimal("100")
 
-    @staticmethod
-    def calcular_custo_armazenagem_produtos(grupo):
-        total_valor = Decimal("0")
-        lotes = EstoqueProduto.objects.filter(
-            grupo=grupo,
-            produto__perecivel=False,
-            quantidade__gt=0,
-        ).select_related("produto")
-        for lote in lotes:
-            total_valor += Decimal(lote.quantidade) * lote.produto.custo_unitario_estimado
-        # 6.4: 2% sobre o valor de producao unitario, so no nao perecivel.
-        return total_valor * CUSTO_ARMAZENAGEM_PERCENT / Decimal("100")
 
     @staticmethod
     def processar_perecibilidade(grupo, rodada_numero):
@@ -498,7 +493,7 @@ class Command(BaseCommand):
                     else:
                         grupos_qs = grupos_qs.filter(jogo__isnull=True)
 
-                    grupos = list(grupos_qs)
+                    grupos = list(grupos_qs.select_for_update().order_by("pk"))
                     grupos_ids = [grupo.id for grupo in grupos]
                     # A rodada pode ter dois eventos desde 25/09/2026: o
                     # sorteado do 8.2 e o que o professor marcou na
@@ -536,13 +531,18 @@ class Command(BaseCommand):
                             custo_oferta, _ = resolver_decisao(
                                 grupo, rodada.numero, oferta
                             )
+                        fracao_operadores = fracao_de_operadores(grupo, rodada.numero)
                         executar_producao(
                             grupo=grupo,
                             rodada=rodada.numero,
                             eventos=eventos,
-                            fracao_operadores=fracao_de_operadores(
-                                grupo, rodada.numero
-                            ),
+                            fracao_operadores=fracao_operadores,
+                        )
+                        apurar_satisfacao(
+                            grupo,
+                            rodada.numero,
+                            eventos=eventos,
+                            fracao_operadores=fracao_operadores,
                         )
                         custo_frete, _ = executar_expedicao(
                             grupo=grupo, rodada=rodada.numero, eventos=eventos
@@ -581,6 +581,11 @@ class Command(BaseCommand):
                         efeito_estado="quebra_estoque",
                     )
 
+                    pesquisas_por_grupo = dict(
+                        PesquisaMercado.objects.filter(rodada=rodada, grupo_id__in=grupos_ids)
+                        .order_by().values("grupo_id").annotate(total=Sum("valor"))
+                        .values_list("grupo_id", "total")
+                    )
                     metricas = {}
 
                     for grupo in grupos:
@@ -590,7 +595,6 @@ class Command(BaseCommand):
                         perda_pereciveis = Decimal("0")
                         perda_quebra_estoque = Decimal("0")
                         custo_armazenagem_mp = Decimal("0")
-                        custo_armazenagem_produtos = Decimal("0")
 
                         custo_rh_recorrente = self.processar_investimentos_pendentes(
                             grupo=grupo,
@@ -645,10 +649,16 @@ class Command(BaseCommand):
                             custos_extras += custo_armazenagem_mp
                             motivos.append("armazenagem de materia-prima")
 
-                        custo_armazenagem_produtos = self.calcular_custo_armazenagem_produtos(grupo)
-                        if custo_armazenagem_produtos > 0:
-                            custos_extras += custo_armazenagem_produtos
+                        armazenagem_produtos, armazenagem_elegivel = custo_armazenagem_produtos(grupo)
+                        manutencao_armazenagem, economia_armazenagem = efeitos_armazenagem(
+                            grupo, rodada.numero, armazenagem_elegivel
+                        )
+                        if armazenagem_produtos > 0:
+                            custos_extras += armazenagem_produtos - economia_armazenagem
                             motivos.append("armazenagem de produtos")
+                        if manutencao_armazenagem > 0:
+                            custos_extras += manutencao_armazenagem
+                            motivos.append("manutenção da armazenagem eficiente")
 
                         if custo_rh_recorrente > 0:
                             custos_extras += custo_rh_recorrente
@@ -664,9 +674,14 @@ class Command(BaseCommand):
                             grupo=grupo,
                             rodada=rodada.numero,
                         )
-                        custos_operacionais = rf.custos
+                        custo_treinamento, custo_aquisicao_armazenagem = custos_contratados(
+                            grupo, rodada.numero
+                        )
+                        # As contratações já foram debitadas durante a rodada.
+                        custos_operacionais = rf.custos - custo_treinamento - custo_aquisicao_armazenagem
+                        custo_pesquisa = pesquisas_por_grupo.get(grupo.id, Decimal("0"))
                         rf.receita += receita_vendas + receita_financeira
-                        rf.custos += custos_extras
+                        rf.custos += custos_extras + custo_pesquisa
                         rf.saldo_caixa = grupo.capital
                         rf.lucro = rf.receita - rf.custos
                         rf.save()
@@ -710,10 +725,15 @@ class Command(BaseCommand):
                             "grupo": grupo,
                             "receita_rodada": receita_vendas + receita_financeira,
                             "custos_operacionais": custos_operacionais,
+                            "custo_pesquisa_mercado": custo_pesquisa,
                             "penalidade_sem_submissao": penalidade_sem_submissao,
                             "perda_pereciveis": perda_pereciveis + perda_quebra_estoque + perda_retencao,
                             "custo_armazenagem_mp": custo_armazenagem_mp,
-                            "custo_armazenagem_produtos": custo_armazenagem_produtos + custo_rh_recorrente,
+                            "custo_armazenagem_produtos": armazenagem_produtos + custo_rh_recorrente,
+                            "custo_treinamento": custo_treinamento,
+                            "custo_aquisicao_armazenagem": custo_aquisicao_armazenagem,
+                            "custo_manutencao_armazenagem": manutencao_armazenagem,
+                            "economia_armazenagem": economia_armazenagem,
                             "custos_totais": rf.custos,
                             "saldo_caixa": rf.saldo_caixa,
                             "ofertados": ofertados,
@@ -768,10 +788,15 @@ class Command(BaseCommand):
                                     ],
                                     "receita_vendas": dados["receita_rodada"],
                                     "custos_operacionais": dados["custos_operacionais"],
+                                    "custo_pesquisa_mercado": dados["custo_pesquisa_mercado"],
                                     "penalidade_sem_submissao": dados["penalidade_sem_submissao"],
                                     "perda_pereciveis": dados["perda_pereciveis"],
                                     "custo_armazenagem_mp": dados["custo_armazenagem_mp"],
                                     "custo_armazenagem_produtos": dados["custo_armazenagem_produtos"],
+                                    "custo_treinamento": dados["custo_treinamento"],
+                                    "custo_aquisicao_armazenagem": dados["custo_aquisicao_armazenagem"],
+                                    "custo_manutencao_armazenagem": dados["custo_manutencao_armazenagem"],
+                                    "economia_armazenagem": dados["economia_armazenagem"],
                                     "custos_totais": dados["custos_totais"],
                                     "lucro_rodada": dados["lucro_rodada"],
                                     "saldo_caixa": dados["saldo_caixa"],

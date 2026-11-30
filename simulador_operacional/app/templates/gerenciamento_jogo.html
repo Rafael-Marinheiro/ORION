@@ -14,6 +14,7 @@
             <a class="o-btn o-btn--ghost" href="{% url 'jobs' %}">Execuções de jobs</a>
         </div>
     </div>
+    {% include 'partials/seletor_turma.html' %}
 </div>
 
 {% for painel in paineis %}
@@ -89,6 +90,8 @@
     </div>
 </div>
 {% endfor %}
+
+{% if analise_piloto %}{% include 'partials/painel_piloto_docente.html' %}{% endif %}
 
 <p class="o-muted">
     {% if ultimo_fechamento %}

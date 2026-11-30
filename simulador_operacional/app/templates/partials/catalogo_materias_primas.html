@@ -1,0 +1,30 @@
+{% if fichas %}
+<section class="o-decision-card o-catalogo" aria-labelledby="catalogo-insumos-titulo">
+    <h3 id="catalogo-insumos-titulo">Fichas de matérias-primas</h3>
+    {% for ficha in fichas %}
+    <details class="o-catalogo__ficha">
+        <summary><span class="tag">{{ ficha.materia.codigo }}</span> {{ ficha.materia.nome }}</summary>
+        <div class="o-catalogo__corpo">
+            {% if ficha.nome != ficha.materia.nome %}
+            <p class="o-catalogo__nome-comercial">{{ ficha.nome }}</p>
+            {% endif %}
+            {% if ficha.descricao %}<p>{{ ficha.descricao }}</p>{% endif %}
+            <dl class="o-catalogo__dados">
+                <div><dt>Estoque do grupo</dt><dd>{{ ficha.saldo|floatformat:"-2g" }} kg</dd></div>
+                <div><dt>Preço vigente</dt><dd>R$ {{ ficha.materia.preco_unitario|floatformat:"2g" }} por kg</dd></div>
+                <div><dt>Chegada prevista</dt><dd>Rodada seguinte (D+1)</dd></div>
+                <div><dt>Validade</dt><dd>Sem vencimento</dd></div>
+            </dl>
+            <h4>Fornecedores para esta compra</h4>
+            <ul class="o-catalogo__lista">
+                {% for cidade in ficha.fornecedores %}
+                <li><span>{{ cidade.nome }}</span><span>{{ cidade.distancia_km|floatformat:"-2g" }} km</span></li>
+                {% empty %}
+                <li>Não há praças habilitadas para fornecer este insumo.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </details>
+    {% endfor %}
+</section>
+{% endif %}

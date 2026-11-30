@@ -1,0 +1,66 @@
+{% load l10n %}
+{% if pessoas %}
+<section class="o-decision-card" aria-labelledby="pessoas-piloto-titulo">
+    <h3 id="pessoas-piloto-titulo">Satisfação dos funcionários</h3>
+    <p><strong>{{ satisfacao_atual|floatformat:1 }}</strong> de 100 · capacidade disponível de {{ capacidade_pessoas_percent|floatformat:0 }}% dos minutos nominais</p>
+    {% if historico_satisfacao %}
+    <ul class="o-list o-pilot-track" aria-label="Satisfação ao fim de cada rodada">
+        {% for ponto in historico_satisfacao %}
+        <li><span>R{{ ponto.rodada }}</span>
+            <meter min="0" max="100" low="40" high="70" optimum="100" value="{{ ponto.indice_final|unlocalize }}" aria-label="Satisfação na rodada {{ ponto.rodada }}"></meter>
+            <strong>{{ ponto.indice_final|floatformat:1 }}</strong>
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+    {% if projecao_satisfacao and not revisao_historica %}
+    <p class="o-muted">Projeção de fechamento <strong>{{ projecao_satisfacao.indice_final|floatformat:1 }}/100</strong>. Ajuste da carga {{ projecao_satisfacao.ajuste_carga|floatformat:1 }} e treinamento {{ projecao_satisfacao.ajuste_treinamento|floatformat:1 }} pontos.</p>
+    {% endif %}
+    {% if treinamento %}
+    <p class="o-note o-note--info">Treinamento registrado por R$ {{ treinamento.custo|floatformat:2 }} nesta rodada.</p>
+    {% elif permite_edicao %}
+    <p class="o-muted">Treinamento soma 5 pontos ao fechar a rodada. O caixa é debitado no registro.</p>
+    <form method="post" action="{% url 'contratar_treinamento' rodada_exibida.pk %}">
+        {% csrf_token %}
+        <button class="o-btn" type="submit">Contratar treinamento por R$ {{ custo_treinamento|floatformat:2 }}</button>
+    </form>
+    {% endif %}
+</section>
+{% endif %}
+
+{% if infraestrutura %}
+<section class="o-decision-card" aria-labelledby="infra-piloto-titulo">
+    <h3 id="infra-piloto-titulo">Armazenagem eficiente</h3>
+    <p class="o-muted">Reduz em 15% a taxa de armazenagem de A e C a partir da próxima rodada. A manutenção custa R$ {{ custo_manutencao_armazenagem|floatformat:2 }} por rodada ativa.</p>
+    {% if projeto_armazenagem %}
+    <p class="o-note o-note--info">
+        {% if armazenagem_ativa %}Ativa desde{% else %}Ativação prevista para{% endif %}
+        a rodada {{ projeto_armazenagem.rodada_ativacao }}.
+    </p>
+    {% endif %}
+    {% if not revisao_historica %}
+    <p>Economia bruta estimada pelo estoque atual <strong>R$ {{ economia_armazenagem_estimada|floatformat:2 }}</strong> por rodada.</p>
+    {% if retorno_armazenagem_rodadas %}<p>Retorno simples estimado em {{ retorno_armazenagem_rodadas }} rodadas ativas.</p>{% endif %}
+    {% if prazo_armazenagem_insuficiente %}
+    <p class="o-note o-note--warning">A economia estimada pode ser insuficiente para recuperar o investimento no prazo do jogo.</p>
+    {% endif %}
+    {% if not projeto_armazenagem and permite_edicao %}
+    <form method="post" action="{% url 'contratar_infraestrutura' rodada_exibida.pk %}">
+        {% csrf_token %}
+        <button class="o-btn" type="submit">Contratar projeto por R$ {{ custo_aquisicao_armazenagem|floatformat:2 }}</button>
+    </form>
+    {% endif %}
+    {% endif %}
+    {% if saldo_armazenagem %}
+    <h4>Saldo acumulado do projeto</h4>
+    <ul class="o-list o-pilot-track" aria-label="Evolução do saldo do projeto por rodada">
+        {% for ponto in saldo_armazenagem %}
+        <li><span>R{{ ponto.rodada }}</span>
+            <span class="o-pilot-balance" aria-hidden="true"><span class="{% if ponto.saldo < 0 %}is-loss{% endif %}" style="width:{{ ponto.largura|default:0|unlocalize }}%"></span></span>
+            <strong>R$ {{ ponto.saldo|floatformat:2 }}</strong>
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+</section>
+{% endif %}

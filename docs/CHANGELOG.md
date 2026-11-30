@@ -1,6 +1,13 @@
 ﻿# Changelog
 
-## Não publicado — evolução do fluxo da turma
+## Piloto de pesquisa, pessoas e infraestrutura
+
+- Professor habilita os módulos por turma antes da primeira rodada.
+- Decisões incluem pesquisa comprada por praça, treinamento e um projeto de armazenagem.
+- O acompanhamento docente e os relatórios conciliam pesquisas, satisfação e armazenagem com o fechamento.
+- A fábrica leva às etapas de decisão e o catálogo abre no contexto de Compra e Produção.
+
+## Evolução do fluxo da turma
 
 - As equipes podem consultar decisões de rodadas anteriores em modo de leitura.
 - Distribuição ganhou mapa de praças, teto público do produto e estimativa de frete pelo lote. A praça selecionada tem sublinhado e os marcadores têm foco visível pelo teclado.

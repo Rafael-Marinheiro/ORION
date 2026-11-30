@@ -67,7 +67,10 @@
                 showStep(steps[next].dataset.flowTarget, true);
             });
         });
-        showStep('compra', false);
+        var requestedPanel = panels.find(function (panel) {
+            return '#' + panel.id === window.location.hash;
+        });
+        showStep(requestedPanel ? requestedPanel.dataset.flowPanel : 'compra', false);
     }
 
     /* --- menu de gestao ------------------------------------------------- */

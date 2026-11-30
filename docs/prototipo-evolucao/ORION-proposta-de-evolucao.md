@@ -163,6 +163,6 @@ Sequência proposta para aprovação: **sincronizar documentação → catálogo
 
 As projeções usam dados de demonstração. A calibração e a avaliação com alunos ainda são etapas do piloto.
 
-**Arte da fábrica.** [Imagem](orion-fabrica.png) criada com ImageGen no modo integrado. Prompt usado:
+**Arte da fábrica.** [Imagem](../../static/img/orion-fabrica.png) criada com ImageGen no modo integrado. Prompt usado:
 
 > Use case: stylized-concept. Asset: original landscape environment art for ORION, a Brazilian factory management strategy game. A wide 16:9 elevated isometric three-quarter cutaway of a working factory at blue hour. Clearly distinct production hall left-center (three compact lines of industrial machinery), storage warehouse in the middle-right with pallet racks, truck dispatch dock on the far right. Modest and believable industrial architecture. Crisp hand-painted 3D strategy game aesthetic, cool midnight navy and readable steel blue forms, selective cyan work lights and restrained amber safety lights. Keep floor plan readable and the scene bright enough to see zones, no smoky haze. Entire complex framed on a cohesive dark navy background. No interface, no letters, labels, signage, logos or watermark.

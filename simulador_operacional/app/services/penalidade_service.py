@@ -33,6 +33,7 @@ def registrou_decisao(grupo, rodada: int) -> bool:
     As variaveis decisorias sao as que o 11.2 lista: "producao, compras,
     vendas, investimentos, precos". Venda e o envio, que carrega o preco.
     """
+    from ..modelos_operacao import InfraestruturaArmazenagemGrupo, TreinamentoRodadaGrupo
     from ..models import CompraMateriaPrima, Distribuicao, Investimento, Producao
 
     # Quantidade zero nao e decisao: seria a forma trivial de burlar a
@@ -52,4 +53,6 @@ def registrou_decisao(grupo, rodada: int) -> bool:
         or Investimento.objects.filter(
             grupo=grupo, rodada=rodada, valor__gt=0
         ).exists()
+        or TreinamentoRodadaGrupo.objects.filter(grupo=grupo, rodada=rodada).exists()
+        or InfraestruturaArmazenagemGrupo.objects.filter(grupo=grupo, rodada_aquisicao=rodada).exists()
     )

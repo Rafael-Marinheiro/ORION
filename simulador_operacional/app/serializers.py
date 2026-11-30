@@ -127,6 +127,7 @@ class GameConfigSerializer(serializers.ModelSerializer):
     class Meta:
         model = GameConfig
         fields = "__all__"
+        read_only_fields = ("pesquisa_mercado", "preco_pesquisa_mercado", "pessoas", "infraestrutura")
 
     def to_representation(self, instance):
         rep = super().to_representation(instance)

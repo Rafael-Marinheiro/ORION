@@ -73,6 +73,10 @@ from .services.producao import garantir_capacidades_grupo
 from .services.investimentos import impedimento_para_investir, limite_de_expansao
 from .services.logistica import calcular_frete, calcular_frete_materia_prima, peso_do_envio
 from .services.mercado_publico import guia_de_distribuicao
+from .services.catalogo import montar_catalogo
+from .services.operacao_piloto import capacidade_linha_na_rodada, contexto_operacao
+from .services.pesquisa_mercado import contexto_pesquisa_mercado
+from .services.painel_piloto import painel_piloto_docente, serie_armazenagem
 from .services.marketing import fator_marketing
 from .services.perecibilidade import risco_de_perda_de_estoque
 from .services.suprimentos import limite_de_compra
@@ -278,7 +282,7 @@ def capacidade_disponivel_produto_rodada(grupo, produto, rodada_numero):
             "minutos_por_maquina": 400,
         },
     )
-    capacidade_total = capacidade.capacidade_unidades_rodada
+    capacidade_total = capacidade_linha_na_rodada(capacidade, rodada_numero)
     produzido = (
         Producao.objects.filter(grupo=grupo, produto=produto, rodada=rodada_numero)
         .aggregate(total=Sum("quantidade_produzida"))
@@ -529,6 +533,14 @@ class GameConfigUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateVi
         destino = reverse("game_config")
         jogo = getattr(self, "jogo", None)
         return f"{destino}?jogo={jogo.id}" if jogo else destino
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["piloto_bloqueado"] = (
+            not self.jogo
+            or Rodada.objects.filter(jogo__config=self.object).exists()
+        )
+        return kwargs
 
     def form_valid(self, form):
         form.instance.produtos_habilitados = form.cleaned_data["produtos_habilitados"]
@@ -834,6 +846,9 @@ class GerenciamentoJogoView(LoginRequiredMixin, UserPassesTestMixin, TemplateVie
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         agora = timezone.now()
+        jogo_id, _sem_jogo, turmas = turma_em_foco(self.request)
+        context["turmas"] = turmas
+        context["analise_piloto"] = painel_piloto_docente(jogo_id, rodada_do_filtro(self.request))
         # Toda rodada ainda nao fechada, inclusive a de prazo vencido: o
         # 11.1 manda o fechamento acontecer "no momento exato do
         # prazo-limite", e e o servico automatico que o executa. Filtrar por
@@ -841,7 +856,7 @@ class GerenciamentoJogoView(LoginRequiredMixin, UserPassesTestMixin, TemplateVie
         # -- se o servico estivesse parado, o professor via "nao ha rodadas
         # abertas" e nada mais.
         rodadas = Rodada.objects.filter(
-            fechada=False
+            fechada=False, jogo_id=jogo_id
         ).select_related("jogo").order_by("jogo__nome", "numero")
         paineis = []
 
@@ -1363,7 +1378,6 @@ class PainelGrupoView(LoginRequiredMixin, TemplateView):
 
         evento = sortear_evento(rodada_ativa.numero, jogo_id=grupo.jogo_id) if rodada_ativa and grupo else None
 
-        capacidade_total = sum(c.capacidade_unidades_rodada for c in capacidades) if grupo else 0
         producao_por_produto = {}
         for producao in producoes:
             producao_por_produto[producao.produto_id] = (
@@ -1373,7 +1387,10 @@ class PainelGrupoView(LoginRequiredMixin, TemplateView):
         linhas_fabrica = []
         for capacidade in capacidades:
             produzidas = producao_por_produto.get(capacidade.produto_id, 0)
-            total_linha = capacidade.capacidade_unidades_rodada
+            total_linha = (
+                capacidade_linha_na_rodada(capacidade, rodada_ativa.numero)
+                if rodada_ativa else capacidade.capacidade_unidades_rodada
+            )
             linhas_fabrica.append({
                 "produto": capacidade.produto,
                 "maquinas": capacidade.maquinas,
@@ -1382,6 +1399,7 @@ class PainelGrupoView(LoginRequiredMixin, TemplateView):
                 "produzidas": produzidas,
                 "percentual": min(100, round((produzidas / total_linha) * 100)) if total_linha else 0,
             })
+        capacidade_total = sum(linha["capacidade"] for linha in linhas_fabrica)
         alerta = None
         if grupo:
             if grupo.estoque < capacidade_total * 0.2:
@@ -1907,8 +1925,22 @@ class DecisoesRodadaView(PainelGrupoView):
                     "evento": None,
                     "oferta": None,
                 })
-        if contexto["grupo"] and not contexto.get("revisao_historica"):
+        grupo = contexto["grupo"]
+        if grupo and not contexto.get("revisao_historica"):
             contexto["guia_distribuicao"] = guia_de_distribuicao(contexto["envio_form"])
+            contexto["catalogo"] = montar_catalogo(
+                contexto["saldos_mp"], contexto["saldos_produto"], fornecedor_valido_para_mp
+            )
+        if grupo and rodada and grupo.jogo_id:
+            contexto.update(contexto_pesquisa_mercado(grupo, rodada, pode_editar=contexto["permite_edicao"]))
+            operacao = contexto_operacao(grupo=grupo, rodada=rodada)
+            contexto.update(operacao)
+            if operacao.get("pessoas"):
+                contexto["capacidade_pessoas_percent"] = operacao["fator_capacidade"] * 100
+            if operacao.get("infraestrutura"):
+                contexto["saldo_armazenagem"] = serie_armazenagem(grupo, rodada.numero)
+                projeto = operacao["projeto_armazenagem"]
+                contexto["projeto_nesta_rodada"] = projeto if projeto and projeto.rodada_aquisicao == rodada.numero else None
         return contexto
 
     def post(self, request, *args, **kwargs):
@@ -2581,6 +2613,11 @@ def export_resultados_excel(request):
             "Atendimento %",
             "Eficiencia %",
             "Score",
+            "Pesquisa de mercado",
+            "Treinamento",
+            "Projeto de armazenagem",
+            "Manutenção de armazenagem",
+            "Economia de armazenagem",
         ]
     )
 
@@ -2602,6 +2639,11 @@ def export_resultados_excel(request):
                 float(consolidado.atendimento_demanda_percent),
                 float(consolidado.eficiencia_estoque_percent),
                 float(consolidado.score_multicriterio),
+                float(consolidado.custo_pesquisa_mercado),
+                float(consolidado.custo_treinamento),
+                float(consolidado.custo_aquisicao_armazenagem),
+                float(consolidado.custo_manutencao_armazenagem),
+                float(consolidado.economia_armazenagem),
             ]
         )
 
