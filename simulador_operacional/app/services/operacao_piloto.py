@@ -19,6 +19,7 @@ from app.models import (
     Rodada,
 )
 from app.parametros import CUSTO_ARMAZENAGEM_PERCENT, OPERADORES_POR_MAQUINA
+from app.services.estoque_praca import estoque_na_praca
 
 CENTAVOS = Decimal("0.01")
 ZERO = Decimal("0")
@@ -228,6 +229,8 @@ def custo_armazenagem_produtos(grupo):
         valor_estoque += valor
         if lote.produto.codigo in PRODUTOS_ELEGIVEIS:
             valor_elegivel += valor
+    for lote in estoque_na_praca(grupo).filter(produto__perecivel=False):
+        valor_estoque += Decimal(lote.quantidade) * lote.produto.custo_unitario_estimado
     taxa = CUSTO_ARMAZENAGEM_PERCENT / Decimal("100")
     return valor_estoque * taxa, valor_elegivel * taxa
 

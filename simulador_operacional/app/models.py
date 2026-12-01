@@ -507,6 +507,8 @@ class Distribuicao(models.Model):
     # `processada` marca a venda por demanda (9.2.c). Sao dois momentos
     # distintos do mesmo fechamento, nessa ordem.
     expedida = models.BooleanField(default=False)
+    estoque_local = models.BooleanField(default=False)
+    lotes_pereciveis = models.JSONField(default=list, blank=True)
     processada = models.BooleanField(default=False)
     data_envio = models.DateTimeField(auto_now_add=True)
 

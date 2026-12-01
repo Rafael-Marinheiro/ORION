@@ -1,0 +1,36 @@
+<p class="o-panel__hint">O pedido repõe o estoque na rodada seguinte. Use o saldo atual para planejar a produção desta rodada.</p>
+<div class="o-market-columns o-compra" data-planejamento-compra>
+    <form method="post" class="o-jogo-form o-compra__campos">
+        {% csrf_token %}
+        {{ compra_mp_form.as_p }}
+        <p class="o-compra__aviso" data-compra-aviso role="status" hidden></p>
+        <button type="submit" name="enviar_compra_mp" class="o-btn o-btn--primary" {% if not permite_edicao %}disabled{% endif %}>Registrar compra</button>
+    </form>
+    {% if planejamento_compra %}
+    <section class="o-compra__resumo" aria-label="Estimativa da compra" hidden>
+        <h3>Estimativa da compra</h3>
+        <dl class="o-catalogo__dados">
+            <div><dt>Saldo disponível</dt><dd data-compra-valor="saldo">—</dd></div>
+            <div><dt>Limite restante na rodada</dt><dd data-compra-valor="limite">—</dd></div>
+            <div><dt>Preço por kg</dt><dd data-compra-valor="preco">—</dd></div>
+            <div><dt>Chegada prevista</dt><dd>Rodada {{ rodada_ativa.numero|add:1 }}</dd></div>
+        </dl>
+        <dl class="o-compra__valores">
+            <div><dt>Mercadoria</dt><dd data-compra-valor="mercadoria">—</dd></div>
+            <div><dt>Frete estimado <small data-compra-valor="viagens"></small></dt><dd data-compra-valor="frete">—</dd></div>
+            <div class="o-compra__total"><dt>Total estimado</dt><dd data-compra-valor="total">—</dd></div>
+        </dl>
+    </section>
+    {{ planejamento_compra|json_script:"dados-planejamento-compra" }}
+    {% endif %}
+</div>
+{% if compras_mp %}
+<section class="o-decision-card" aria-label="Pedidos registrados">
+    <h3>Pedidos registrados</h3>
+    <ul class="o-list o-list--metrics">
+        {% for c in compras_mp %}
+        <li><strong>{{ c.materia_prima }}</strong> · {{ c.quantidade_kg|floatformat:"-2g" }} kg de {{ c.cidade_fornecedora.nome }} · previsão R{{ c.rodada_recebimento }} · R$ {{ c.valor_total|floatformat:"2g" }}</li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}

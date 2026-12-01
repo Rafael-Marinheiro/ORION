@@ -86,3 +86,48 @@
     margin-bottom: var(--o-1);
     font-weight: 650;
 }
+
+.o-compra {
+    margin-block: var(--o-3) var(--o-4);
+}
+.o-compra__campos {
+    grid-template-columns: minmax(0, 1fr);
+}
+.o-compra__campos :is(input, select) {
+    min-height: 44px;
+}
+.o-compra__aviso {
+    grid-column: 1 / -1;
+    color: var(--o-warn);
+}
+.o-compra__resumo {
+    min-width: 0;
+    padding: var(--o-3);
+    border: 1px solid var(--o-line);
+    border-radius: var(--o-radius);
+    background: var(--o-panel);
+}
+.o-compra__resumo h3 { margin: 0; }
+.o-compra__valores {
+    display: grid;
+    gap: var(--o-2);
+    margin: 0;
+}
+.o-compra__valores > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .25rem var(--o-3);
+}
+.o-compra__valores dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+.o-compra__valores small { color: var(--o-ink-dim); }
+.o-compra__total {
+    border-top: 1px solid var(--o-line);
+    padding-top: var(--o-2);
+    color: var(--o-star);
+    font-weight: 750;
+}

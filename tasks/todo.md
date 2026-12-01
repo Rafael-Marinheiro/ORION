@@ -115,11 +115,13 @@ e guia de implementação. Não altera fórmulas nem decisões pedagógicas.
 
 ## Pendências registradas (prosseguir sem inventar decisões)
 
-- [ ] Aplicar estoque local às sobras de distribuição, conforme DOCX §9.
-  Na simulação padrão com cinco equipes, Aracaju recebeu 1.200 unidades na
-  rodada 2 e vendeu 1.000. As 200 sobras ficaram no histórico de envios sem
-  saldo local para a rodada 3. Cobrir a revenda e a validade por lote sem
-  duplicar estoque, frete ou receita.
+- [x] Aplicar estoque local às sobras de distribuição, conforme DOCX §9.
+  O saldo volta à oferta da mesma praça pelo preço registrado, sem nova
+  expedição. O fechamento preserva a validade de cada lote, contabiliza
+  a perda dos vencidos e inclui o saldo restante no valor de estoque.
+- [x] Aproximar a compra da experiência do protótipo. Filtrar os fornecedores
+  conforme o insumo, estimar mercadoria e frete durante o preenchimento,
+  exibir limite disponível e manter a revisão dos pedidos registrados.
 
 1. **Dr. Pio — B8/B10/B9/D11:** ratificar SD 60/40, limiar regional de 200 km,
    giro contado em dois eixos e variedade de eventos. Há discrepância entre

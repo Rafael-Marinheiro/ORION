@@ -46,7 +46,7 @@ def estoque_disponivel_produto(grupo, produto):
 
 
 def consumir_estoque_produto(grupo, produto, quantidade):
-    """Baixa `quantidade` do acabado, do lote mais antigo para o mais novo."""
+    """Baixa o acabado em ordem de entrada e devolve as retiradas por lote."""
     quantidade_restante = int(quantidade)
     lotes = EstoqueProduto.objects.filter(
         grupo=grupo,
@@ -55,18 +55,20 @@ def consumir_estoque_produto(grupo, produto, quantidade):
     ).order_by("rodada_entrada", "id")
     disponivel = lotes.aggregate(total=Sum("quantidade")).get("total") or 0
     if disponivel < quantidade_restante:
-        return False, disponivel
+        return []
 
+    retiradas = []
     for lote in lotes:
         if quantidade_restante <= 0:
             break
         retirada = min(lote.quantidade, quantidade_restante)
+        retiradas.append([lote.rodada_entrada, retirada])
         lote.quantidade -= retirada
         lote.save(update_fields=["quantidade"])
         quantidade_restante -= retirada
 
     atualizar_estoque_total_grupo(grupo)
-    return True, disponivel
+    return retiradas
 
 
 def consumir_materia_prima_para_producao(grupo, produto, quantidade_planejada, aplicar_consumo=True):

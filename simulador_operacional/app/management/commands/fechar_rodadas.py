@@ -41,6 +41,7 @@ from app.services.marketing import fator_marketing
 from app.services.pontuacao import calcular_eixos, coletar_insumos, pontuacao_total
 from app.services.perecibilidade import lote_vencido
 from app.services.retencao import aplicar_retencao_de_entregas
+from app.services.estoque_praca import registrar_sobras_da_praca
 from app.models import (
     AplicacaoFinanceiraGrupo,
     CapacidadeProdutoGrupo,
@@ -277,6 +278,7 @@ class Command(BaseCommand):
                 "ofertados_por_grupo": defaultdict(int),
                 "total_vendido_rodada": 0,
                 "perdas_retencao_por_grupo": {},
+                "perdas_na_praca_por_grupo": {},
             }
 
         perdas_retencao = aplicar_retencao_de_entregas(envios, percentual_retido, rodada_numero)
@@ -441,6 +443,7 @@ class Command(BaseCommand):
             "ofertados_por_grupo": ofertados_por_grupo,
             "total_vendido_rodada": total_vendido_rodada,
             "perdas_retencao_por_grupo": perdas_retencao,
+            "perdas_na_praca_por_grupo": registrar_sobras_da_praca(envios, rodada_numero),
         }
 
     def handle(self, *args, **options):
@@ -576,7 +579,8 @@ class Command(BaseCommand):
                     vendidos_por_grupo = stats_venda["vendidos_por_grupo"]
                     ofertados_por_grupo = stats_venda["ofertados_por_grupo"]
                     total_vendido_rodada = stats_venda["total_vendido_rodada"]
-                    perdas_retencao = stats_venda.get("perdas_retencao_por_grupo", {})
+                    perdas_retencao = stats_venda["perdas_retencao_por_grupo"]
+                    perdas_na_praca = stats_venda["perdas_na_praca_por_grupo"]
 
                     evento_quebra = self.obter_evento_estado_ativo(
                         rodada_numero=rodada.numero,
@@ -631,7 +635,10 @@ class Command(BaseCommand):
                                 else "penalidade por submissao sem decisoes"
                             )
 
-                        perda_pereciveis = self.processar_perecibilidade(grupo, rodada.numero)
+                        perda_pereciveis = (
+                            self.processar_perecibilidade(grupo, rodada.numero)
+                            + perdas_na_praca.get(grupo.id, Decimal("0"))
+                        )
                         if perda_pereciveis > 0:
                             custos_extras += perda_pereciveis
                             motivos.append("perda por perecibilidade")

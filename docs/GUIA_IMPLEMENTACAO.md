@@ -1587,6 +1587,8 @@ Consequências já mapeadas das decisões:
 | Curva de sensibilidade a preço 5x / 3x / 2x / 1x / 0,5x | §9.2c | `CONFORME` | `fechar_rodadas.calcular_peso_preco` |
 | Alocação proporcional ao peso, limitada ao enviado | §9.2b, §9.2c | `CONFORME` | `fechar_rodadas` |
 | Demanda máxima por cidade e produto | §9.1 | `CONFORME` | `DemandaCidadeProduto` |
+| Estoque na praça após venda parcial | §9.2b, §6.2 | `CONFORME` | A sobra válida é oferecida na rodada seguinte pelo preço já registrado, sem novo frete. A validade continua contada desde a produção e o saldo aparece na aba Mercado e preços. |
+| Planejamento da compra | §7.1, §7.2, RN-05 | `CONFORME` | Fornecedores válidos, saldo, limite restante, custo estimado de mercadoria e frete e previsão de chegada na rodada seguinte. |
 | Armazenagem de produtos a 2% do custo unitário | §6.4 | `CONFORME` | `fechar_rodadas` |
 | Perecibilidade do produto B (1 rodada) | §6.2 | `CONFORME` | `Produto.validade_rodadas` |
 

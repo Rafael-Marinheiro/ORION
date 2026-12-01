@@ -170,7 +170,7 @@ class PilotoTurmaTest(TestCase):
                 "enviar_envio": "1", "produto": self.produto.pk, "cidade": self.praca.pk,
                 "quantidade": 100, "preco_unitario": self.precos[indice],
             })
-            envio = Distribuicao.objects.get(grupo=grupo, rodada=numero)
+            envio = Distribuicao.objects.get(grupo=grupo, rodada=numero, estoque_local=False)
             self.assertFalse(envio.processada)
             self.assertEqual(envio.quantidade_vendida, 0)
         self.postar("decisoes_rodada", {"enviar_decisao": "1"})
@@ -198,7 +198,18 @@ class PilotoTurmaTest(TestCase):
         numero = rodada.numero
         for indice, grupo in enumerate(self.equipes):
             resumo = ConsolidadoRodadaGrupo.objects.get(grupo=grupo, rodada=numero)
-            vendidas = self.vendas[indice] if numero > 1 else 0
+            ofertas = Distribuicao.objects.filter(grupo=grupo, rodada=numero)
+            vendidas = sum(ofertas.values_list("quantidade_vendida", flat=True))
+            if numero <= 2:
+                self.assertEqual(vendidas, self.vendas[indice] if numero == 2 else 0)
+            if numero > 1:
+                saldos = Distribuicao.objects.filter(
+                    grupo=grupo, rodada=numero + 1, estoque_local=True
+                )
+                self.assertEqual(
+                    sum(saldos.values_list("quantidade", flat=True)),
+                    sum(ofertas.values_list("quantidade", flat=True)) - vendidas,
+                )
             self.assertEqual(resumo.total_vendido, vendidas)
             self.assertEqual(resumo.receita_vendas, Decimal(vendidas * self.precos[indice]))
             self.assertEqual(resumo.score_multicriterio, resumo.sd_percent)

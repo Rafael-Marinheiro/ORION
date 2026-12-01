@@ -84,6 +84,7 @@ class DistribuicaoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Distribuicao
         fields = "__all__"
+        read_only_fields = ("estoque_local", "lotes_pereciveis")
 
 
 class EventoSerializer(serializers.ModelSerializer):

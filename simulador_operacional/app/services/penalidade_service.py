@@ -48,7 +48,7 @@ def registrou_decisao(grupo, rodada: int) -> bool:
             grupo=grupo, rodada=rodada, quantidade_planejada__gt=0
         ).exists()
         or Distribuicao.objects.filter(
-            grupo=grupo, rodada=rodada, quantidade__gt=0
+            grupo=grupo, rodada=rodada, quantidade__gt=0, estoque_local=False
         ).exists()
         or Investimento.objects.filter(
             grupo=grupo, rodada=rodada, valor__gt=0

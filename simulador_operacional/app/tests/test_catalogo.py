@@ -69,6 +69,12 @@ class CatalogoTest(TestCase):
         self.assertContains(resposta, "MP2 — Matriz técnica")
         campo_compra = resposta.context["compra_mp_form"].fields["materia_prima"]
         self.assertEqual(campo_compra.label_from_instance(mp1), "MP1 — Liga-base")
+        guia = resposta.context["planejamento_compra"]
+        self.assertEqual(guia["insumos"][mp1.pk]["saldo"], Decimal("110"))
+        self.assertEqual(guia["insumos"][mp1.pk]["preco_kg"], Decimal("4.25"))
+        self.assertEqual(guia["insumos"][mp1.pk]["fornecedores"], [fortaleza.pk])
+        self.assertEqual(guia["fornecedores"][fortaleza.pk]["distancia"], Decimal("527"))
+        self.assertContains(resposta, "Estimativa da compra")
         self.assertContains(resposta, "Chegada prevista")
         self.assertContains(resposta, "Composto Brisa")
         self.assertContains(resposta, "Produto do cenário")

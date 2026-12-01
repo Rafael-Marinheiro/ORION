@@ -713,6 +713,75 @@ class MateriaPrimaFlowTest(TestCase):
             consolidado.lucro_rodada, Decimal("-66.00") - folha - multa
         )
 
+    def test_sobra_da_praca_e_revendida_sem_nova_expedicao(self):
+        self.cidade.demanda = 60
+        self.cidade.save(update_fields=["demanda"])
+        self.estocar(self.grupo, self.produto, 100)
+        Rodada.objects.create(numero=1, fim=timezone.now() - timedelta(minutes=1))
+        Distribuicao.objects.create(
+            grupo=self.grupo, produto=self.produto, cidade=self.cidade, rodada=1,
+            quantidade=100, preco_unitario=Decimal("25"), custo_transporte=0,
+        )
+
+        call_command("fechar_rodadas")
+
+        original = Distribuicao.objects.get(grupo=self.grupo, rodada=1)
+        self.assertEqual(original.quantidade_sobra, 40)
+        self.assertFalse(EstoqueProduto.objects.filter(grupo=self.grupo, quantidade__gt=0).exists())
+        saldo = Distribuicao.objects.get(grupo=self.grupo, rodada=2)
+        self.assertEqual(saldo.quantidade, 40)
+        self.assertTrue(saldo.expedida)
+        self.assertEqual(saldo.preco_unitario, Decimal("25"))
+        self.assertEqual(saldo.custo_transporte, Decimal("0"))
+        consolidado = ConsolidadoRodadaGrupo.objects.get(grupo=self.grupo, rodada=1)
+        self.assertGreater(consolidado.valor_estoques_operacional, 0)
+
+        chuva = Evento.objects.create(
+            nome="Bloqueio rodoviário", tipo="custo_transporte", impacto_percentual=0,
+            retencao_entregas_percent=20,
+        )
+        EventoRodada.objects.create(evento=chuva, rodada=2)
+        Rodada.objects.create(numero=2, fim=timezone.now() - timedelta(minutes=1))
+        Decisao.objects.create(grupo=self.grupo, rodada=2, descricao="Submissão", quantidade=0)
+        call_command("fechar_rodadas")
+        call_command("fechar_rodadas")
+
+        saldo.refresh_from_db()
+        self.assertEqual(saldo.quantidade_vendida, 40)
+        resultado = ResultadoFinanceiro.objects.get(grupo=self.grupo, rodada=2)
+        self.assertEqual(resultado.receita, Decimal("1000"))
+        consolidado = ConsolidadoRodadaGrupo.objects.get(grupo=self.grupo, rodada=2)
+        self.assertGreater(consolidado.penalidade_sem_submissao, 0)
+        self.assertFalse(Distribuicao.objects.filter(grupo=self.grupo, rodada=3).exists())
+
+    def test_sobra_perecivel_preserva_a_validade_de_cada_lote(self):
+        self.produto.perecivel = True
+        self.produto.validade_rodadas = 2
+        self.produto.save(update_fields=["perecivel", "validade_rodadas"])
+        self.cidade.demanda = 10
+        self.cidade.save(update_fields=["demanda"])
+        self.estocar(self.grupo, self.produto, 30, rodada=1)
+        self.estocar(self.grupo, self.produto, 20, rodada=2)
+        Rodada.objects.create(numero=2, fim=timezone.now() - timedelta(minutes=1))
+        Distribuicao.objects.create(
+            grupo=self.grupo, produto=self.produto, cidade=self.cidade, rodada=2,
+            quantidade=50, preco_unitario=Decimal("25"), custo_transporte=0,
+        )
+
+        call_command("fechar_rodadas")
+
+        consolidado = ConsolidadoRodadaGrupo.objects.get(grupo=self.grupo, rodada=2)
+        self.assertEqual(consolidado.perda_pereciveis, Decimal("230"))
+        saldo = Distribuicao.objects.get(grupo=self.grupo, rodada=3)
+        self.assertEqual(saldo.quantidade, 20)
+        Rodada.objects.create(numero=3, fim=timezone.now() - timedelta(minutes=1))
+        call_command("fechar_rodadas")
+        saldo.refresh_from_db()
+        self.assertEqual(saldo.quantidade_vendida, 10)
+        consolidado = ConsolidadoRodadaGrupo.objects.get(grupo=self.grupo, rodada=3)
+        self.assertEqual(consolidado.perda_pereciveis, Decimal("115"))
+        self.assertFalse(Distribuicao.objects.filter(grupo=self.grupo, rodada=4).exists())
+
     def test_fechamento_soma_vendas_de_envios_do_mesmo_grupo_na_praca(self):
         outro_grupo = Grupo.objects.create(nome="Equipe com envio único")
         cidade = Cidade.objects.create(nome="Praça Teste", distancia_km=100, demanda=40)
@@ -790,14 +859,14 @@ class MateriaPrimaFlowTest(TestCase):
         self.grupo.refresh_from_db()
         grupo2.refresh_from_db()
         # 11.3.b: alem da folha, o frete tambem sai no fechamento agora --
-        # antes o cenario gravava custo_transporte=0 e nada era cobrado.
+        # O §6 também cobra 2% sobre 33 e 67 unidades que ficaram na praça.
         self.assertEqual(
             self.grupo.capital,
-            Decimal("500670.00") - self.folha(self.grupo) - envio1.custo_transporte,
+            Decimal("500670.00") - self.folha(self.grupo) - envio1.custo_transporte - Decimal("7.59"),
         )
         self.assertEqual(
             grupo2.capital,
-            Decimal("396.00") - self.folha(grupo2) - envio2.custo_transporte,
+            Decimal("396.00") - self.folha(grupo2) - envio2.custo_transporte - Decimal("15.41"),
         )
 
         rf1 = ResultadoFinanceiro.objects.get(grupo=self.grupo, rodada=3)

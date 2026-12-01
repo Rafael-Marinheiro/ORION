@@ -166,19 +166,23 @@ class ProducaoForm(RotuloSemDoisPontos, forms.ModelForm):
 
 class CompraMateriaPrimaForm(RotuloSemDoisPontos, forms.ModelForm):
     materia_prima = forms.ModelChoiceField(
-        queryset=MateriaPrima.objects.filter(ativa=True), label="Matéria-prima"
+        queryset=MateriaPrima.objects.filter(ativa=True),
+        label="Matéria-prima",
+        empty_label="Selecione a matéria-prima",
     )
     cidade_fornecedora = forms.ModelChoiceField(
         # Mesma regra do destino: praca fora da base do 9.1 nao e fornecedora
         # valida no 7.1, e listar uma so produz submissao recusada.
         queryset=Cidade.objects.filter(demanda__gt=0),
         label="Comprar de",
+        empty_label="Selecione o fornecedor",
         help_text="A distância até a sede define o frete.",
     )
 
     class Meta:
         model = CompraMateriaPrima
         fields = ["materia_prima", "cidade_fornecedora", "quantidade_kg"]
+        widgets = {"quantidade_kg": forms.NumberInput(attrs={"min": "0.01", "step": "0.01"})}
         labels = {
             "materia_prima": "Matéria-prima",
             "cidade_fornecedora": "Comprar de",

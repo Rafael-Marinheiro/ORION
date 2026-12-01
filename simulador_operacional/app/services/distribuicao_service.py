@@ -89,9 +89,11 @@ def executar_expedicao(*, grupo, rodada, evento=None, eventos=None):
             )
 
         if enviado > 0:
-            consumir_estoque_produto(
+            retiradas = consumir_estoque_produto(
                 grupo=grupo, produto=envio.produto, quantidade=enviado
             )
+            if envio.produto.perecivel:
+                envio.lotes_pereciveis = retiradas
             # 9.2a: frete proporcional a distancia e ao volume.
             frete = calcular_frete(
                 distancia_km=envio.cidade.distancia_km,
@@ -108,7 +110,7 @@ def executar_expedicao(*, grupo, rodada, evento=None, eventos=None):
         envio.quantidade = enviado
         envio.custo_transporte = custo
         envio.expedida = True
-        envio.save(update_fields=["quantidade", "custo_transporte", "expedida"])
+        envio.save(update_fields=["quantidade", "custo_transporte", "expedida", "lotes_pereciveis"])
         custo_total += custo
 
     return custo_total, ajustes

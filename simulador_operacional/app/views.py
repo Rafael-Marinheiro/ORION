@@ -36,6 +36,8 @@ from rest_framework import status
 from .geografia import CIDADE_SEDE, montar_mapa, ponto_da_praca
 from .parametros import (
     CAPACIDADE_CAMINHAO_KG,
+    CUSTO_VIAGEM_MP_POR_KM,
+    DESCONTO_RETORNO_POR_KM,
     CUSTO_ARMAZENAGEM_PERCENT,
     CUSTO_CARGA_DESCARGA_PRODUTO,
     CUSTO_VIAGEM_MP_POR_KM,
@@ -71,7 +73,7 @@ from .services.estoque import (
 )
 from .services.producao import garantir_capacidades_grupo
 from .services.investimentos import impedimento_para_investir, limite_de_expansao
-from .services.logistica import calcular_frete, calcular_frete_materia_prima, peso_do_envio
+from .services.logistica import calcular_frete, calcular_frete_materia_prima, peso_do_envio, viagens_necessarias
 from .services.mercado_publico import guia_de_distribuicao
 from .services.catalogo import montar_catalogo
 from .services.operacao_piloto import capacidade_linha_na_rodada, contexto_operacao
@@ -221,9 +223,37 @@ def peso_produtos_remetidos(grupo, cidade, rodada_numero):
     nao unidades -- uma unidade de A pesa 300 kg e uma de C, 650 (6.1).
     """
     envios = Distribuicao.objects.filter(
-        grupo=grupo, cidade=cidade, rodada=rodada_numero
+        grupo=grupo, cidade=cidade, rodada=rodada_numero, estoque_local=False
     ).select_related("produto")
     return sum((peso_do_envio(envio.produto, envio.quantidade) for envio in envios), Decimal("0"))
+
+
+def dados_planejamento_compra(grupo, rodada, fichas):
+    fornecedores = {}
+    insumos = {}
+    for ficha in fichas:
+        materia = ficha["materia"]
+        cidades = ficha["fornecedores"]
+        insumos[materia.pk] = {
+            "preco_kg": materia.preco_unitario,
+            "saldo": ficha["saldo"],
+            "limite": limite_de_compra(grupo, materia, rodada.numero)["restante"],
+            "fornecedores": [cidade.pk for cidade in cidades],
+        }
+        for cidade in cidades:
+            if cidade.pk not in fornecedores:
+                fornecedores[cidade.pk] = {
+                    "distancia": cidade.distancia_km,
+                    "retornos": viagens_necessarias(peso_produtos_remetidos(grupo, cidade, rodada.numero)),
+                }
+    return {
+        "insumos": insumos,
+        "fornecedores": fornecedores,
+        "capacidade_caminhao": CAPACIDADE_CAMINHAO_KG,
+        "frete_por_km": CUSTO_VIAGEM_MP_POR_KM,
+        "desconto_por_km": DESCONTO_RETORNO_POR_KM,
+        "caixa": grupo.capital,
+    }
 
 
 def obter_aplicacao_financeira_grupo(grupo):
@@ -1939,6 +1969,10 @@ class DecisoesRodadaView(PainelGrupoView):
             contexto["catalogo"] = montar_catalogo(
                 contexto["saldos_mp"], contexto["saldos_produto"], fornecedor_valido_para_mp
             )
+            if ativa:
+                contexto["planejamento_compra"] = dados_planejamento_compra(
+                    grupo, ativa, contexto["catalogo"]["materias_primas"]
+                )
         if grupo and rodada and grupo.jogo_id:
             contexto.update(contexto_pesquisa_mercado(grupo, rodada, pode_editar=contexto["permite_edicao"]))
             operacao = contexto_operacao(grupo=grupo, rodada=rodada)

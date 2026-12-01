@@ -309,6 +309,7 @@ def valor_dos_estoques(grupo):
     Devolve (total, operacional).
     """
     from app.models import EstoqueMateriaPrima, EstoqueProduto
+    from app.services.estoque_praca import estoque_na_praca
 
     materia_prima = sum(
         (
@@ -324,6 +325,11 @@ def valor_dos_estoques(grupo):
             Decimal(lote.quantidade) * lote.produto.custo_unitario_estimado
             for lote in EstoqueProduto.objects.filter(grupo=grupo).select_related("produto")
         ),
+        Decimal("0"),
+    )
+    operacional += sum(
+        (Decimal(lote.quantidade) * lote.produto.custo_unitario_estimado
+         for lote in estoque_na_praca(grupo)),
         Decimal("0"),
     )
     return materia_prima + operacional, operacional

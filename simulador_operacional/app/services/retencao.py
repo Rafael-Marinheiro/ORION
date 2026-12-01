@@ -42,6 +42,8 @@ def aplicar_retencao_de_entregas(envios, percentual, rodada_numero):
         return perdas_por_grupo
 
     for envio in envios:
+        if envio.estoque_local:
+            continue
         retido = _parcela_retida(envio.quantidade, percentual)
         if retido <= 0:
             continue

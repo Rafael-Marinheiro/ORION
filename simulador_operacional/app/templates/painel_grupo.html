@@ -4,7 +4,7 @@
 {% block title %}{% if somente_decisoes %}Decisões por rodada{% else %}Painel do grupo{% endif %} — ORION{% endblock %}
 
 {% block head_extra %}
-{% if catalogo %}<link rel="stylesheet" href="{% static 'css/catalogo.css' %}">{% endif %}
+{% if catalogo %}<link rel="stylesheet" href="{% static 'css/catalogo.css' %}?v=planejamento-compra">{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -319,12 +319,7 @@
                 {% empty %}<li class="o-empty">Nenhuma compra nesta rodada.</li>{% endfor %}
             </ul>
             {% else %}
-            <p class="o-panel__hint">O pedido chega na rodada seguinte.</p>
-            <form method="post" class="o-jogo-form">
-                {% csrf_token %}
-                {{ compra_mp_form.as_p }}
-                <button type="submit" name="enviar_compra_mp" class="o-btn o-btn--primary" {% if not permite_edicao %}disabled{% endif %}>Registrar compra</button>
-            </form>
+            {% include 'partials/planejamento_compra.html' %}
 
             {% if catalogo %}{% include 'partials/catalogo_materias_primas.html' with fichas=catalogo.materias_primas only %}{% endif %}
             <section class="o-decision-card" aria-label="Saldo de matérias-primas">
@@ -423,11 +418,20 @@
             </section>
             {% endif %}
 
-            <section class="o-decision-card" aria-label="Envios realizados">
-            <h3>Envios realizados</h3>
+            <section class="o-decision-card" aria-label="Envios e estoque nas praças">
+            <h3>Envios e estoque nas praças</h3>
             <ul class="o-list o-list--metrics">
                 {% for e in envios %}
-                <li><span class="tag">R{{ e.rodada }}</span> {{ e.cidade.nome }} · enviado <span class="num">{{ e.quantidade }}</span> · vendido <span class="num">{{ e.quantidade_vendida }}</span> · sobra <span class="num">{{ e.quantidade_sobra }}</span></li>
+                <li>
+                    <span class="tag">R{{ e.rodada }}</span> {{ e.cidade.nome }} · {{ e.produto }}
+                    {% if e.estoque_local %}· estoque local{% else %}· envio{% endif %}
+                    <span class="num">{{ e.quantidade }}</span> un.
+                    {% if e.processada %}
+                    · vendido <span class="num">{{ e.quantidade_vendida }}</span> · sobra <span class="num">{{ e.quantidade_sobra }}</span>
+                    {% elif e.estoque_local %}
+                    · em oferta a R$ {{ e.preco_unitario|floatformat:"2g" }} por unidade
+                    {% endif %}
+                </li>
                 {% empty %}
                 <li class="o-empty">Nenhum envio registrado.</li>
                 {% endfor %}
@@ -527,8 +531,8 @@
                         {% endfor %}
                         {% for e in envios %}
                         <tr>
-                            <th scope="row" data-label="Etapa">Distribuição</th>
-                            <td data-label="Decisão">{{ e.quantidade }} un de {{ e.produto.codigo }} para {{ e.cidade.nome }}</td>
+                            <th scope="row" data-label="Etapa">{% if e.estoque_local %}Estoque na praça{% else %}Distribuição{% endif %}</th>
+                            <td data-label="Registro">{{ e.quantidade }} un de {{ e.produto.codigo }} {% if e.estoque_local %}em{% else %}para{% endif %} {{ e.cidade.nome }}</td>
                             <td class="num" data-label="Preço unitário">R$ {{ e.preco_unitario|floatformat:2 }}</td>
                         </tr>
                         {% endfor %}
@@ -604,6 +608,7 @@
 
 {% block scripts %}
 <script src="{% static 'js/rascunho.js' %}?v=20261014a" defer></script>
+{% if planejamento_compra %}<script src="{% static 'js/planejamento_compra.js' %}" defer></script>{% endif %}
 {% if guia_distribuicao.cidades %}<script src="{% static 'js/mapa_distribuicao.js' %}?v=piloto-3" defer></script>{% endif %}
 {% if grafico_desempenho.labels and not somente_decisoes %}
 {{ grafico_desempenho|json_script:"dados-desempenho-painel" }}

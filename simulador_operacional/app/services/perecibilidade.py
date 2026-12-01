@@ -34,8 +34,11 @@ def lote_vencido(lote, rodada):
     de tela chamam daqui; enquanto eram duas copias, uma podia mudar sem a
     outra.
     """
-    validade = lote.produto.validade_rodadas or 1
-    return rodada >= lote.rodada_entrada + validade - 1
+    return lote_vence_no_fechamento(lote.produto, lote.rodada_entrada, rodada)
+
+
+def lote_vence_no_fechamento(produto, rodada_entrada, rodada):
+    return rodada >= rodada_entrada + (produto.validade_rodadas or 1) - 1
 
 
 def risco_de_perda_de_estoque(grupo, rodada):
