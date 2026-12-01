@@ -4,7 +4,9 @@ O Game Master ativa cada módulo em **Parâmetros do jogo**, na turma escolhida,
 
 ## Pesquisa de mercado
 
-Em **Decisões → Distribuição**, escolha o produto e a praça. O mapa alterna entre teto público, frete por viagem e demanda estimada das pesquisas compradas. As fichas com distância, teto e frete-base permitem comparar até três praças para o mesmo lote.
+Em **Decisões → Mercado e preços**, escolha o produto e a praça. O mapa alterna entre teto público, frete por viagem e demanda estimada das pesquisas compradas. As fichas com distância, teto e frete-base permitem comparar até três praças para o mesmo lote.
+
+O cenário de disputa usa duas ofertas fictícias de volume igual ao da equipe para visualizar o efeito do preço na alocação. A faixa baixa, central ou alta de uma pesquisa contratada pode substituir o teto público na simulação. O preço e a quantidade registrados permanecem disponíveis no formulário.
 
 O CEO contrata uma pesquisa por praça e rodada. O preço inicial sugerido é R$ 6.500, configurável por turma. A confirmação debita o caixa em uma transação com a liberação do relatório. A equipe inteira pode consultar o relatório. Ele reaparece em **Distribuição** e **Revisão** ao consultar uma rodada encerrada. A aquisição entra no DRE da rodada e não é reaproveitada nem conta como submissão.
 
@@ -25,5 +27,7 @@ Treinamento e projeto são investimentos opcionais feitos pelo CEO. Entram na re
 ## Acompanhamento e calibração
 
 O Game Master escolhe a turma em **Gerenciamento do jogo**. Durante a rodada, acompanha as submissões e o prazo. Depois do fechamento, consulta pesquisas por praça e rodada, vendas agregadas, gasto médio, cobertura da faixa, satisfação, treinamento e o resultado da armazenagem por equipe. A cobertura compara a faixa com o teto efetivo do motor após os eventos, porque vendas realizadas também dependem da oferta. O DRE e a exportação Excel detalham as rubricas novas.
+
+As áreas **Mapa e pesquisas** e **Resultados** separam o mercado da operação de cada equipe. O gráfico de resultado líquido usa um eixo central para distinguir os valores positivos dos prejuízos. Na fábrica e em Produção, as barras comparam o volume planejado com a capacidade disponível da linha.
 
 O ensaio automatizado `app.tests.test_piloto_turma` usa cinco equipes e cinco rodadas. Professor e equipes passam pelas rotas normais, enquanto o teste controla o relógio e fixa a demanda de um mercado para observar a concorrência. A calibração dos parâmetros com alunos continua sendo uma etapa do piloto.

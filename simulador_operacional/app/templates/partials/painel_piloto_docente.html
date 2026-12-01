@@ -1,16 +1,16 @@
 {% load static l10n %}
-<section class="o-panel" aria-labelledby="analise-piloto">
+<section class="o-panel" aria-labelledby="analise-piloto-{{ area_piloto }}">
     <div class="o-head__row">
         <div>
-            <h2 id="analise-piloto" class="o-panel__title">Acompanhamento do piloto</h2>
+            <h2 id="analise-piloto-{{ area_piloto }}" class="o-panel__title">{% if area_piloto == 'mercado' %}Mercado por praça{% else %}Resultados do piloto{% endif %}</h2>
             <p class="o-panel__hint">{{ analise_piloto.jogo.nome }} · dados consolidados das rodadas fechadas.</p>
         </div>
         {% if analise_piloto.rodadas %}
-        <form method="get" class="o-filters" role="search" aria-label="Filtrar resultados do piloto">
+        <form method="get" action="#gm-{{ area_piloto }}" class="o-filters" role="search" aria-label="Filtrar resultados do piloto">
             <input type="hidden" name="jogo" value="{{ analise_piloto.jogo.pk }}">
             <p>
-                <label for="rodada-piloto">Rodada encerrada</label>
-                <select id="rodada-piloto" name="rodada">
+                <label for="rodada-piloto-{{ area_piloto }}">Rodada encerrada</label>
+                <select id="rodada-piloto-{{ area_piloto }}" name="rodada">
                     {% for rodada in analise_piloto.rodadas %}
                     <option value="{{ rodada.numero }}" {% if rodada == analise_piloto.rodada %}selected{% endif %}>Rodada {{ rodada.numero }}</option>
                     {% endfor %}
@@ -23,8 +23,7 @@
     {% if not analise_piloto.rodada %}
     <p class="o-empty">Os resultados do piloto aparecem após o primeiro fechamento.</p>
     {% endif %}
-    {% if analise_piloto.pesquisa %}
-    <h3>Mapa e pesquisas de mercado</h3>
+    {% if area_piloto == 'mercado' %}
     <div class="o-guia-mercado__layout">
         <div class="o-guia-mercado__mapa o-mapa-docente" aria-hidden="true">
             <img src="{% static 'img/orion-mapa-distribuicao.svg' %}?v=20261130a" alt="" width="680" height="480">
@@ -73,8 +72,17 @@
         </div>
     </div>
     {% endif %}
-    {% if analise_piloto.equipes %}
-    <h3>Resultados da rodada {{ analise_piloto.rodada.numero }} por equipe</h3>
+    {% if area_piloto != 'mercado' and analise_piloto.equipes %}
+    <h3>Resultado líquido por equipe</h3>
+    <ul class="o-list o-pilot-track o-pilot-track--equipes" aria-label="Lucro e prejuízo na rodada {{ analise_piloto.rodada.numero }}">
+        {% for item in analise_piloto.equipes %}
+        <li><span>{{ item.resumo.grupo.nome }}</span>
+            <span class="o-pilot-balance" aria-hidden="true"><span class="{% if item.resumo.lucro_rodada < 0 %}is-loss{% endif %}" style="width:{{ item.barra_resultado|unlocalize }}%"></span></span>
+            <strong>R$ {{ item.resumo.lucro_rodada|floatformat:2 }}</strong>
+        </li>
+        {% endfor %}
+    </ul>
+    <h3>Detalhe da rodada {{ analise_piloto.rodada.numero }}</h3>
     <div class="o-pilot-equipes">
         {% for item in analise_piloto.equipes %}
         <article class="o-decision-card">

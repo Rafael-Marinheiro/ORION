@@ -1,6 +1,6 @@
 {% load l10n %}
 {% if pessoas %}
-<section class="o-decision-card" aria-labelledby="pessoas-piloto-titulo">
+<section id="etapa-investimentos-pessoas" class="o-decision-card" aria-labelledby="pessoas-piloto-titulo">
     <h3 id="pessoas-piloto-titulo">Satisfação dos funcionários</h3>
     <p><strong>{{ satisfacao_atual|floatformat:1 }}</strong> de 100 · capacidade disponível de {{ capacidade_pessoas_percent|floatformat:0 }}% dos minutos nominais</p>
     {% if historico_satisfacao %}
@@ -29,7 +29,7 @@
 {% endif %}
 
 {% if infraestrutura %}
-<section class="o-decision-card" aria-labelledby="infra-piloto-titulo">
+<section id="etapa-investimentos-infraestrutura" class="o-decision-card" aria-labelledby="infra-piloto-titulo">
     <h3 id="infra-piloto-titulo">Armazenagem eficiente</h3>
     <p class="o-muted">Reduz em 15% a taxa de armazenagem de A e C a partir da próxima rodada. A manutenção custa R$ {{ custo_manutencao_armazenagem|floatformat:2 }} por rodada ativa.</p>
     {% if projeto_armazenagem %}

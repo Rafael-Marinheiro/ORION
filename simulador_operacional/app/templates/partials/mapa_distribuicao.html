@@ -1,13 +1,16 @@
 {% load static %}
-<section class="o-decision-card o-guia-mercado" data-guia-distribuicao hidden aria-labelledby="mapa-distribuicao-titulo">
+<div class="o-market-workspace" data-guia-distribuicao>
+<section class="o-decision-card o-guia-mercado" aria-labelledby="mapa-distribuicao-titulo">
     <h3 id="mapa-distribuicao-titulo">Mapa de praças</h3>
     <p class="o-muted">Selecione uma praça pelo mapa ou pelo formulário. O teto de demanda é um limite do cenário por produto.</p>
+    <div class="o-map-toolbar">
     <label for="camada-pracas">Camada do mapa</label>
     <select id="camada-pracas" data-mapa-camada>
         <option value="demanda">Teto público por produto</option>
         <option value="frete">Frete por viagem</option>
         {% if pesquisas_rodada %}<option value="estudo">Demanda pesquisada</option>{% endif %}
     </select>
+    </div>
     <p class="o-muted" data-mapa-escala></p>
     <div class="o-guia-mercado__layout">
         <div class="o-guia-mercado__mapa" data-mapa-distribuicao role="group" aria-label="Praças de distribuição">
@@ -23,9 +26,34 @@
                 <div><dt>Frete estimado do lote</dt><dd data-frete-lote>—</dd></div>
             </dl>
             <p class="o-muted">Estimativa de frete-base pelo peso do lote. Eventos podem alterar o valor no fechamento.</p>
-            <p data-margem-negativa class="o-note o-note--warning" hidden>O preço informado está abaixo do custo estimado dos insumos por unidade.</p>
         </div>
     </div>
+</section>
+<div class="o-market-columns">
+    <section class="o-decision-card">
+        <h3>Montar oferta</h3>
+        <p data-margem-negativa class="o-note o-note--warning" hidden>O preço informado está abaixo do custo estimado dos insumos por unidade.</p>
+        {% include 'partials/form_oferta.html' %}
+    </section>
+    <section class="o-decision-card" aria-labelledby="disputa-titulo">
+        <h3 id="disputa-titulo">Cenário de disputa</h3>
+        <p data-disputa-ajuda class="o-muted">Selecione a praça, o produto, o preço e a quantidade para simular.</p>
+        <div data-disputa-resultados hidden>
+        <dl class="o-market-metrics" aria-live="polite">
+            <div><dt>Vendas estimadas</dt><dd data-disputa="vendas"></dd></div>
+            <div><dt>Participação</dt><dd data-disputa="participacao"></dd></div>
+            <div><dt>Contribuição direta</dt><dd data-disputa="contribuicao"></dd></div>
+        </dl>
+        <dl class="o-guia-mercado__dados">
+            <div><dt>Demanda simulada</dt><dd data-disputa="demanda"></dd></div>
+            <div><dt>Referência média</dt><dd data-disputa="media"></dd></div>
+            <div><dt>Peso do seu preço</dt><dd data-disputa="peso"></dd></div>
+        </dl>
+        <div class="o-factory__track o-factory__track--planejada" aria-hidden="true"><span data-disputa-barra></span></div>
+        <p class="o-muted">Simulação com duas ofertas fictícias do mesmo volume e custos diretos estimados. As decisões das outras equipes permanecem privadas.</p>
+        </div>
+    </section>
+</div>
     {% if pesquisa_habilitada %}
     <section class="o-decision-card" aria-labelledby="pesquisa-mercado-titulo" data-pesquisa-mercado>
         <h4 id="pesquisa-mercado-titulo">Pesquisa de mercado</h4>
@@ -51,7 +79,7 @@
                 </select></p>
                 {% endfor %}
             </div>
-            <ul class="o-list o-list--metrics" data-comparacao-dados></ul>
+            <ul class="o-list o-market-metrics" data-comparacao-dados></ul>
         </details>
         {% for compra in pesquisas_rodada %}
         {% include "partials/relatorio_pesquisa.html" with compra=compra only %}
@@ -60,22 +88,29 @@
         <section class="o-decision-card" data-simulacao-pesquisa aria-labelledby="simulacao-pesquisa-titulo" hidden>
             <h5 id="simulacao-pesquisa-titulo">Cenários para a oferta selecionada</h5>
             <p class="o-muted">A participação é uma hipótese da equipe. A contribuição estimada desconta os insumos das unidades vendidas, o frete do lote e o custo integral da pesquisa.</p>
-            <label for="participacao-simulada">Participação hipotética da equipe (%)</label>
-            <input type="number" id="participacao-simulada" value="25" min="0" max="100" step="1">
+            <div class="o-map-toolbar">
+                <label for="participacao-simulada">Participação hipotética (%)</label>
+                <input class="o-short-control" type="number" id="participacao-simulada" value="25" min="0" max="100" step="1">
+            </div>
             <p data-simulacao-mensagem class="o-muted">Preencha o produto, a quantidade e o preço no formulário de envio.</p>
-            <div data-simulacao-resultados class="o-tablewrap" hidden>
-                <table class="o-table">
-                    <thead><tr><th scope="col">Demanda da praça</th><th scope="col">Vendas estimadas</th><th scope="col">Contribuição estimada</th></tr></thead>
-                    <tbody>
-                        <tr><th scope="row">Baixa</th><td data-simulacao-vendas></td><td data-simulacao-saldo></td></tr>
-                        <tr><th scope="row">Base</th><td data-simulacao-vendas></td><td data-simulacao-saldo></td></tr>
-                        <tr><th scope="row">Alta</th><td data-simulacao-vendas></td><td data-simulacao-saldo></td></tr>
-                    </tbody>
-                </table>
+            <div data-simulacao-resultados hidden>
+                <div class="o-market-metrics" aria-label="Contribuição estimada e unidades vendidas">
+                    <article><h6>Demanda baixa</h6><strong data-simulacao-saldo></strong><span data-simulacao-vendas></span></article>
+                    <article><h6>Demanda central</h6><strong data-simulacao-saldo></strong><span data-simulacao-vendas></span></article>
+                    <article><h6>Demanda alta</h6><strong data-simulacao-saldo></strong><span data-simulacao-vendas></span></article>
+                </div>
+                <div class="o-map-toolbar">
+                    <label for="oferta-faixa">Faixa de procura</label>
+                    <select id="oferta-faixa" data-faixa-oferta>
+                        <option value="0">Baixa</option><option value="1">Central</option><option value="2">Alta</option>
+                    </select>
+                    <button type="button" class="o-btn" data-usar-faixa>Usar na simulação</button>
+                    <button type="button" class="o-btn o-btn--ghost" data-limpar-faixa hidden>Voltar ao cenário padrão</button>
+                </div>
             </div>
         </section>
         {% endif %}
     </section>
     {% endif %}
-</section>
+</div>
 {{ guia_distribuicao|json_script:"orion-guia-distribuicao" }}

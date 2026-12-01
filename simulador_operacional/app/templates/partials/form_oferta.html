@@ -1,0 +1,5 @@
+<form method="post" class="o-form-oferta" data-form-oferta>
+    {% csrf_token %}
+    {{ envio_form.as_p }}
+    <button type="submit" name="enviar_envio" class="o-btn o-btn--primary" {% if not permite_edicao %}disabled{% endif %}>Registrar distribuição</button>
+</form>

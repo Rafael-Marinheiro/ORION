@@ -7,7 +7,7 @@
     <div class="o-head__row">
         <div>
             <h1>Gerenciamento do jogo</h1>
-            <p class="o-head__sub">Abertura da rodada e participação dos grupos, enquanto o prazo corre.</p>
+            <p class="o-head__sub">Acompanhe entregas, mercado e resultados da turma.</p>
         </div>
         <div class="o-head__actions">
             <a class="o-btn o-btn--primary" href="{% url 'abrir_rodada' %}">Abrir rodada</a>
@@ -17,6 +17,16 @@
     {% include 'partials/seletor_turma.html' %}
 </div>
 
+<nav class="o-windows" aria-label="Áreas do Game Master" data-area-switcher>
+    <a class="o-btn" href="#gm-acompanhamento">Acompanhamento</a>
+    {% if analise_piloto.pesquisa %}<a class="o-btn" href="#gm-mercado">Mapa e pesquisas</a>{% endif %}
+    <a class="o-btn" href="#gm-resultados">Resultados</a>
+    <a class="o-btn" href="{% url 'lista_grupos' %}">Turmas e equipes</a>
+    <a class="o-btn" href="{% url 'ranking' %}{% if analise_piloto %}?jogo={{ analise_piloto.jogo.pk }}{% endif %}">Ranking</a>
+    <a class="o-btn" href="#gm-operacao">Configuração e operação</a>
+</nav>
+
+<div id="gm-acompanhamento" data-area-panel>
 {% for painel in paineis %}
 <section class="o-panel" aria-labelledby="rodada-{{ painel.rodada.id }}">
     <div class="o-head__row">
@@ -90,9 +100,28 @@
     </div>
 </div>
 {% endfor %}
+</div>
 
-{% if analise_piloto %}{% include 'partials/painel_piloto_docente.html' %}{% endif %}
+{% if analise_piloto.pesquisa %}
+<div id="gm-mercado" data-area-panel>
+    {% include 'partials/painel_piloto_docente.html' with area_piloto='mercado' %}
+</div>
+{% endif %}
+<div id="gm-resultados" data-area-panel>
+    {% if analise_piloto %}{% include 'partials/painel_piloto_docente.html' with area_piloto='resultados' %}{% endif %}
+    <div class="o-btnrow">
+        <a class="o-btn" href="{% url 'relatorios' %}{% if analise_piloto %}?jogo={{ analise_piloto.jogo.pk }}{% endif %}">Relatórios financeiros</a>
+        <a class="o-btn" href="{% url 'relatorios_comparativos' %}{% if analise_piloto %}?jogo={{ analise_piloto.jogo.pk }}{% endif %}">Relatórios comparativos</a>
+    </div>
+</div>
 
+<section class="o-panel" id="gm-operacao" data-area-panel aria-labelledby="gm-operacao-titulo">
+<h2 id="gm-operacao-titulo">Configuração e operação</h2>
+<div class="o-btnrow">
+    <a class="o-btn" href="{% url 'game_config' %}{% if analise_piloto %}?jogo={{ analise_piloto.jogo.pk }}{% endif %}">Parâmetros da turma</a>
+    <a class="o-btn o-btn--primary" href="{% url 'abrir_rodada' %}">Abrir rodada</a>
+    <a class="o-btn" href="{% url 'jobs' %}">Ver execuções</a>
+</div>
 <p class="o-muted">
     {% if ultimo_fechamento %}
         Último fechamento automático: {{ ultimo_fechamento.iniciado_em|date:'d/m/Y H:i' }}
@@ -101,4 +130,5 @@
         Nenhum fechamento automático registrado até agora.
     {% endif %}
 </p>
+</section>
 {% endblock %}

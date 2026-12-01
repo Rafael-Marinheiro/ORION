@@ -1379,14 +1379,20 @@ class PainelGrupoView(LoginRequiredMixin, TemplateView):
         evento = sortear_evento(rodada_ativa.numero, jogo_id=grupo.jogo_id) if rodada_ativa and grupo else None
 
         producao_por_produto = {}
+        plano_por_produto = {}
         for producao in producoes:
             producao_por_produto[producao.produto_id] = (
                 producao_por_produto.get(producao.produto_id, 0)
                 + producao.quantidade_produzida
             )
+            if rodada_ativa and producao.rodada == rodada_ativa.numero:
+                plano_por_produto[producao.produto_id] = (
+                    plano_por_produto.get(producao.produto_id, 0) + producao.quantidade_planejada
+                )
         linhas_fabrica = []
         for capacidade in capacidades:
             produzidas = producao_por_produto.get(capacidade.produto_id, 0)
+            planejadas = plano_por_produto.get(capacidade.produto_id, 0)
             total_linha = (
                 capacidade_linha_na_rodada(capacidade, rodada_ativa.numero)
                 if rodada_ativa else capacidade.capacidade_unidades_rodada
@@ -1397,6 +1403,8 @@ class PainelGrupoView(LoginRequiredMixin, TemplateView):
                 "operadores": capacidade.operadores,
                 "capacidade": total_linha,
                 "produzidas": produzidas,
+                "planejadas": planejadas,
+                "percentual_planejado": min(100, round(planejadas * 100 / total_linha)) if total_linha else 0,
                 "percentual": min(100, round((produzidas / total_linha) * 100)) if total_linha else 0,
             })
         capacidade_total = sum(linha["capacidade"] for linha in linhas_fabrica)

@@ -2,23 +2,30 @@
 <section class="o-decision-card" aria-labelledby="relatorio-pesquisa-{{ compra.pk }}{% if no_mapa %}-historico{% endif %}"{% if not no_mapa %} data-relatorio-praca="{{ compra.cidade_id }}" data-valor-pesquisa="{{ compra.valor|unlocalize }}" hidden{% endif %}>
     <h5 id="relatorio-pesquisa-{{ compra.pk }}{% if no_mapa %}-historico{% endif %}">{{ compra.cidade.nome }} · rodada {{ compra.rodada.numero }}</h5>
     <p class="o-muted">Pesquisa contratada por R$ {{ compra.valor|floatformat:"2g" }}. A faixa estima a demanda de toda a praça.</p>
-    <div class="o-tablewrap">
-        <table class="o-table">
-            <thead><tr><th scope="col">Produto</th><th scope="col">Projeção</th><th scope="col">Vendas e preço médio publicados</th></tr></thead>
-            <tbody>
+    <div class="o-market-columns">
+        <section>
+            <h6>Procura estimada por produto</h6>
+            <ul class="o-list o-faixas" data-faixas-pesquisa>
                 {% for codigo, produto in compra.relatorio.produtos.items %}
-                <tr data-pesquisa-produto="{{ codigo }}" data-minimo="{{ produto.minimo|unlocalize }}" data-maximo="{{ produto.maximo|unlocalize }}">
-                    <th scope="row">{{ codigo }}</th>
-                    <td>{{ produto.minimo }} a {{ produto.maximo }} un.</td>
-                    <td>
-                        {% if produto.historico %}
-                        Rodada {{ produto.historico.rodada }} · {{ produto.historico.unidades_vendidas }} un. · R$ {{ produto.historico.preco_medio|floatformat:"2g" }}
-                        {% else %}Indisponível · amostra inferior a três equipes ou sem vendas publicadas.{% endif %}
-                    </td>
-                </tr>
+                <li data-pesquisa-produto="{{ codigo }}" data-minimo="{{ produto.minimo|unlocalize }}" data-maximo="{{ produto.maximo|unlocalize }}">
+                    <span>Produto {{ codigo }}</span><strong>{{ produto.minimo }} a {{ produto.maximo }} un.</strong>
+                    <span class="o-faixa" aria-hidden="true"><span></span></span>
+                </li>
                 {% endfor %}
-            </tbody>
-        </table>
+            </ul>
+        </section>
+        <section>
+            <h6>Vendas e preço médio publicados</h6>
+            <ul class="o-list o-list--metrics">
+                {% for codigo, produto in compra.relatorio.produtos.items %}
+                <li><strong>Produto {{ codigo }}</strong>
+                    {% if produto.historico %}
+                    R{{ produto.historico.rodada }} · {{ produto.historico.unidades_vendidas }} un. · R$ {{ produto.historico.preco_medio|floatformat:"2g" }}
+                    {% else %}<span class="o-muted">Histórico insuficiente</span>{% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
     </div>
     {% if compra.relatorio.eventos %}
     <ul aria-label="Notícias de demanda da praça">

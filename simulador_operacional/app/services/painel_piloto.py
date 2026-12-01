@@ -78,6 +78,7 @@ def painel_piloto_docente(jogo_id, numero):
     consolidados = list(ConsolidadoRodadaGrupo.objects.filter(
         grupo__jogo=jogo, rodada=atual.numero,
     ).select_related("grupo").order_by("grupo__nome"))
+    escala_resultado = max((abs(item.lucro_rodada) for item in consolidados), default=Decimal("0"))
     periodos = [r.pk for r in rodadas if r.numero <= atual.numero]
     pesquisas = PesquisaMercado.objects.filter(grupo__jogo=jogo, rodada_id__in=periodos)
     contagem = dict(pesquisas.order_by().values("rodada_id").annotate(total=Count("id")).values_list("rodada_id", "total"))
@@ -101,7 +102,11 @@ def painel_piloto_docente(jogo_id, numero):
         gasto_medio=sum((estudo.valor for estudo in compradas), Decimal("0")) / max(1, jogo.grupos.count()),
         cobertura=_cobertura_mercado(compradas, atual, praca_por_id),
         equipes=[
-            {"resumo": resumo, "satisfacao": satisfacao.get(resumo.grupo_id)}
+            {
+                "resumo": resumo,
+                "satisfacao": satisfacao.get(resumo.grupo_id),
+                "barra_resultado": round(abs(resumo.lucro_rodada) * 50 / escala_resultado) if escala_resultado else 0,
+            }
             for resumo in consolidados
         ],
     )

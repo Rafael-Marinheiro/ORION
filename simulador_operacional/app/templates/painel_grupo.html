@@ -14,7 +14,7 @@
     foi digitado sobrevive a uma queda de rede; o envio, que o 2.1.1 diz
     exigir conexao, continua exigindo.
 {% endcomment %}
-<div{% if not revisao_historica %} data-rascunho="painel-r{{ rodada_ativa.numero|default:'0' }}"{% endif %}>
+<div class="o-jogo-board"{% if not revisao_historica %} data-rascunho="painel-r{{ rodada_ativa.numero|default:'0' }}"{% endif %}>
 <p class="o-note o-note--warning" data-conexao role="status" hidden>
     <strong>Sem conexão.</strong> Pode continuar preenchendo: o que digitar
     fica guardado neste navegador. O envio precisa de rede.
@@ -58,11 +58,53 @@
     </div>
 
     {% if not somente_decisoes %}
-    <div class="o-kpis">
-        <div class="o-kpi">
-            <span class="o-kpi__label">Capital</span>
-            <span class="o-kpi__value">R$ {{ grupo.capital|floatformat:2 }}</span>
+    {% if linhas_fabrica %}
+    <section class="o-panel o-factory" aria-labelledby="fabrica-titulo">
+        <h2 id="fabrica-titulo" class="o-panel__title">Sua fábrica</h2>
+        <div class="o-factory__workspace">
+        <figure class="o-factory__scene">
+            <div class="o-factory__plant">
+            <img src="{% static 'img/orion-fabrica.png' %}" alt="Vista da fábrica com linhas de produção, armazenagem e docas de expedição" loading="lazy">
+            <div class="o-factory__zones" aria-label="Áreas da fábrica">
+                <a class="o-btn o-factory__zone" href="{% url 'decisoes_rodada' %}#etapa-producao" style="--x:25%;--y:39%">Linhas A, B e C</a>
+                <a class="o-btn o-factory__zone" href="{% url 'decisoes_rodada' %}#etapa-investimentos{% if grupo.jogo.config.infraestrutura %}-infraestrutura{% endif %}" style="--x:59%;--y:40%">Armazém</a>
+                <a class="o-btn o-factory__zone" href="{% url 'decisoes_rodada' %}#etapa-distribuicao" style="--x:83%;--y:56%">Expedição</a>
+                <a class="o-btn o-factory__zone" href="{% url 'decisoes_rodada' %}#etapa-investimentos{% if grupo.jogo.config.pessoas %}-pessoas{% endif %}" style="--x:43%;--y:77%">Equipe</a>
+            </div>
+            </div>
+            <figcaption>Selecione uma área da planta para preparar as decisões.</figcaption>
+        </figure>
+        <section class="o-factory__rail" aria-label="Carga por linha">
+        <div class="o-factory__saldo"><span>Caixa da equipe</span><strong>R$ {{ grupo.capital|floatformat:2 }}</strong></div>
+        <h3>Carga por linha</h3>
+        <div class="o-factory__lines">
+            {% for linha in linhas_fabrica %}
+            <article class="o-factory__line">
+                <div class="o-factory__line-head">
+                    <strong>Produto {{ linha.produto.codigo }}</strong>
+                    <span class="o-num">{{ linha.produzidas }} / {{ linha.capacidade }} un</span>
+                </div>
+                <div class="o-factory__track" role="progressbar" aria-label="Produção do produto {{ linha.produto.codigo }}" aria-valuemin="0" aria-valuemax="{{ linha.capacidade }}" aria-valuenow="{{ linha.produzidas }}">
+                    <span style="--o-fill: {{ linha.percentual }}%"></span>
+                </div>
+                {% if rodada_ativa %}
+                <div class="o-factory__track o-factory__track--planejada" aria-hidden="true"><span style="--o-fill: {{ linha.percentual_planejado }}%"></span></div>
+                <p class="o-muted">{{ linha.planejadas }} un. planejadas de {{ linha.capacidade }} disponíveis</p>
+                {% endif %}
+                <p class="o-muted">{{ linha.maquinas }} máquinas · {{ linha.operadores }} operadores</p>
+            </article>
+            {% endfor %}
         </div>
+        </section>
+        </div>
+        <div class="o-btnrow">
+            <a class="o-btn o-btn--primary" href="{% url 'decisoes_rodada' %}#etapa-compra">Planejar decisões</a>
+            <a class="o-btn" href="{% url 'relatorios' %}">Ver resultados publicados</a>
+        </div>
+    </section>
+    {% endif %}
+
+    <div class="o-kpis">
         <div class="o-kpi">
             <span class="o-kpi__label">Estoque</span>
             <span class="o-kpi__value">{{ grupo.estoque|floatformat:0 }} <span class="o-kpi__unit">un</span></span>
@@ -114,36 +156,6 @@
                 <strong class="o-kpi__value">{% if painel_indicadores.kpis.margem is not None %}{{ painel_indicadores.kpis.margem|floatformat:1 }}%{% else %}—{% endif %}</strong>
                 {% include 'partials/delta.html' with valor=painel_indicadores.kpis.margem_var tom=painel_indicadores.kpis.margem_tom pontos=True %}
             </article>
-        </div>
-    </section>
-    {% endif %}
-
-    {% if linhas_fabrica %}
-    <section class="o-panel o-factory" aria-labelledby="fabrica-titulo">
-        <h2 id="fabrica-titulo" class="o-panel__title">Fábrica em operação</h2>
-        <figure class="o-factory__scene">
-            <img src="{% static 'img/orion-fabrica.png' %}" alt="Vista da fábrica com linhas de produção, armazenagem e docas de expedição" loading="lazy">
-            <figcaption class="o-btnrow">
-                <a class="o-btn" href="{% url 'decisoes_rodada' %}#etapa-compra">Suprimentos</a>
-                <a class="o-btn" href="{% url 'decisoes_rodada' %}#etapa-producao">Linhas de produção</a>
-                <a class="o-btn" href="{% url 'decisoes_rodada' %}#etapa-distribuicao">Expedição e mercado</a>
-                <a class="o-btn" href="{% url 'decisoes_rodada' %}#etapa-investimentos">Pessoas e infraestrutura</a>
-            </figcaption>
-        </figure>
-        <p class="o-panel__hint">Produção registrada em relação à capacidade disponível de cada linha nesta rodada.</p>
-        <div class="o-factory__lines">
-            {% for linha in linhas_fabrica %}
-            <article class="o-factory__line">
-                <div class="o-factory__line-head">
-                    <strong>Produto {{ linha.produto.codigo }}</strong>
-                    <span class="o-num">{{ linha.produzidas }} / {{ linha.capacidade }} un</span>
-                </div>
-                <div class="o-factory__track" role="progressbar" aria-label="Produção do produto {{ linha.produto.codigo }}" aria-valuemin="0" aria-valuemax="{{ linha.capacidade }}" aria-valuenow="{{ linha.produzidas }}">
-                    <span style="--o-fill: {{ linha.percentual }}%"></span>
-                </div>
-                <p class="o-muted">{{ linha.maquinas }} máquinas · {{ linha.operadores }} operadores · {{ linha.percentual }}% da capacidade</p>
-            </article>
-            {% endfor %}
         </div>
     </section>
     {% endif %}
@@ -282,18 +294,19 @@
     </section>
     {% endif %}
     <section class="o-flow" aria-labelledby="fluxo-titulo" data-decision-flow>
-        <div class="o-flow__heading">
-            <h2 id="fluxo-titulo">{% if revisao_historica %}Decisões registradas{% else %}Planeje, confira e envie{% endif %}</h2>
-            <p class="o-muted">{% if revisao_historica %}Navegue pelas etapas para consultar os registros da rodada.{% else %}Cada etapa permanece disponível para revisão antes da submissão oficial.{% endif %}</p>
-        </div>
+        <h2 class="o-sr" id="fluxo-titulo">{% if revisao_historica %}Decisões registradas{% else %}Etapas da decisão{% endif %}</h2>
         <div class="o-flow__steps" role="tablist" aria-label="Etapas de decisão">
-            <button type="button" class="o-flow__step" role="tab" aria-selected="true" aria-controls="etapa-compra" id="tab-compra" data-flow-target="compra"><span>1</span>Compra</button>
-            <button type="button" class="o-flow__step" role="tab" aria-selected="false" aria-controls="etapa-producao" id="tab-producao" data-flow-target="producao" tabindex="-1"><span>2</span>Produção</button>
-            <button type="button" class="o-flow__step" role="tab" aria-selected="false" aria-controls="etapa-distribuicao" id="tab-distribuicao" data-flow-target="distribuicao" tabindex="-1"><span>3</span>Distribuição</button>
-            <button type="button" class="o-flow__step" role="tab" aria-selected="false" aria-controls="etapa-investimentos" id="tab-investimentos" data-flow-target="investimentos" tabindex="-1"><span>4</span>Investimentos</button>
-            <button type="button" class="o-flow__step o-flow__step--review" role="tab" aria-selected="false" aria-controls="etapa-revisao" id="tab-revisao" data-flow-target="revisao" tabindex="-1"><span>5</span>Revisão</button>
+            <button type="button" class="o-flow__step" role="tab" aria-selected="true" aria-controls="etapa-compra" id="tab-compra" data-flow-target="compra"><span>1</span><b>Compra</b><small>{% if compras_mp %}Registrada{% else %}Sem pedidos{% endif %}</small></button>
+            <button type="button" class="o-flow__step" role="tab" aria-selected="false" aria-controls="etapa-producao" id="tab-producao" data-flow-target="producao" tabindex="-1"><span>2</span><b>Produção</b><small>{% if producoes %}Registrada{% else %}Sem ordens{% endif %}</small></button>
+            <button type="button" class="o-flow__step" role="tab" aria-selected="false" aria-controls="etapa-distribuicao" id="tab-distribuicao" data-flow-target="distribuicao" tabindex="-1"><span>3</span><b>Mercado e preços</b><small>{% if envios %}Oferta registrada{% elif pesquisas_rodada %}Pesquisa contratada{% else %}Sem ofertas{% endif %}</small></button>
+            <button type="button" class="o-flow__step" role="tab" aria-selected="false" aria-controls="etapa-investimentos" id="tab-investimentos" data-flow-target="investimentos" tabindex="-1"><span>4</span><b>Investimentos</b><small>{% if investimentos or treinamento or projeto_nesta_rodada %}Registrados{% else %}Sem registros{% endif %}</small></button>
+            <button type="button" class="o-flow__step o-flow__step--review" role="tab" aria-selected="false" aria-controls="etapa-revisao" id="tab-revisao" data-flow-target="revisao" tabindex="-1"><span>5</span><b>Revisão</b><small>{% if decisoes %}Submetida{% else %}A revisar{% endif %}</small></button>
         </div>
         <p class="o-sr" aria-live="polite" data-flow-status></p>
+        <div class="o-btnrow o-jogo-next" data-flow-navigation hidden>
+            <button type="button" class="o-btn" data-flow-previous>Etapa anterior</button>
+            <button type="button" class="o-btn o-btn--primary" data-flow-next>Próxima etapa</button>
+        </div>
     </section>
 
     <div class="o-decision-panels">
@@ -307,7 +320,7 @@
             </ul>
             {% else %}
             <p class="o-panel__hint">O pedido chega na rodada seguinte.</p>
-            <form method="post">
+            <form method="post" class="o-jogo-form">
                 {% csrf_token %}
                 {{ compra_mp_form.as_p }}
                 <button type="submit" name="enviar_compra_mp" class="o-btn o-btn--primary" {% if not permite_edicao %}disabled{% endif %}>Registrar compra</button>
@@ -337,7 +350,7 @@
             </ul>
             {% else %}
             <p class="o-panel__hint">A capacidade da linha limita o volume da rodada.</p>
-            <form method="post">
+            <form method="post" class="o-jogo-form">
                 {% csrf_token %}
                 {{ producao_form.as_p }}
                 <button type="submit" name="enviar_producao" class="o-btn o-btn--primary" {% if not permite_edicao %}disabled{% endif %}>Registrar produção</button>
@@ -346,9 +359,13 @@
             {% if catalogo %}{% include 'partials/catalogo_produtos.html' with fichas=catalogo.produtos only %}{% endif %}
             <section class="o-decision-card" aria-label="Capacidade por linha">
             <h3>Capacidade por linha</h3>
-            <ul class="o-list o-list--metrics">
+            <ul class="o-list o-pilot-track" aria-label="Carga planejada em relação à capacidade">
                 {% for c in linhas_fabrica %}
-                <li><span class="tag">{{ c.produto.codigo }}</span> <span class="num">{{ c.maquinas }}</span> máq · <span class="num">{{ c.operadores }}</span> op · <span class="num">{{ c.capacidade }}</span> un</li>
+                <li>
+                    <span class="tag">{{ c.produto.codigo }}</span>
+                    <span class="o-factory__track o-factory__track--planejada" aria-hidden="true"><span style="--o-fill: {{ c.percentual_planejado }}%"></span></span>
+                    <span class="num">{{ c.planejadas }} de {{ c.capacidade }} un.</span>
+                </li>
                 {% empty %}
                 <li class="o-empty">Nenhuma capacidade configurada.</li>
                 {% endfor %}
@@ -385,15 +402,14 @@
         </section>
 
         <section class="o-panel o-panel--step" data-flow-panel="distribuicao" role="tabpanel" id="etapa-distribuicao" aria-labelledby="tab-distribuicao">
-            <h2 class="o-panel__title" data-step="3">Distribuição</h2>
+            <h2 class="o-panel__title" data-step="3">Mercado e preços</h2>
             {% if not revisao_historica %}
-            <p class="o-panel__hint">Sobra fica parada; falta deixa demanda na mesa.</p>
-            {% if guia_distribuicao.cidades %}{% include 'partials/mapa_distribuicao.html' %}{% endif %}
-            <form method="post">
-                {% csrf_token %}
-                {{ envio_form.as_p }}
-                <button type="submit" name="enviar_envio" class="o-btn o-btn--primary" {% if not permite_edicao %}disabled{% endif %}>Registrar distribuição</button>
-            </form>
+            <p class="o-panel__hint">Compare praças, teste preço e volume e registre a oferta.</p>
+            {% if guia_distribuicao.cidades %}
+                {% include 'partials/mapa_distribuicao.html' %}
+            {% else %}
+                {% include 'partials/form_oferta.html' %}
+            {% endif %}
             {% endif %}
             {% if revisao_historica and pesquisas_rodada %}
             <section class="o-decision-card">
@@ -421,7 +437,18 @@
 
         <section class="o-panel o-panel--step" data-flow-panel="investimentos" role="tabpanel" id="etapa-investimentos" aria-labelledby="tab-investimentos">
             <h2 class="o-panel__title" data-step="4">Investimentos</h2>
+            {% if pessoas or infraestrutura %}
+            <nav aria-label="Áreas de investimento" class="o-windows">
+                {% if pessoas %}<a class="o-btn" href="#etapa-investimentos-pessoas">Pessoas</a>{% endif %}
+                {% if infraestrutura %}<a class="o-btn" href="#etapa-investimentos-infraestrutura">Armazenagem</a>{% endif %}
+                <a class="o-btn" href="#outros-investimentos">Demais investimentos</a>
+            </nav>
+            {% endif %}
+            <div class="o-market-columns">
             {% include 'partials/operacao_piloto.html' %}
+            </div>
+            <section id="outros-investimentos" class="o-decision-card">
+            <h3>Demais investimentos</h3>
             {% if not revisao_historica %}
             <p class="o-panel__hint">Marketing por cidade, máquinas e pessoas entram na rodada seguinte. Aplicação financeira rende 1,5% por rodada.</p>
             {% if limite_maquinas %}
@@ -432,13 +459,14 @@
                 para toda a simulação.
             </p>
             {% endif %}
-            <form method="post">
+            <form method="post" class="o-jogo-form">
                 {% csrf_token %}
                 {{ investimento_form.as_p }}
                 <button type="submit" name="enviar_investimento" class="o-btn o-btn--primary" {% if not permite_edicao %}disabled{% endif %}>Registrar investimento</button>
             </form>
             {% endif %}
 
+            </section>
             <section class="o-decision-card" aria-label="Investimentos registrados">
             <h3>Investimentos registrados</h3>
             <ul class="o-list o-list--metrics">
@@ -576,7 +604,7 @@
 
 {% block scripts %}
 <script src="{% static 'js/rascunho.js' %}?v=20261014a" defer></script>
-{% if guia_distribuicao.cidades %}<script src="{% static 'js/mapa_distribuicao.js' %}?v=piloto-2" defer></script>{% endif %}
+{% if guia_distribuicao.cidades %}<script src="{% static 'js/mapa_distribuicao.js' %}?v=piloto-3" defer></script>{% endif %}
 {% if grafico_desempenho.labels and not somente_decisoes %}
 {{ grafico_desempenho|json_script:"dados-desempenho-painel" }}
 <script src="{% static 'js/chart.umd.min.js' %}" defer></script>

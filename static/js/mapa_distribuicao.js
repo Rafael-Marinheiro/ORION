@@ -5,7 +5,7 @@
     const dados = document.getElementById("orion-guia-distribuicao");
     if (!guia || !dados) return;
 
-    const form = guia.closest("[data-flow-panel]").querySelector("form:not([data-comprar-pesquisa])");
+    const form = guia.querySelector("[data-form-oferta]");
     if (!form) return;
     const cidade = form.elements.cidade;
     const produto = form.elements.produto;
@@ -25,6 +25,9 @@
     const alertaMargem = guia.querySelector("[data-margem-negativa]");
     const simulacao = pesquisa?.querySelector("[data-simulacao-pesquisa]");
     const participacao = simulacao?.querySelector("input");
+    const faixaOferta = guia.querySelector("[data-faixa-oferta]");
+    const limparFaixa = guia.querySelector("[data-limpar-faixa]");
+    let faixaAplicada = null;
     const relatorios = new Map(
         Array.from(guia.querySelectorAll("[data-relatorio-praca]"), relatorio => [
             relatorio.dataset.relatorioPraca, relatorio,
@@ -129,9 +132,11 @@
                     const teto = produto.value ? numero.format(item.limites[produto.value] ?? item.demanda) + " un." : "selecione o produto";
                     const frete = viagens ? moeda.format(viagens * item.frete_viagem) + " pelo lote" : moeda.format(item.frete_viagem) + " por viagem";
                     const faixa = faixaPesquisada(item.id);
-                    let descricao = " · " + numero.format(item.distancia) + " km · teto " + teto + " · " + frete;
+                    let descricao = numero.format(item.distancia) + " km · teto " + teto + " · " + frete;
                     if (faixa) descricao += " · estudo: " + faixa.dataset.minimo + " a " + faixa.dataset.maximo + " un.";
-                    li.append(nome, descricao);
+                    const detalhes = document.createElement("span");
+                    detalhes.textContent = descricao;
+                    li.append(nome, detalhes);
                     return li;
                 });
             comparacao.querySelector("[data-comparacao-dados]").replaceChildren(...itens);
@@ -144,6 +149,64 @@
             : pesquisada ? "Pesquisa contratada para " + praca.nome + "."
             : "Sem pesquisa contratada para " + praca.nome + ".";
         if (status.textContent !== mensagem) status.textContent = mensagem;
+    }
+
+    function pesoPreco(valor, media) {
+        if (valor <= media * .8) return 5;
+        if (valor <= media * .9) return 3;
+        if (valor <= media) return 2;
+        if (valor <= media * 1.1) return 1;
+        return .5;
+    }
+
+    function atualizarDisputa(praca, unidades, viagens, custo) {
+        const area = guia.querySelector("[data-disputa-resultados]");
+        const ajuda = guia.querySelector("[data-disputa-ajuda]");
+        const precoUnit = preco.valueAsNumber;
+        if (faixaAplicada && (faixaAplicada.praca !== praca?.id || faixaAplicada.produto !== produto.value)) faixaAplicada = null;
+        if (limparFaixa) limparFaixa.hidden = !faixaAplicada;
+        area.hidden = !praca || !viagens || !(precoUnit > 0);
+        ajuda.hidden = !area.hidden;
+        if (area.hidden) return;
+
+        let demanda = praca.limites[produto.value] ?? praca.demanda;
+        const faixa = faixaPesquisada(praca.id);
+        if (faixaAplicada && faixa) {
+            const baixo = Number(faixa.dataset.minimo);
+            const alto = Number(faixa.dataset.maximo);
+            demanda = [baixo, Math.floor((baixo + alto) / 2), alto][faixaAplicada.indice];
+        }
+        const precos = [precoUnit, custo > 0 ? custo * 1.5 : precoUnit, custo > 0 ? custo * 1.7 : precoUnit];
+        const media = precos.reduce((soma, valor) => soma + valor, 0) / precos.length;
+        const pesos = precos.map(valor => pesoPreco(valor, media));
+        const vendas = [0, 0, 0];
+        let restante = Math.min(demanda, unidades * 3);
+        // Distribui demanda proporcionalmente e realoca o excedente às ofertas com saldo.
+        for (let rodada = 0; rodada < vendas.length && restante > 0; rodada++) {
+            const abertos = pesos.map((peso, i) => vendas[i] < unidades ? peso : 0);
+            const totalPeso = abertos.reduce((soma, peso) => soma + peso, 0);
+            const alocacoes = abertos.map((peso, i) => Math.min(unidades - vendas[i], Math.floor(restante * peso / totalPeso)));
+            for (const [i, qtd] of alocacoes.entries()) {
+                vendas[i] += qtd;
+            }
+            restante -= alocacoes.reduce((soma, qtd) => soma + qtd, 0);
+        }
+        // Os arredondamentos da simulação podem deixar poucas unidades por alocar.
+        const vendidas = vendas[0];
+        const total = vendas.reduce((soma, venda) => soma + venda, 0);
+        area.querySelector("[data-disputa-barra]").style.setProperty("--o-fill", (total ? vendidas * 100 / total : 0) + "%");
+        const valores = {
+            vendas: numero.format(vendidas) + " un.",
+            participacao: total ? numero.format(Math.round(vendidas / total * 100)) + "%" : "0%",
+            contribuicao: moeda.format(vendidas * (precoUnit - custo) - viagens * praca.frete_viagem),
+            demanda: numero.format(demanda) + " un. · " + (faixaAplicada ? "pesquisa" : "teto público"),
+            media: moeda.format(media),
+            peso: numero.format(pesos[0]),
+        };
+        for (const [chave, valor] of Object.entries(valores)) {
+            const campo = area.querySelector('[data-disputa="' + chave + '"]');
+            if (campo.textContent !== valor) campo.textContent = valor;
+        }
     }
 
     function atualizarSimulacao(praca, unidades, viagens) {
@@ -211,6 +274,7 @@
         atualizarCamada();
         atualizarPesquisa(praca, viagens);
         atualizarSimulacao(praca, unidades, viagens);
+        atualizarDisputa(praca, unidades, viagens, custo);
     }
 
     form.addEventListener("change", atualizar);
@@ -219,6 +283,14 @@
     for (const campo of outrasPracas) campo.addEventListener("change", atualizar);
     camada.addEventListener("change", atualizar);
     participacao?.addEventListener("input", atualizar);
+    guia.querySelector("[data-usar-faixa]")?.addEventListener("click", () => {
+        faixaAplicada = { praca: Number(cidade.value), produto: produto.value, indice: Number(faixaOferta.value) };
+        atualizar();
+    });
+    limparFaixa?.addEventListener("click", () => {
+        faixaAplicada = null;
+        atualizar();
+    });
     const pracaRetorno = new URLSearchParams(window.location.search).get("praca");
     if (pracaRetorno && cidades.some(praca => String(praca.id) === pracaRetorno)) {
         cidade.value = pracaRetorno;

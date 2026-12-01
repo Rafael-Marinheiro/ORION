@@ -39,8 +39,13 @@
         var steps = Array.prototype.slice.call(flow.querySelectorAll('[data-flow-target]'));
         var panels = Array.prototype.slice.call(document.querySelectorAll('[data-flow-panel]'));
         var flowStatus = flow.querySelector('[data-flow-status]');
+        var navegacao = flow.querySelector('[data-flow-navigation]');
+        var anterior = flow.querySelector('[data-flow-previous]');
+        var proxima = flow.querySelector('[data-flow-next]');
+        var atual = 0;
 
         function showStep(target, focusStep) {
+            atual = steps.findIndex(function (step) { return step.dataset.flowTarget === target; });
             steps.forEach(function (step) {
                 var selected = step.dataset.flowTarget === target;
                 step.setAttribute('aria-selected', selected ? 'true' : 'false');
@@ -52,9 +57,14 @@
                 panel.hidden = panel.dataset.flowPanel !== target;
             });
             flow.dataset.ready = 'true';
+            if (navegacao) {
+                navegacao.hidden = false;
+                anterior.disabled = atual === 0;
+                proxima.disabled = atual === steps.length - 1;
+            }
             if (flowStatus) {
                 var current = steps.filter(function (step) { return step.dataset.flowTarget === target; })[0];
-                flowStatus.textContent = current ? 'Etapa ' + current.querySelector('span').textContent + ': ' + current.textContent.trim() + '.' : '';
+                flowStatus.textContent = current ? 'Etapa ' + current.querySelector('span').textContent + ' · ' + current.querySelector('b').textContent + '.' : '';
             }
         }
 
@@ -67,11 +77,47 @@
                 showStep(steps[next].dataset.flowTarget, true);
             });
         });
-        var requestedPanel = panels.find(function (panel) {
-            return '#' + panel.id === window.location.hash;
-        });
-        showStep(requestedPanel ? requestedPanel.dataset.flowPanel : 'compra', false);
+        function abrirEtapaDaAncora() {
+            var alvo = document.getElementById(window.location.hash.slice(1));
+            var etapa = alvo && alvo.closest('[data-flow-panel]');
+            if (etapa) showStep(etapa.dataset.flowPanel, false);
+            return etapa;
+        }
+        if (navegacao) {
+            anterior.addEventListener('click', function () { if (atual > 0) showStep(steps[atual - 1].dataset.flowTarget, true); });
+            proxima.addEventListener('click', function () { if (atual < steps.length - 1) showStep(steps[atual + 1].dataset.flowTarget, true); });
+        }
+        if (!abrirEtapaDaAncora()) showStep('compra', false);
+        window.addEventListener('hashchange', abrirEtapaDaAncora);
     }
+
+    var seletorAreas = document.querySelector('[data-area-switcher]');
+    if (seletorAreas) {
+        var areas = Array.from(document.querySelectorAll('[data-area-panel]'));
+        var atalhos = Array.from(seletorAreas.querySelectorAll('a[href^="#"]'));
+        var mostrarArea = function () {
+            var id = window.location.hash.slice(1);
+            var ativa = areas.find(function (area) { return area.id === id; }) || areas[0];
+            areas.forEach(function (area) { area.hidden = area !== ativa; });
+            atalhos.forEach(function (atalho) {
+                if (atalho.hash === '#' + ativa.id) atalho.setAttribute('aria-current', 'location');
+                else atalho.removeAttribute('aria-current');
+            });
+        };
+        window.addEventListener('hashchange', mostrarArea);
+        mostrarArea();
+    }
+
+    document.querySelectorAll('[data-faixas-pesquisa]').forEach(function (lista) {
+        var itens = Array.from(lista.querySelectorAll('[data-pesquisa-produto]'));
+        var teto = Math.max(1, ...itens.map(function (item) { return Number(item.dataset.maximo); }));
+        itens.forEach(function (item) {
+            var minimo = Number(item.dataset.minimo);
+            var maximo = Number(item.dataset.maximo);
+            item.style.setProperty('--faixa-inicio', minimo * 100 / teto + '%');
+            item.style.setProperty('--faixa-tamanho', (maximo - minimo) * 100 / teto + '%');
+        });
+    });
 
     /* --- menu de gestao ------------------------------------------------- */
     /* O menu do professor tem mais de um grupo (10.4): abrir um fecha o
