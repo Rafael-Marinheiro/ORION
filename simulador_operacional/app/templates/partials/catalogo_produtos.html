@@ -32,7 +32,7 @@
             <ul class="o-catalogo__lista">
                 {% for item in ficha.receita %}
                 <li>
-                    <span class="tag">{{ item.codigo }}</span>
+                    <strong>{{ item.materia }}</strong>
                     <span>{{ item.quantidade|floatformat:"-2g" }} kg por un.</span>
                     <span>{{ item.saldo|floatformat:"-2g" }} kg em estoque</span>
                 </li>

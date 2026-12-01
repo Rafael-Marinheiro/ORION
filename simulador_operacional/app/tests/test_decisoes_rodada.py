@@ -114,7 +114,7 @@ class DecisoesDaRodadaCorrenteTest(TestCase):
         resposta = self.client.get(reverse("decisoes_rodada"), {"rodada": "1"})
 
         self.assertContains(resposta, "Revisão da rodada 1")
-        self.assertContains(resposta, "100 kg de MP1")
+        self.assertContains(resposta, "100 kg de MP1 — Liga-base")
         self.assertNotContains(resposta, "500 kg de MP1")
         self.assertFalse(resposta.context["permite_edicao"])
         self.assertIsNone(resposta.context["evento"])
@@ -157,7 +157,7 @@ class DecisoesDaRodadaCorrenteTest(TestCase):
 
         resposta = self.client.get(reverse("decisoes_rodada"))
 
-        self.assertContains(resposta, "500 kg de MP1 — Recife")
+        self.assertContains(resposta, "500 kg de MP1 — Liga-base · Recife")
         self.assertContains(resposta, "chega na rodada 3")
         self.assertContains(resposta, "40 un de A para Recife")
         # o numero solto nao volta

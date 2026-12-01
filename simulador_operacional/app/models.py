@@ -257,6 +257,13 @@ class Cidade(models.Model):
 
 
 class MateriaPrima(models.Model):
+    NOMES_CATALOGO = {
+        "MP1": "Liga-base",
+        "MP2": "Matriz técnica",
+        "MP3": "Aditivo de processo",
+        "MP4": "Reforço estrutural",
+    }
+
     codigo = models.CharField(max_length=10, unique=True)
     nome = models.CharField(max_length=100)
     preco_unitario = models.DecimalField(max_digits=10, decimal_places=2)
@@ -280,7 +287,8 @@ class MateriaPrima(models.Model):
         ordering = ["codigo"]
 
     def __str__(self):
-        return f"{self.codigo} - {self.nome}"
+        nome = self.NOMES_CATALOGO.get(self.codigo, self.nome)
+        return f"{self.codigo} — {nome}"
 
 
 class EstoqueMateriaPrima(models.Model):
@@ -300,7 +308,7 @@ class EstoqueMateriaPrima(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.grupo.nome} - {self.materia_prima.codigo}: {self.quantidade_kg} kg"
+        return f"{self.grupo.nome} - {self.materia_prima}: {self.quantidade_kg} kg"
 
 
 class CompraMateriaPrima(models.Model):
@@ -325,7 +333,7 @@ class CompraMateriaPrima(models.Model):
 
     def __str__(self):
         return (
-            f"{self.grupo.nome} - {self.materia_prima.codigo} - "
+            f"{self.grupo.nome} - {self.materia_prima} - "
             f"R{self.valor_total} (R{self.rodada_pedido} -> R{self.rodada_recebimento})"
         )
 
@@ -384,7 +392,7 @@ class ComposicaoProduto(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.produto.codigo} - {self.materia_prima.codigo}"
+        return f"{self.produto.codigo} - {self.materia_prima}"
 
 
 class Producao(models.Model):

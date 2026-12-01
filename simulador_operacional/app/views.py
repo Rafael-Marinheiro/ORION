@@ -1604,7 +1604,7 @@ class PainelGrupoView(LoginRequiredMixin, TemplateView):
                         request,
                         (
                             f"Compra ajustada de {pedido} para {compra.quantidade_kg} kg "
-                            f"de {compra.materia_prima.codigo}: o limite da rodada e "
+                            f"de {compra.materia_prima}: o limite da rodada e "
                             f"{limite['teto']} kg, 150% do que a fabrica consome "
                             f"rodando cheia (RN-05)."
                         ),
@@ -1613,7 +1613,7 @@ class PainelGrupoView(LoginRequiredMixin, TemplateView):
                     messages.error(
                         request,
                         (
-                            f"Limite de compra de {compra.materia_prima.codigo} ja "
+                            f"Limite de compra de {compra.materia_prima} ja "
                             f"atingido nesta rodada: {limite['teto']} kg."
                         ),
                     )

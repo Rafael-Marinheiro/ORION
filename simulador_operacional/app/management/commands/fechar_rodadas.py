@@ -396,16 +396,12 @@ class Command(BaseCommand):
 
             total_vendido_bucket = sum(int(item["vendida"]) for item in alocacoes)
 
+            vendidos_por_grupo_na_praca = defaultdict(int)
             for item in alocacoes:
                 envio = item["envio"]
                 vendida = int(item["vendida"])
                 sobra = int(envio.quantidade) - vendida
                 receita = envio.preco_unitario * vendida
-                market_share = (
-                    (Decimal(vendida) * Decimal("100") / Decimal(total_vendido_bucket))
-                    if total_vendido_bucket > 0
-                    else Decimal("0")
-                )
 
                 envio.quantidade_vendida = vendida
                 envio.quantidade_sobra = sobra
@@ -420,17 +416,24 @@ class Command(BaseCommand):
                     ]
                 )
 
+                receitas_por_grupo[envio.grupo_id] += receita
+                vendidos_por_grupo[envio.grupo_id] += vendida
+                vendidos_por_grupo_na_praca[envio.grupo_id] += vendida
+
+            for grupo_id, quantidade in vendidos_por_grupo_na_praca.items():
+                market_share = (
+                    Decimal(quantidade) * Decimal("100") / total_vendido_bucket
+                    if total_vendido_bucket > 0
+                    else Decimal("0")
+                )
                 MarketShareCidadeProduto.objects.update_or_create(
-                    grupo=envio.grupo,
+                    grupo_id=grupo_id,
                     cidade=cidade,
                     produto=produto,
                     rodada=rodada_numero,
-                    defaults={"quantidade_vendida": vendida, "market_share_percent": market_share},
+                    defaults={"quantidade_vendida": quantidade, "market_share_percent": market_share},
                 )
-
-                receitas_por_grupo[envio.grupo_id] += receita
-                vendidos_por_grupo[envio.grupo_id] += vendida
-                total_vendido_rodada += vendida
+            total_vendido_rodada += total_vendido_bucket
 
         return {
             "receitas_por_grupo": receitas_por_grupo,

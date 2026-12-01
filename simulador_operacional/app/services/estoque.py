@@ -88,7 +88,7 @@ def consumir_materia_prima_para_producao(grupo, produto, quantidade_planejada, a
         )
         if estoque.quantidade_kg < necessidade:
             faltas.append(
-                f"{item.materia_prima.codigo}: precisa {necessidade} kg, saldo {estoque.quantidade_kg} kg"
+                f"{item.materia_prima}: precisa {necessidade} kg, saldo {estoque.quantidade_kg} kg"
             )
         consumos.append((estoque, necessidade))
 

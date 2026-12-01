@@ -13,11 +13,11 @@ PRODUTOS = {
     "C": ("Conjunto Cobalto", "Conjunto estrutural pesado para instalações industriais."),
 }
 
-MATERIAS_PRIMAS = {
-    "MP1": ("Liga-base", "Liga-base usada nos três produtos do catálogo."),
-    "MP2": ("Matriz técnica", "Matriz para compor e estabilizar lotes de A, B e C."),
-    "MP3": ("Aditivo de processo", "Aditivo usado nos produtos A e B."),
-    "MP4": ("Reforço estrutural", "Reforço aplicado aos produtos A e C."),
+DESCRICOES_MATERIAS_PRIMAS = {
+    "MP1": "Liga-base usada nos três produtos do catálogo.",
+    "MP2": "Matriz para compor e estabilizar lotes de A, B e C.",
+    "MP3": "Aditivo usado nos produtos A e B.",
+    "MP4": "Reforço aplicado aos produtos A e C.",
 }
 
 
@@ -31,7 +31,6 @@ def montar_catalogo(saldos_mp, saldos_produto, fornecedor_valido):
     pracas = list(Cidade.objects.filter(demanda__gt=0).order_by("nome"))
     materias_primas = []
     for materia in MateriaPrima.objects.filter(ativa=True).prefetch_related("fornecedores"):
-        nome, descricao = MATERIAS_PRIMAS.get(materia.codigo, (materia.nome, ""))
         fornecedores_cadastrados = {cidade.pk for cidade in materia.fornecedores.all()}
         fornecedores = [
             cidade for cidade in pracas
@@ -40,8 +39,7 @@ def montar_catalogo(saldos_mp, saldos_produto, fornecedor_valido):
         ]
         materias_primas.append({
             "materia": materia,
-            "nome": nome,
-            "descricao": descricao,
+            "descricao": DESCRICOES_MATERIAS_PRIMAS.get(materia.codigo, ""),
             "fornecedores": fornecedores,
             "saldo": estoque_mp.get(materia.pk, Decimal("0")),
         })
@@ -61,10 +59,11 @@ def montar_catalogo(saldos_mp, saldos_produto, fornecedor_valido):
             materia = item.materia_prima
             saldo = estoque_mp.get(materia.pk, Decimal("0"))
             quantidade = item.quantidade_por_unidade
-            receita.append({"codigo": materia.codigo, "quantidade": quantidade, "saldo": saldo})
+            rotulo = str(materia)
+            receita.append({"materia": rotulo, "quantidade": quantidade, "saldo": saldo})
             custo += quantidade * materia.preco_unitario
             if quantidade > 0:
-                limites[materia.codigo] = int(saldo // quantidade)
+                limites[rotulo] = int(saldo // quantidade)
 
         limite = min(limites.values(), default=0)
         produtos.append({
@@ -77,7 +76,7 @@ def montar_catalogo(saldos_mp, saldos_produto, fornecedor_valido):
             "validade": (produto.validade_rodadas or 1) if produto.perecivel else None,
             "saldo": estoque_produto[produto.pk],
             "limite_insumos": limite,
-            "limitantes": [codigo for codigo, maximo in limites.items() if maximo == limite],
+            "limitantes": [rotulo for rotulo, maximo in limites.items() if maximo == limite],
         })
 
     return {"materias_primas": materias_primas, "produtos": produtos}

@@ -315,7 +315,7 @@
             {% if revisao_historica %}
             <ul class="o-list">
                 {% for c in compras_mp %}
-                <li>{{ c.quantidade_kg|floatformat:"-2" }} kg de {{ c.materia_prima.codigo }} · {{ c.cidade_fornecedora.nome }}</li>
+                <li>{{ c.quantidade_kg|floatformat:"-2" }} kg de {{ c.materia_prima }} · {{ c.cidade_fornecedora.nome }}</li>
                 {% empty %}<li class="o-empty">Nenhuma compra nesta rodada.</li>{% endfor %}
             </ul>
             {% else %}
@@ -331,7 +331,7 @@
             <h3>Saldo de matérias-primas</h3>
             <ul class="o-list o-list--metrics">
                 {% for s in saldos_mp %}
-                <li><span class="tag">{{ s.materia_prima.codigo }}</span> <span class="num">{{ s.quantidade_kg }}</span> kg</li>
+                <li><strong>{{ s.materia_prima }}</strong> <span class="num">{{ s.quantidade_kg }}</span> kg</li>
                 {% empty %}
                 <li class="o-empty">Nenhum saldo registrado.</li>
                 {% endfor %}
@@ -381,7 +381,7 @@
             <h3>Matéria-prima disponível</h3>
             <ul class="o-list o-list--metrics">
                 {% for s in saldos_mp %}
-                <li><span class="tag">{{ s.materia_prima.codigo }}</span> <span class="num">{{ s.quantidade_kg|floatformat:"-2" }}</span> kg</li>
+                <li><strong>{{ s.materia_prima }}</strong> <span class="num">{{ s.quantidade_kg|floatformat:"-2" }}</span> kg</li>
                 {% empty %}
                 <li class="o-empty">Nenhum saldo registrado.</li>
                 {% endfor %}
@@ -514,7 +514,7 @@
                         {% for c in compras_mp %}
                         <tr>
                             <th scope="row" data-label="Etapa">Compra</th>
-                            <td data-label="Decisão">{{ c.quantidade_kg|floatformat:"-2" }} kg de {{ c.materia_prima.codigo }} — {{ c.cidade_fornecedora.nome }} · chega na rodada {{ c.rodada_recebimento }}</td>
+                            <td data-label="Decisão">{{ c.quantidade_kg|floatformat:"-2" }} kg de {{ c.materia_prima }} · {{ c.cidade_fornecedora.nome }} · chega na rodada {{ c.rodada_recebimento }}</td>
                             <td class="num" data-label="Valor">R$ {{ c.valor_total|floatformat:2 }}</td>
                         </tr>
                         {% endfor %}

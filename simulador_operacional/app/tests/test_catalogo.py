@@ -65,7 +65,10 @@ class CatalogoTest(TestCase):
         resposta = self.client.get(reverse("decisoes_rodada"), secure=True)
 
         self.assertContains(resposta, "Fichas de matérias-primas")
-        self.assertContains(resposta, "Liga-base")
+        self.assertContains(resposta, "MP1 — Liga-base")
+        self.assertContains(resposta, "MP2 — Matriz técnica")
+        campo_compra = resposta.context["compra_mp_form"].fields["materia_prima"]
+        self.assertEqual(campo_compra.label_from_instance(mp1), "MP1 — Liga-base")
         self.assertContains(resposta, "Chegada prevista")
         self.assertContains(resposta, "Composto Brisa")
         self.assertContains(resposta, "Produto do cenário")
@@ -80,4 +83,4 @@ class CatalogoTest(TestCase):
         self.assertEqual(ficha_produto["custo"], Decimal("152.50"))
         self.assertEqual(ficha_produto["produto"].tempo_producao_min, 6)
         self.assertEqual(ficha_produto["limite_insumos"], 11)
-        self.assertEqual(ficha_produto["limitantes"], ["MP1", "MP2"])
+        self.assertEqual(ficha_produto["limitantes"], ["MP1 — Liga-base", "MP2 — Matriz técnica"])

@@ -713,6 +713,33 @@ class MateriaPrimaFlowTest(TestCase):
             consolidado.lucro_rodada, Decimal("-66.00") - folha - multa
         )
 
+    def test_fechamento_soma_vendas_de_envios_do_mesmo_grupo_na_praca(self):
+        outro_grupo = Grupo.objects.create(nome="Equipe com envio único")
+        cidade = Cidade.objects.create(nome="Praça Teste", distancia_km=100, demanda=40)
+        Rodada.objects.create(numero=3, fim=timezone.now() - timedelta(minutes=1))
+        self.estocar(self.grupo, self.produto, 30, rodada=3)
+        self.estocar(outro_grupo, self.produto, 10, rodada=3)
+        for grupo, quantidade in [(self.grupo, 10), (self.grupo, 20), (outro_grupo, 10)]:
+            Distribuicao.objects.create(
+                grupo=grupo,
+                produto=self.produto,
+                cidade=cidade,
+                rodada=3,
+                quantidade=quantidade,
+                preco_unitario=Decimal("10.00"),
+                custo_transporte=Decimal("0.00"),
+            )
+
+        call_command("fechar_rodadas")
+
+        resultados = MarketShareCidadeProduto.objects.filter(
+            cidade=cidade, produto=self.produto, rodada=3
+        )
+        self.assertCountEqual(
+            resultados.values_list("grupo_id", "quantidade_vendida", "market_share_percent"),
+            [(self.grupo.pk, 30, Decimal("75.00")), (outro_grupo.pk, 10, Decimal("25.00"))],
+        )
+
     def test_fechamento_distribui_demanda_por_preco(self):
         grupo2 = Grupo.objects.create(nome="Equipe MP 2", capital=0, estoque=0)
         user2 = get_user_model().objects.create_user(

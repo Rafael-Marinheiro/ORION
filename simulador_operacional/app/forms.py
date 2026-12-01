@@ -207,8 +207,8 @@ class CompraMateriaPrimaForm(RotuloSemDoisPontos, forms.ModelForm):
             nomes = ", ".join(sorted(c.nome for c in validas))
             self.add_error(
                 "cidade_fornecedora",
-                f"{materia.codigo} não tem fornecedor em {cidade.nome}. "
-                f"Fornecedores de {materia.codigo}: {nomes}.",
+                f"{materia} não tem fornecedor em {cidade.nome}. "
+                f"Fornecedores de {materia}: {nomes}.",
             )
         return dados
 

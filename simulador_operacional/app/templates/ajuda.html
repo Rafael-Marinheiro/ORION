@@ -71,7 +71,7 @@
                     <tr>
                         <th scope="row" data-label="Produto">{{ produto.codigo }} — {{ produto.nome }}</th>
                         <td data-label="Composição">
-                            {% for item in produto.composicoes.all %}{{ item.materia_prima.codigo }}
+                            {% for item in produto.composicoes.all %}{{ item.materia_prima }}
                             {{ item.quantidade_por_unidade|floatformat:"-2" }} kg{% if not forloop.last %} · {% endif %}{% empty %}—{% endfor %}
                         </td>
                         <td class="num" data-label="Peso">{{ produto.peso_unitario_kg|floatformat:"-2" }} kg</td>

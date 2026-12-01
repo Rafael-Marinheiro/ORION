@@ -3,11 +3,8 @@
     <h3 id="catalogo-insumos-titulo">Fichas de matérias-primas</h3>
     {% for ficha in fichas %}
     <details class="o-catalogo__ficha">
-        <summary><span class="tag">{{ ficha.materia.codigo }}</span> {{ ficha.materia.nome }}</summary>
+        <summary>{{ ficha.materia }}</summary>
         <div class="o-catalogo__corpo">
-            {% if ficha.nome != ficha.materia.nome %}
-            <p class="o-catalogo__nome-comercial">{{ ficha.nome }}</p>
-            {% endif %}
             {% if ficha.descricao %}<p>{{ ficha.descricao }}</p>{% endif %}
             <dl class="o-catalogo__dados">
                 <div><dt>Estoque do grupo</dt><dd>{{ ficha.saldo|floatformat:"-2g" }} kg</dd></div>
