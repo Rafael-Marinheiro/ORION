@@ -63,36 +63,24 @@
         <h2 id="fabrica-titulo" class="o-panel__title">Sua fábrica</h2>
         <div class="o-factory__workspace">
         <figure class="o-factory__scene">
-            <div class="o-factory__plant">
-            <img src="{% static 'img/orion-fabrica.png' %}" alt="Vista da fábrica com linhas de produção, armazenagem e docas de expedição" loading="lazy">
-            {% if infraestrutura_fabrica.producao.ativo %}<span class="o-factory__ampliacao o-factory__ampliacao--producao" aria-hidden="true"></span>{% endif %}
-            {% if infraestrutura_fabrica.armazenagem.ativo %}<span class="o-factory__ampliacao o-factory__ampliacao--armazenagem" aria-hidden="true"></span>{% endif %}
-            {% if infraestrutura_fabrica.frete.ativo %}<span class="o-factory__ampliacao o-factory__ampliacao--frete" aria-hidden="true"></span>{% endif %}
-            {% for area, projetos in melhorias_da_fabrica.items %}
-                {% for item in projetos %}
-                    {% if item.ativo %}
-                    {% include 'partials/arte_melhoria_fabrica.html' with item=item mapa=True only %}
-                    {% endif %}
-                {% endfor %}
-            {% endfor %}
-            <div class="o-factory__zones" aria-label="Áreas da fábrica">
+            {% include 'partials/planta_fabrica.html' with principal=True melhorias=melhorias_da_fabrica infraestrutura=infraestrutura_fabrica only %}
+            <nav class="o-factory__zones" aria-label="Áreas da fábrica">
                 {% with setores=infraestrutura_fabrica %}
-                <a class="o-btn o-factory__zone{% if setores.producao.ativo %} o-factory__zone--ativa{% endif %}" href="{% url 'decisoes_rodada' %}#etapa-producao" style="--x:25%;--y:39%">
+                <a class="o-btn o-factory__zone{% if setores.producao.ativo %} o-factory__zone--ativa{% endif %}" href="{% url 'decisoes_rodada' %}#etapa-producao">
                     <strong>{% if setores.producao.ativo %}Linhas automatizadas{% else %}Linhas A, B e C{% endif %}</strong>
                     {% if setores.producao.ativo %}<small>+15% de capacidade nominal</small>{% endif %}
                 </a>
-                <a class="o-btn o-factory__zone{% if setores.armazenagem.ativo %} o-factory__zone--ativa{% endif %}" href="{% url 'decisoes_rodada' %}#etapa-investimentos{% if setores %}-infraestrutura{% endif %}" style="--x:59%;--y:40%">
+                <a class="o-btn o-factory__zone{% if setores.armazenagem.ativo %} o-factory__zone--ativa{% endif %}" href="{% url 'decisoes_rodada' %}#etapa-investimentos{% if setores %}-infraestrutura{% endif %}">
                     <strong>{% if setores.armazenagem.ativo %}Armazém ampliado{% else %}Armazém{% endif %}</strong>
                     {% if setores.armazenagem.ativo %}<small>{{ setores.armazenagem.capacidade|floatformat:"0g" }} kg internos</small>{% endif %}
                 </a>
-                <a class="o-btn o-factory__zone{% if setores.frete.ativo %} o-factory__zone--ativa{% endif %}" href="{% url 'decisoes_rodada' %}#etapa-distribuicao" style="--x:83%;--y:56%">
+                <a class="o-btn o-factory__zone{% if setores.frete.ativo %} o-factory__zone--ativa{% endif %}" href="{% url 'decisoes_rodada' %}#etapa-distribuicao">
                     <strong>{% if setores.frete.ativo %}Frota ampliada{% else %}Expedição{% endif %}</strong>
                     {% if setores.frete.ativo %}<small>{{ setores.frete.capacidade|floatformat:"0g" }} kg por viagem</small>{% endif %}
                 </a>
                 {% endwith %}
-                <a class="o-btn o-factory__zone" href="{% url 'decisoes_rodada' %}#etapa-investimentos{% if grupo.jogo.config.pessoas %}-pessoas{% endif %}" style="--x:43%;--y:77%">Equipe</a>
-            </div>
-            </div>
+                <a class="o-btn o-factory__zone" href="{% url 'decisoes_rodada' %}#etapa-investimentos{% if grupo.jogo.config.pessoas %}-pessoas{% endif %}">Equipe</a>
+            </nav>
             <figcaption>Selecione uma área da planta para preparar as decisões.</figcaption>
             <ul class="o-factory__equipamentos" aria-label="Melhorias instaladas">
                 {% for area, projetos in melhorias_da_fabrica.items %}
@@ -661,6 +649,7 @@
 
 {% block scripts %}
 <script src="{% static 'js/rascunho.js' %}?v=20261014a" defer></script>
+{% if somente_decisoes and melhorias_da_fabrica %}<script src="{% static 'js/planta_fabrica.js' %}" defer></script>{% endif %}
 {% if planejamento_compra %}<script src="{% static 'js/planejamento_compra.js' %}" defer></script>{% endif %}
 {% if guia_distribuicao.cidades %}<script src="{% static 'js/mapa_distribuicao.js' %}?v=piloto-3" defer></script>{% endif %}
 {% if grafico_desempenho.labels and not somente_decisoes %}

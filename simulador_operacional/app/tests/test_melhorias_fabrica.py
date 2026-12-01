@@ -139,6 +139,46 @@ class MelhoriasFabricaTest(TestCase):
         self.assertContains(relatorio, "Ganhos das melhorias na rodada")
         self.assertContains(relatorio, "kg de insumos entregues no prazo")
 
+    def test_mapa_posiciona_pecas_na_linha_comprada_e_nas_baias_do_setor(self):
+        c = Produto.objects.create(codigo="C", nome="Conjunto C", tempo_producao_min=10)
+        primeira = self.rodada(1)
+        linhas_escolhidas = {
+            Setor.TROCA_RAPIDA: self.a, Setor.CELULA: self.b, Setor.MANUTENCAO: c,
+        }
+        tela_inicial = self.client.get(reverse("decisoes_rodada"), secure=True)
+        self.assertContains(tela_inicial, 'id="posicoes-celula"')
+        self.assertContains(tela_inicial, 'data-codigo-linha="C"')
+        for setor in MELHORIAS:
+            self.comprar(primeira, setor, linhas_escolhidas.get(setor))
+        self.fechar(primeira)
+        self.rodada(2)
+        painelfabrica = self.client.get(reverse("painel_grupo"), secure=True)
+        self.assertEqual(painelfabrica.status_code, 200)
+        self.assertContains(painelfabrica, "orion-fabrica-setorial.png", count=1)
+        self.assertContains(painelfabrica, "o-melhoria-arte--planta", count=12)
+        for setor, linha in linhas_escolhidas.items():
+            self.assertContains(painelfabrica, f'data-peca="{setor}" data-linha="{linha.codigo}"')
+        areas = painelfabrica.context["melhorias_da_fabrica"]
+        limites = {
+            "Produção": (23, 55, 23, 56.6),
+            "Armazém": (60, 91, 29.9, 40.6),
+            "Expedição": (61, 87, 56, 74),
+            "Equipe": (13, 57, 64.5, 79),
+        }
+        for area, itens in areas.items():
+            xmin, xmax, ymin, ymax = limites[area]
+            self.assertEqual(len(itens), 3)
+            for item in itens:
+                local = item["local"]
+                self.assertGreaterEqual(local["x"] - local["largura"] / 2, xmin)
+                self.assertLessEqual(local["x"] + local["largura"] / 2, xmax)
+                self.assertGreaterEqual(local["y"], ymin)
+                self.assertLessEqual(local["y"], ymax)
+        alvos = {item["linha_codigo"]: item["local"]["y"] for item in areas["Produção"]}
+        self.assertEqual(set(alvos), {"A", "B", "C"})
+        self.assertLess(alvos["A"], alvos["B"])
+        self.assertLess(alvos["B"], alvos["C"])
+
     def test_acidente_afasta_e_reduz_satisfacao_por_duas_rodadas(self):
         from app.services.catalogo_clima import dados_eventos_clima
         from app.services.eventos import impactos_na_equipe

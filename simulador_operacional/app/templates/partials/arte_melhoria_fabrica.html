@@ -1,4 +1,5 @@
 {% load l10n %}
 <span class="o-melhoria-arte{% if mapa %} o-melhoria-arte--planta{% endif %}"
-      style="--coluna:{{ item.coluna|unlocalize }}%;--linha:{{ item.linha_atlas|unlocalize }}%;--x:{{ item.x }}%;--y:{{ item.y }}%;"
+      {% if mapa %}data-peca="{{ item.codigo }}" data-linha="{{ item.linha_codigo }}" {% if not item.local %}hidden{% endif %}{% endif %}
+      style="--coluna:{{ item.coluna|unlocalize }}%;--linha:{{ item.linha_atlas|unlocalize }}%;{% if item.local %}--x:{{ item.local.x|unlocalize }}%;--y:{{ item.local.y|unlocalize }}%;--largura:{{ item.local.largura|unlocalize }}%;{% endif %}"
       aria-hidden="true"></span>

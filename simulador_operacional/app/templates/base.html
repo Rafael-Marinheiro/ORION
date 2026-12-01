@@ -26,7 +26,7 @@
     {% endcomment %}
     <link rel="stylesheet" href="{% static 'css/fontes.css' %}?v=20261014a">
     <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=20261130b">
-    {% if user.is_authenticated %}<link rel="stylesheet" href="{% static 'css/areas_jogo.css' %}?v=5">{% endif %}
+    {% if user.is_authenticated %}<link rel="stylesheet" href="{% static 'css/areas_jogo.css' %}?v=6">{% endif %}
     {% block head_extra %}{% endblock %}
 </head>
 <body{% if user.is_authenticated %} data-app="true"{% endif %}>

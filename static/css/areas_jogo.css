@@ -7,18 +7,51 @@
 }
 
 .o-factory__workspace { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-.o-factory__plant { position: relative; }
+.o-factory__canvas {
+    position: relative;
+    overflow: hidden;
+    background: #071630;
+    border: 1px solid #34506c;
+    border-radius: var(--o-radius-sm);
+}
+.o-factory__canvas > img { display: block; width: 100%; height: auto; }
+.o-factory__legenda {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+}
+.o-factory__rotulo, .o-factory__linha-legenda {
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+    transform: translate(-50%, -50%);
+    color: #f3f8fc;
+    background: #0a1d34;
+    border: 1px solid #69849d;
+    border-radius: .25rem;
+    padding: .1em .42em;
+    font-size: clamp(.59rem, 1.1vw, .83rem);
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+.o-factory__linha-legenda { left: 8.8%; border-color: #cba970; }
+.o-factory__zones {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .45rem;
+    margin-top: .55rem;
+}
 .o-factory__scene figcaption { margin-top: var(--o-2); color: var(--o-ink-dim); }
 .o-factory__zone {
-    position: absolute;
-    left: var(--x);
-    top: var(--y);
-    transform: translate(-50%, -50%);
+    min-width: 0;
+    text-align: center;
     background: #10253b;
     border-color: #b2d3e6;
     color: #f4f9ff;
-    white-space: nowrap;
-    box-shadow: 0 2px 8px #081827;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 .o-factory__zone:hover { background: #23445e; color: #fff; border-color: #ffe1b0; }
 .o-factory__rail h3 { margin-top: 0; }
@@ -104,7 +137,6 @@
 }
 @media (max-width: 580px) {
     .o-factory__zones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; margin-top: .5rem; }
-    .o-factory__zone { position: static; transform: none; box-shadow: none; }
     .o-form-oferta, .o-jogo-form { grid-template-columns: minmax(0, 1fr); }
     [data-app] main :is(input[type="number"], input[type="text"], input[type="datetime-local"], input[type="email"], select) { font-size: 1rem; }
     .o-jogo-board .o-flow__step small { display: none; }
@@ -118,27 +150,19 @@
     color: #f2f9ff;
     text-align: center;
     white-space: normal;
-    max-width: 34%;
 }
 .o-factory__zone--ativa small { color: #f4d59a; font-size: .75rem; }
-@media (max-width: 580px) {
-    .o-factory__zone--ativa { max-width: 100%; }
-}
-
 .o-factory__ampliacao {
     position: absolute;
     pointer-events: none;
-    border: 2px solid #cba970;
-    box-shadow: 0 0 0 3px #09244080;
-    background: #30bde015;
+    z-index: 0;
+    border: 1px dashed #e0be85;
+    background: #31c9f00e;
     border-radius: .6rem;
 }
-.o-factory__ampliacao--producao { inset: 26% 64% 44% 12%; }
-.o-factory__ampliacao--armazenagem { inset: 25% 29% 43% 47%; }
-.o-factory__ampliacao--frete { inset: 45% 7% 22% 73%; }
-@media (max-width: 580px) {
-    .o-factory__ampliacao { display: none; }
-}
+.o-factory__ampliacao--producao { inset: 23% 44.5% 43.4% 8%; }
+.o-factory__ampliacao--armazenagem { inset: 29.9% 9% 59.3% 60.2%; }
+.o-factory__ampliacao--frete { inset: 59.9% 13.9% 26.2% 61.3%; }
 
 .o-melhoria-arte {
     display: block;
@@ -150,8 +174,9 @@
     position: absolute;
     left: var(--x);
     top: var(--y);
-    width: 7%;
-    transform: translate(-50%, -58%);
+    width: var(--largura);
+    transform: translate(-50%, -90%);
+    z-index: 1;
     pointer-events: none;
     filter: drop-shadow(0 .15rem .2rem #051427b0);
 }
@@ -188,9 +213,8 @@
 .o-melhoria-previa summary { font-size: .875rem; font-weight: 550; }
 .o-melhoria-comparacao { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--o-2); }
 .o-melhoria-comparacao figure { margin: 0; min-width: 0; }
-.o-melhoria-planta { position: relative; }
-.o-melhoria-planta img { display: block; width: 100%; }
-.o-melhoria-planta .o-melhoria-arte--planta { width: 13%; }
+.o-melhoria-arte--planta[hidden] { display: none; }
+[data-app] main .o-melhoria-cartao .o-btn { min-height: 2.75rem; }
 .o-melhoria-comparacao figcaption { font-size: .75rem; color: var(--o-ink-dim); }
 .o-pilot-track li small { grid-column: 1 / -1; }
 @media (max-width: 390px) {

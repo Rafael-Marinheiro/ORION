@@ -30,7 +30,7 @@ As contratações aparecem na revisão e em linhas separadas do DRE. A submissã
 
 ## Novos equipamentos da fábrica
 
-Os 12 projetos podem ser comprados separadamente em **Investimentos → Melhorias da fábrica**. O débito é único e aparece em uma linha própria no DRE. Cada projeto entra em operação na rodada seguinte, se houver uma rodada no calendário. A planta mostra a peça instalada no setor e na linha selecionada. Os projetos do piloto usam os mesmos limites de caixa e de parque aplicáveis aos demais investimentos.
+Os 12 projetos podem ser comprados separadamente em **Investimentos → Melhorias da fábrica**. O débito é único e aparece em uma linha própria no DRE. Cada projeto entra em operação na rodada seguinte, se houver uma rodada no calendário. A planta mostra a peça instalada na baia do próprio setor. As linhas de produção são A (superior), B (central) e C (inferior). A prévia e a planta usam os mesmos pontos de instalação e a mesma escala. A prévia segue o seletor de linha, e a navegação fica abaixo da imagem em celular e desktop. Os projetos do piloto usam os mesmos limites de caixa e de parque aplicáveis aos demais investimentos.
 
 | Área | Aquisição | Desembolso | Efeito e unidade medida |
 |---|---|---:|---|
