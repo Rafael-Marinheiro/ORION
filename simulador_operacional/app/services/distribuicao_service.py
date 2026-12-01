@@ -65,6 +65,7 @@ def executar_expedicao(*, grupo, rodada, evento=None, eventos=None):
     from decimal import Decimal
 
     from .estoque import consumir_estoque_produto, estoque_disponivel_produto
+    from .infraestrutura import capacidade_frete_kg
     from .logistica import calcular_frete, peso_do_envio
     from .eventos import efeito_absoluto, fator_percentual, lista_de_eventos
 
@@ -72,6 +73,7 @@ def executar_expedicao(*, grupo, rodada, evento=None, eventos=None):
 
     custo_total = Decimal("0")
     ajustes = []
+    capacidade_kg = capacidade_frete_kg(grupo, rodada)
 
     envios = Distribuicao.objects.filter(
         grupo=grupo, rodada=rodada, expedida=False, produto__isnull=False
@@ -98,6 +100,7 @@ def executar_expedicao(*, grupo, rodada, evento=None, eventos=None):
             frete = calcular_frete(
                 distancia_km=envio.cidade.distancia_km,
                 peso_kg=peso_do_envio(envio.produto, enviado),
+                capacidade_kg=capacidade_kg,
             )
             custo = frete["custo"]
             # O efeito pode ser de uma praca so: o evento do professor

@@ -55,4 +55,5 @@ def registrou_decisao(grupo, rodada: int) -> bool:
         ).exists()
         or TreinamentoRodadaGrupo.objects.filter(grupo=grupo, rodada=rodada).exists()
         or InfraestruturaArmazenagemGrupo.objects.filter(grupo=grupo, rodada_aquisicao=rodada).exists()
+        or grupo.projetos_setoriais.filter(rodada_aquisicao=rodada).exists()
     )

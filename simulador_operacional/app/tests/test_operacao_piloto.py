@@ -5,6 +5,7 @@ from io import StringIO
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from app.modelos_operacao import (
@@ -14,9 +15,12 @@ from app.modelos_operacao import (
 )
 from app.models import (
     CapacidadeProdutoGrupo,
+    Cidade,
+    CompraMateriaPrima,
     ComposicaoProduto,
     ConsolidadoRodadaGrupo,
     Decisao,
+    Distribuicao,
     EstoqueMateriaPrima,
     EstoqueProduto,
     GameConfig,
@@ -69,6 +73,81 @@ class OperacaoPilotoTest(TestCase):
         call_command("fechar_rodadas", stdout=StringIO())
         rodada.refresh_from_db()
         return ConsolidadoRodadaGrupo.objects.get(grupo=self.grupo, rodada=rodada.numero)
+
+    def test_projetos_setoriais_debitam_separadamente_e_mudam_a_fabrica_em_d_mais_um(self):
+        self.grupo.capital = Decimal("200000")
+        self.grupo.save(update_fields=["capital"])
+        self.client.force_login(self.ceo)
+        for setor in ("frete", "producao"):
+            rota = reverse("contratar_projeto_setorial", args=[self.rodada.pk, setor])
+            for _ in range(2):
+                self.assertEqual(self.client.post(rota, secure=True).status_code, 302)
+        self.assertEqual(self.client.post(
+            reverse("contratar_infraestrutura", args=[self.rodada.pk]), secure=True
+        ).status_code, 302)
+        self.grupo.refresh_from_db()
+        self.assertEqual(self.grupo.capital, 68000)
+
+        produto = Produto.objects.create(codigo="A", nome="Atlas", tempo_producao_min=10)
+        mp = MateriaPrima.objects.create(codigo="MP1", nome="MP1", preco_unitario=1)
+        ComposicaoProduto.objects.create(
+            produto=produto, materia_prima=mp, quantidade_por_unidade=1000
+        )
+        linha = CapacidadeProdutoGrupo.objects.create(
+            grupo=self.grupo, produto=produto, maquinas=2, operadores=4, minutos_por_maquina=400
+        )
+        EstoqueProduto.objects.create(
+            grupo=self.grupo, produto=produto, rodada_entrada=1, quantidade=400
+        )
+        self.assertEqual(capacidade_linha_na_rodada(linha, 1), 80)
+        self.submeter(self.rodada)
+        primeira = self.fechar(self.rodada)
+        self.assertEqual(primeira.custo_aquisicao_armazenagem, 24000)
+        self.assertEqual(primeira.custo_ampliacao_frete, 48000)
+        self.assertEqual(primeira.custo_automacao_producao, 60000)
+        self.assertEqual(primeira.penalidade_sem_submissao, 0)
+        self.assertEqual(conferir_dre(primeira), 0)
+
+        segunda = self.abrir_rodada(2)
+        self.assertEqual(capacidade_linha_na_rodada(linha, 2), 92)
+        painel = self.client.get(reverse("painel_grupo"), secure=True)
+        self.assertContains(painel, "Frota ampliada")
+        self.assertContains(painel, "Armazém ampliado")
+        self.assertContains(painel, "Linhas automatizadas")
+        self.assertEqual(painel.context["infraestrutura_fabrica"]["frete"]["capacidade"], 18000)
+        self.assertEqual(painel.context["infraestrutura_fabrica"]["armazenagem"]["capacidade"], 360000)
+        self.assertEqual(painel.context["infraestrutura_fabrica"]["armazenagem"]["ocupado"], 360000)
+        self.assertEqual(painel.context["infraestrutura_fabrica"]["armazenagem"]["excedente"], 40000)
+        decisao = self.client.get(reverse("decisoes_rodada"), secure=True)
+        self.assertEqual(decisao.context["planejamento_compra"]["capacidade_caminhao"], 18000)
+        self.assertEqual(decisao.context["guia_distribuicao"]["caminhao_kg"], 18000)
+
+        cidade = Cidade.objects.create(nome="Fortaleza", distancia_km=527, demanda=100)
+        EstoqueMateriaPrima.objects.create(grupo=self.grupo, materia_prima=mp, quantidade_kg=100000)
+        rota = reverse("decisoes_rodada")
+        self.client.post(rota, {
+            "enviar_producao": "1", "produto": produto.pk, "quantidade_planejada": 92,
+        }, secure=True)
+        self.client.post(rota, {
+            "enviar_envio": "1", "produto": produto.pk, "cidade": cidade.pk,
+            "quantidade": 13, "preco_unitario": 2000,
+        }, secure=True)
+        self.client.post(rota, {
+            "enviar_compra_mp": "1", "materia_prima": mp.pk, "cidade_fornecedora": cidade.pk,
+            "quantidade_kg": 13000,
+        }, secure=True)
+        compra = CompraMateriaPrima.objects.get(grupo=self.grupo, rodada_pedido=2)
+        self.assertEqual(compra.custo_logistico, Decimal("527.00"))
+        self.submeter(segunda)
+        fechamento = self.fechar(segunda)
+        envio = Distribuicao.objects.get(grupo=self.grupo, rodada=2)
+        self.assertEqual(envio.custo_transporte, Decimal("3135.00"))
+        ordem = Producao.objects.get(grupo=self.grupo, rodada=2)
+        self.assertEqual(ordem.quantidade_produzida, 92)
+        self.assertEqual(fechamento.custo_ampliacao_frete, 0)
+        self.assertEqual(fechamento.custo_automacao_producao, 0)
+        self.assertEqual(fechamento.economia_armazenagem, Decimal("1080.00"))
+        self.assertEqual(conferir_dre(fechamento), 0)
 
     def test_proibicoes_isolam_turmas_ceo_submissao_e_caixa(self):
         outro = User.objects.create_user(

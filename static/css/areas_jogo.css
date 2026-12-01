@@ -110,3 +110,32 @@
     .o-jogo-board .o-flow__step small { display: none; }
     .o-jogo-board .o-flow__step { min-height: 3.75rem; }
 }
+
+.o-factory__zone--ativa {
+    display: grid;
+    gap: .1rem;
+    border-color: var(--o-star);
+    color: #f2f9ff;
+    text-align: center;
+    white-space: normal;
+    max-width: 34%;
+}
+.o-factory__zone--ativa small { color: #f4d59a; font-size: .75rem; }
+@media (max-width: 580px) {
+    .o-factory__zone--ativa { max-width: 100%; }
+}
+
+.o-factory__ampliacao {
+    position: absolute;
+    pointer-events: none;
+    border: 2px solid #cba970;
+    box-shadow: 0 0 0 3px #09244080;
+    background: #30bde015;
+    border-radius: .6rem;
+}
+.o-factory__ampliacao--producao { inset: 26% 64% 44% 12%; }
+.o-factory__ampliacao--armazenagem { inset: 25% 29% 43% 47%; }
+.o-factory__ampliacao--frete { inset: 45% 7% 22% 73%; }
+@media (max-width: 580px) {
+    .o-factory__ampliacao { display: none; }
+}

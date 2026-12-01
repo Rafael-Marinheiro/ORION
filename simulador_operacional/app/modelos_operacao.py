@@ -29,6 +29,27 @@ class InfraestruturaArmazenagemGrupo(models.Model):
         return self.rodada_aquisicao + 1
 
 
+class ProjetoSetorialGrupo(models.Model):
+    class Setor(models.TextChoices):
+        FRETE = "frete", "Frota ampliada"
+        PRODUCAO = "producao", "Linhas automatizadas"
+
+    grupo = models.ForeignKey("app.Grupo", on_delete=models.CASCADE, related_name="projetos_setoriais")
+    setor = models.CharField(max_length=10, choices=Setor.choices)
+    rodada_aquisicao = models.PositiveIntegerField()
+    custo_aquisicao = models.DecimalField(max_digits=12, decimal_places=2)
+    contratado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+
+    @property
+    def rodada_ativacao(self):
+        return self.rodada_aquisicao + 1
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["grupo", "setor"], name="uniq_projeto_setor_grupo")
+        ]
+
+
 class SatisfacaoRodadaGrupo(models.Model):
     grupo = models.ForeignKey(
         "app.Grupo", on_delete=models.CASCADE, related_name="satisfacao_funcionarios"

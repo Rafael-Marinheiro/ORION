@@ -6,13 +6,13 @@ from django.utils import timezone
 
 from app.modelos_operacao import (
     InfraestruturaArmazenagemGrupo,
+    ProjetoSetorialGrupo,
     SatisfacaoRodadaGrupo,
     TreinamentoRodadaGrupo,
 )
 from app.models import (
     CapacidadeProdutoGrupo,
     Decisao,
-    EstoqueProduto,
     Grupo,
     Producao,
     ResultadoFinanceiro,
@@ -20,6 +20,12 @@ from app.models import (
 )
 from app.parametros import CUSTO_ARMAZENAGEM_PERCENT, OPERADORES_POR_MAQUINA
 from app.services.estoque_praca import estoque_na_praca
+from app.services.infraestrutura import (
+    ARMAZEM_AMPLIADO_KG,
+    CUSTOS_PROJETOS,
+    fator_automacao,
+    lotes_armazenagem,
+)
 
 CENTAVOS = Decimal("0.01")
 ZERO = Decimal("0")
@@ -102,6 +108,21 @@ def contratar_armazenagem(*, grupo, rodada, usuario):
     )
 
 
+@transaction.atomic
+def contratar_projeto_setorial(*, grupo, rodada, usuario, setor):
+    grupo, rodada = _validar_compra(grupo, rodada, usuario, "infraestrutura")
+    custo = CUSTOS_PROJETOS.get(setor)
+    if custo is None:
+        raise ValidationError("Projeto de infraestrutura inválido.")
+    if grupo.projetos_setoriais.filter(setor=setor).exists():
+        raise ValidationError("A equipe já contratou a melhoria deste setor.")
+    _debitar_compra(grupo, rodada.numero, custo)
+    return ProjetoSetorialGrupo.objects.create(
+        grupo=grupo, setor=setor, rodada_aquisicao=rodada.numero,
+        custo_aquisicao=custo, contratado_por=usuario,
+    )
+
+
 def satisfacao_anterior(grupo, rodada):
     anterior = (
         SatisfacaoRodadaGrupo.objects.filter(grupo=grupo, rodada__lt=rodada)
@@ -128,6 +149,7 @@ def capacidade_linha_na_rodada(linha, rodada, fracao_operadores=1.0, *, fator=No
         fator = UM
         if modulo_habilitado(linha.grupo, "pessoas"):
             fator = fator_capacidade_satisfacao(satisfacao_anterior(linha.grupo, rodada))
+    fator *= fator_automacao(linha.grupo, rodada)
     if fator == UM:
         return linha.capacidade_com_operadores(fracao_operadores)
     tempo_producao = linha.produto.tempo_producao_min
@@ -154,11 +176,12 @@ def carga_planejada(grupo, rodada, fracao_operadores=1.0, *, somente_linhas_oper
     if somente_linhas_operadas:
         ordens = ordens.filter(quantidade_produzida__gt=0)
     carga = ZERO
+    automacao = fator_automacao(grupo, rodada)
     for ordem in ordens:
         linha = linhas.get(ordem.produto_id)
         if linha is None or ordem.produto.tempo_producao_min <= 0:
             continue
-        nominais = minutos_nominais(linha, fracao_operadores)
+        nominais = minutos_nominais(linha, fracao_operadores) * automacao
         if nominais:
             planejados = Decimal(ordem.quantidade_planejada) * ordem.produto.tempo_producao_min
             carga = max(carga, min(UM, planejados / nominais))
@@ -212,23 +235,26 @@ def custos_contratados(grupo, rodada):
     projeto = InfraestruturaArmazenagemGrupo.objects.filter(
         grupo=grupo, rodada_aquisicao=rodada
     ).first()
+    custos_setoriais = dict(
+        grupo.projetos_setoriais.filter(rodada_aquisicao=rodada)
+        .values_list("setor", "custo_aquisicao")
+    )
     return (
         treinamento.custo if treinamento else ZERO,
         projeto.custo_aquisicao if projeto else ZERO,
+        custos_setoriais.get(ProjetoSetorialGrupo.Setor.FRETE, ZERO),
+        custos_setoriais.get(ProjetoSetorialGrupo.Setor.PRODUCAO, ZERO),
     )
 
 
 def custo_armazenagem_produtos(grupo):
-    lotes = EstoqueProduto.objects.filter(
-        grupo=grupo, produto__perecivel=False, quantidade__gt=0
-    ).select_related("produto")
     valor_estoque = ZERO
     valor_elegivel = ZERO
-    for lote in lotes:
-        valor = Decimal(lote.quantidade) * lote.produto.custo_unitario_estimado
-        valor_estoque += valor
+    for lote, _, unidades_internas in lotes_armazenagem(grupo, ARMAZEM_AMPLIADO_KG):
+        custo_unitario = lote.produto.custo_unitario_estimado
+        valor_estoque += lote.quantidade * custo_unitario
         if lote.produto.codigo in PRODUTOS_ELEGIVEIS:
-            valor_elegivel += valor
+            valor_elegivel += unidades_internas * custo_unitario
     for lote in estoque_na_praca(grupo).filter(produto__perecivel=False):
         valor_estoque += Decimal(lote.quantidade) * lote.produto.custo_unitario_estimado
     taxa = CUSTO_ARMAZENAGEM_PERCENT / Decimal("100")

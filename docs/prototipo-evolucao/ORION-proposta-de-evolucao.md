@@ -95,7 +95,15 @@ Na rodada seguinte, usar a satisfação anterior para aplicar uma redução de a
 
 ## 5. Melhorias de infraestrutura
 
-**Primeira opção: armazenagem eficiente.** Um projeto com custo inicial de R$ 24 mil, custo recorrente de R$ 1 mil por rodada e economia de 15% sobre a taxa de armazenagem elegível dos produtos A e C. Ativa na próxima rodada, sem efeito retroativo. Não diminui a validade nem altera o teto de máquinas. Proposta inicial de um nível por turma piloto. Controlar o desembolso uma vez e o custo recorrente apenas enquanto ativo; apresentar o lançamento separadamente no relatório e ratificar o tratamento contábil da aquisição.
+### Projetos por setor no módulo opcional
+
+| Projeto | Investimento inicial | Capacidade do setor | Medição após ativação |
+|---|---:|---|---|
+| Frota ampliada | R$ 48.000 | 12.000 → 18.000 kg por viagem | Viagens são arredondadas para cima. A capacidade vale no frete de compra, na expedição e no cálculo das viagens com desconto de retorno. |
+| Armazém ampliado | R$ 24.000 | 240.000 → 360.000 kg de armazenagem interna | Desconto de 15% na taxa de A e C dentro do armazém da fábrica. Excedente e estoque das praças pagam a taxa padrão. Manutenção de R$ 1.000 por rodada ativa. |
+| Linhas automatizadas | R$ 60.000 | 100% → 115% da capacidade nominal das máquinas com operadores | O ganho representa menos tempo improdutivo. Máquinas, quadro de funcionários e tempo de referência do §13 permanecem registrados. O volume permitido combina a automação com a disponibilidade de operadores e o efeito de satisfação. |
+
+Os valores dos novos projetos são parâmetros iniciais do piloto. A turma precisa habilitar Infraestrutura. Cada equipe pode contratar um projeto por setor. O débito ocorre na contratação, e a capacidade entra na rodada seguinte. A fábrica destaca a área já ampliada com seu nome e sua capacidade. A aquisição aparece entre as decisões da rodada e em uma linha própria do DRE. O fechamento contabiliza ganhos e custos da vigência de cada projeto.
 
 Ex.: 800 unidades de A elegíveis × R$ 45,20 × 15% = R$ 5.424 de economia bruta. O ganho líquido é R$ 4.424/rodada após manutenção. O retorno simples é de 5,43 rodadas ativas, ou 6 rodadas completas se o estoque se mantiver. Com estoque zero, o ganho líquido é −R$ 1 mil por rodada. A tela deve avisar quando o prazo restante não alcança o retorno calculado. Esse aviso não bloqueia o investimento. Manutenção preventiva e melhorias de expedição ficam para depois do primeiro piloto para evitar sobreposição de bônus.
 

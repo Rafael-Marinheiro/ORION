@@ -1,3 +1,5 @@
+from functools import partial
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
@@ -7,7 +9,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from .models import Rodada
-from .services.operacao_piloto import comprar_treinamento, contratar_armazenagem
+from .services.operacao_piloto import comprar_treinamento, contratar_armazenagem, contratar_projeto_setorial
 from .views import obter_grupo_do_usuario
 
 
@@ -35,3 +37,12 @@ def contratar_treinamento(request, rodada_pk):
 @require_POST
 def contratar_infraestrutura(request, rodada_pk):
     return _registrar(request, rodada_pk, contratar_armazenagem, "Projeto registrado. A operação inicia na próxima rodada.")
+
+
+@login_required
+@require_POST
+def contratar_setor(request, rodada_pk, setor):
+    return _registrar(
+        request, rodada_pk, partial(contratar_projeto_setorial, setor=setor),
+        "Projeto registrado. A capacidade será ampliada na próxima rodada.",
+    )

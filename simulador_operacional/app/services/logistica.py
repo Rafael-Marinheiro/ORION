@@ -13,7 +13,9 @@ from app.parametros import (
 CENTAVO = Decimal("0.01")
 
 
-def calcular_frete_materia_prima(distancia_km, quantidade_kg, peso_remetido_kg=0) -> dict:
+def calcular_frete_materia_prima(
+    distancia_km, quantidade_kg, peso_remetido_kg=0, *, capacidade_kg=CAPACIDADE_CAMINHAO_KG
+) -> dict:
     """Frete de matéria-prima, por VIAGEM de caminhão -- §7.2 e §7.2.1.
 
     Os valores são os do documento: R$ 1,50 por quilômetro rodado e R$ 0,50
@@ -45,26 +47,26 @@ def calcular_frete_materia_prima(distancia_km, quantidade_kg, peso_remetido_kg=0
     """
     distancia = Decimal(str(distancia_km or 0))
     peso = max(Decimal("0"), Decimal(str(quantidade_kg or 0)))
-    viagens = viagens_necessarias(peso)
+    viagens = viagens_necessarias(peso, capacidade_kg=capacidade_kg)
 
     if viagens == 0 or distancia <= 0:
         return {
             "peso_kg": peso,
             "viagens": viagens,
-            "capacidade_paga_kg": Decimal(CAPACIDADE_CAMINHAO_KG) * viagens,
+            "capacidade_paga_kg": Decimal(capacidade_kg) * viagens,
             "ocupacao_percentual": Decimal("0"),
             "custo_bruto": Decimal("0"),
             "desconto_retorno": Decimal("0"),
             "custo": Decimal("0"),
         }
 
-    capacidade_paga = Decimal(CAPACIDADE_CAMINHAO_KG) * viagens
+    capacidade_paga = Decimal(capacidade_kg) * viagens
     ocupacao = (peso / capacidade_paga * Decimal("100")).quantize(CENTAVO, ROUND_HALF_UP)
     custo_bruto = (distancia * CUSTO_VIAGEM_MP_POR_KM * viagens).quantize(
         CENTAVO, ROUND_HALF_UP
     )
 
-    com_retorno = min(viagens_necessarias(peso_remetido_kg), viagens)
+    com_retorno = min(viagens_necessarias(peso_remetido_kg, capacidade_kg=capacidade_kg), viagens)
     desconto = (distancia * DESCONTO_RETORNO_POR_KM * com_retorno).quantize(
         CENTAVO, ROUND_HALF_UP
     )
@@ -81,7 +83,7 @@ def calcular_frete_materia_prima(distancia_km, quantidade_kg, peso_remetido_kg=0
     }
 
 
-def viagens_necessarias(peso_kg) -> int:
+def viagens_necessarias(peso_kg, *, capacidade_kg=CAPACIDADE_CAMINHAO_KG) -> int:
     """Viagens de caminhao para levar `peso_kg`. Caminhao nao se divide.
 
     O teto e explicito porque `//` em Decimal trunca em direcao ao zero, e
@@ -90,27 +92,27 @@ def viagens_necessarias(peso_kg) -> int:
     peso = Decimal(str(peso_kg or 0))
     if peso <= 0:
         return 0
-    return int((peso / Decimal(CAPACIDADE_CAMINHAO_KG)).to_integral_value(ROUND_CEILING))
+    return int((peso / Decimal(capacidade_kg)).to_integral_value(ROUND_CEILING))
 
 
-def calcular_frete(distancia_km, peso_kg) -> dict:
+def calcular_frete(distancia_km, peso_kg, *, capacidade_kg=CAPACIDADE_CAMINHAO_KG) -> dict:
     """Frete de produtos acabados, aberto para exibição na tela."""
     distancia = Decimal(str(distancia_km or 0))
     peso = Decimal(str(peso_kg or 0))
-    viagens = viagens_necessarias(peso)
+    viagens = viagens_necessarias(peso, capacidade_kg=capacidade_kg)
 
     if viagens == 0 or distancia <= 0:
         return {
             "peso_kg": peso,
             "viagens": viagens,
-            "capacidade_paga_kg": Decimal(CAPACIDADE_CAMINHAO_KG) * viagens,
+            "capacidade_paga_kg": Decimal(capacidade_kg) * viagens,
             "ocupacao_percentual": Decimal("0"),
             "custo_bruto": Decimal("0"),
             "desconto_retorno": Decimal("0"),
             "custo": Decimal("0"),
         }
 
-    capacidade_paga = Decimal(CAPACIDADE_CAMINHAO_KG) * viagens
+    capacidade_paga = Decimal(capacidade_kg) * viagens
     ocupacao = (peso / capacidade_paga * Decimal("100")).quantize(CENTAVO, ROUND_HALF_UP)
 
     custo_bruto = (

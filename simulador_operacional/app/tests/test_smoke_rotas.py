@@ -25,6 +25,7 @@ from app.urls import urlpatterns
 # Rota nova com parametro diferente de `pk` e sem exemplo aqui falha de
 # proposito, para nenhuma tela escapar em silencio.
 PARAMETROS = {
+    "contratar_projeto_setorial": {"rodada_pk": 1, "setor": "frete"},
     "contratar_infraestrutura": {"rodada_pk": 1},
     "contratar_treinamento": {"rodada_pk": 1},
     "password_reset_confirm": {"uidb64": "MQ", "token": "set-password"},

@@ -28,7 +28,7 @@ def ponto_norte(nome):
     return [round(52 + (lon + 74.5) * 11.8, 1), round(28 + (6 - lat) * 10.6, 1)]
 
 
-def guia_de_distribuicao(form):
+def guia_de_distribuicao(form, *, capacidade_kg=CAPACIDADE_CAMINHAO_KG):
     cidades = list(form.fields["cidade"].queryset.order_by("nome", "pk"))
     produtos = list(form.fields["produto"].queryset.prefetch_related("composicoes__materia_prima"))
     demandas = {}
@@ -38,7 +38,7 @@ def guia_de_distribuicao(form):
         demandas.setdefault(cidade, {})[produto] = limite
     return {
         "origem": ponto_norte("Natal"),
-        "caminhao_kg": CAPACIDADE_CAMINHAO_KG,
+        "caminhao_kg": capacidade_kg,
         "produtos_kg": {p.pk: float(p.peso_unitario_kg) for p in produtos},
         "custos_produto": {
             p.pk: float(sum(item.quantidade_por_unidade * item.materia_prima.preco_unitario
@@ -50,7 +50,7 @@ def guia_de_distribuicao(form):
             {
                 "id": c.pk, "nome": c.nome, "distancia": c.distancia_km,
                 "demanda": c.demanda, "limites": demandas.get(c.pk, {}),
-                "frete_viagem": float(calcular_frete(c.distancia_km, CAPACIDADE_CAMINHAO_KG)["custo"]),
+                "frete_viagem": float(calcular_frete(c.distancia_km, capacidade_kg, capacidade_kg=capacidade_kg)["custo"]),
                 "ponto": ponto_norte(c.nome), "rotulo": ROTULOS.get(c.nome),
             }
             for c in cidades

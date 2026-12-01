@@ -684,11 +684,14 @@ class Command(BaseCommand):
                             grupo=grupo,
                             rodada=rodada.numero,
                         )
-                        custo_treinamento, custo_aquisicao_armazenagem = custos_contratados(
-                            grupo, rodada.numero
+                        (
+                            custo_treinamento, custo_aquisicao_armazenagem,
+                            custo_ampliacao_frete, custo_automacao_producao,
+                        ) = custos_contratados(grupo, rodada.numero)
+                        custos_operacionais = rf.custos - (
+                            custo_treinamento + custo_aquisicao_armazenagem
+                            + custo_ampliacao_frete + custo_automacao_producao
                         )
-                        # As contratações já foram debitadas durante a rodada.
-                        custos_operacionais = rf.custos - custo_treinamento - custo_aquisicao_armazenagem
                         custo_pesquisa = pesquisas_por_grupo.get(grupo.id, Decimal("0"))
                         rf.receita += receita_vendas + receita_financeira
                         rf.custos += custos_extras + custo_pesquisa
@@ -742,6 +745,8 @@ class Command(BaseCommand):
                             "custo_armazenagem_produtos": armazenagem_produtos + custo_rh_recorrente,
                             "custo_treinamento": custo_treinamento,
                             "custo_aquisicao_armazenagem": custo_aquisicao_armazenagem,
+                            "custo_ampliacao_frete": custo_ampliacao_frete,
+                            "custo_automacao_producao": custo_automacao_producao,
                             "custo_manutencao_armazenagem": manutencao_armazenagem,
                             "economia_armazenagem": economia_armazenagem,
                             "custos_totais": rf.custos,
@@ -805,6 +810,8 @@ class Command(BaseCommand):
                                     "custo_armazenagem_produtos": dados["custo_armazenagem_produtos"],
                                     "custo_treinamento": dados["custo_treinamento"],
                                     "custo_aquisicao_armazenagem": dados["custo_aquisicao_armazenagem"],
+                                    "custo_ampliacao_frete": dados["custo_ampliacao_frete"],
+                                    "custo_automacao_producao": dados["custo_automacao_producao"],
                                     "custo_manutencao_armazenagem": dados["custo_manutencao_armazenagem"],
                                     "economia_armazenagem": dados["economia_armazenagem"],
                                     "custos_totais": dados["custos_totais"],

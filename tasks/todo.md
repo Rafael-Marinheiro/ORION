@@ -122,6 +122,9 @@ e guia de implementação. Não altera fórmulas nem decisões pedagógicas.
 - [x] Aproximar a compra da experiência do protótipo. Filtrar os fornecedores
   conforme o insumo, estimar mercadoria e frete durante o preenchimento,
   exibir limite disponível e manter a revisão dos pedidos registrados.
+- [x] Criar projetos independentes de frete, armazenagem e produção no
+  módulo de infraestrutura. Aplicar capacidade a partir da rodada seguinte,
+  detalhar os débitos no DRE e destacar cada setor ativo na fábrica.
 
 1. **Dr. Pio — B8/B10/B9/D11:** ratificar SD 60/40, limiar regional de 200 km,
    giro contado em dois eixos e variedade de eventos. Há discrepância entre

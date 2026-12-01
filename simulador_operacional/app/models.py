@@ -586,6 +586,8 @@ class ConsolidadoRodadaGrupo(models.Model):
     custo_pesquisa_mercado = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     custo_treinamento = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     custo_aquisicao_armazenagem = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    custo_ampliacao_frete = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    custo_automacao_producao = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     custo_manutencao_armazenagem = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     economia_armazenagem = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     custos_totais = models.DecimalField(max_digits=12, decimal_places=2, default=0)
@@ -1083,6 +1085,7 @@ class ExecucaoJob(models.Model):
 
 from .modelos_operacao import (  # noqa: E402,F401
     InfraestruturaArmazenagemGrupo,
+    ProjetoSetorialGrupo,
     SatisfacaoRodadaGrupo,
     TreinamentoRodadaGrupo,
 )

@@ -6,7 +6,7 @@ from drf_yasg.views import get_schema_view
 from rest_framework import permissions
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
-from .operacao_views import contratar_infraestrutura, contratar_treinamento
+from .operacao_views import contratar_infraestrutura, contratar_setor, contratar_treinamento
 from .pesquisa_views import comprar_pesquisa_mercado
 
 from .views import (
@@ -126,6 +126,7 @@ urlpatterns = [
     path("pesquisa-mercado/<int:rodada_pk>/", comprar_pesquisa_mercado, name="pesquisa_mercado"),
     path("treinamento/<int:rodada_pk>/", contratar_treinamento, name="contratar_treinamento"),
     path("infraestrutura/<int:rodada_pk>/", contratar_infraestrutura, name="contratar_infraestrutura"),
+    path("infraestrutura/<int:rodada_pk>/<slug:setor>/", contratar_setor, name="contratar_projeto_setorial"),
     path("ranking/", RankingView.as_view(), name="ranking"),
     path("classificacao/", ClassificacaoFinalView.as_view(), name="classificacao_final"),
     path("grupos/", GrupoListView.as_view(), name="lista_grupos"),

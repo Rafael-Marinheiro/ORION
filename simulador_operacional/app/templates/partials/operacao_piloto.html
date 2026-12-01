@@ -31,7 +31,15 @@
 {% if infraestrutura %}
 <section id="etapa-investimentos-infraestrutura" class="o-decision-card" aria-labelledby="infra-piloto-titulo">
     <h3 id="infra-piloto-titulo">Armazenagem eficiente</h3>
-    <p class="o-muted">Reduz em 15% a taxa de armazenagem de A e C a partir da próxima rodada. A manutenção custa R$ {{ custo_manutencao_armazenagem|floatformat:2 }} por rodada ativa.</p>
+    <dl class="o-market-metrics">
+        <div><dt>Capacidade interna atual</dt><dd>{{ infraestrutura_fabrica.armazenagem.capacidade|floatformat:"0g" }} kg</dd></div>
+        <div><dt>Capacidade com a obra</dt><dd>{{ infraestrutura_fabrica.armazenagem.ampliada|floatformat:"0g" }} kg</dd></div>
+        {% if not revisao_historica and rodada_ativa %}
+        <div><dt>Ocupação interna</dt><dd>{{ infraestrutura_fabrica.armazenagem.ocupado|floatformat:"-2g" }} kg</dd></div>
+        <div><dt>Excedente</dt><dd>{{ infraestrutura_fabrica.armazenagem.excedente|floatformat:"-2g" }} kg</dd></div>
+        {% endif %}
+    </dl>
+    <p class="o-muted">Desconto de 15% na taxa de armazenagem de A e C que couberem no armazém ampliado. O excedente e o estoque das praças usam a taxa padrão. Manutenção de R$ {{ custo_manutencao_armazenagem|floatformat:"2g" }} por rodada ativa.</p>
     {% if projeto_armazenagem %}
     <p class="o-note o-note--info">
         {% if armazenagem_ativa %}Ativa desde{% else %}Ativação prevista para{% endif %}

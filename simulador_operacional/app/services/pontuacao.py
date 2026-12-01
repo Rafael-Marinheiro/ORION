@@ -165,10 +165,12 @@ def satisfacao_demanda(*, vendidos, capacidade_de_venda):
     return CEM * min(_razao(vendidos, capacidade_de_venda), Decimal("1"))
 
 
-def capacidade_de_venda(grupo):
-    """Unidades que as linhas do grupo colocam no mercado numa rodada (13.5)."""
+def capacidade_de_venda(grupo, rodada):
+    """Unidades nominais que as linhas podem colocar no mercado (13.5)."""
+    from .operacao_piloto import capacidade_linha_na_rodada
+
     return sum(
-        linha.capacidade_unidades_rodada
+        capacidade_linha_na_rodada(linha, rodada, fator=Decimal("1"))
         for linha in grupo.capacidades_produto.select_related("produto")
     )
 
@@ -428,7 +430,7 @@ def coletar_insumos(
         "estoque_medio_operacional": estoque_medio_operacional,
         "valor_estoques": valor_estoques,
         "valor_estoques_operacional": valor_operacional,
-        "capacidade_de_venda": capacidade_de_venda(grupo),
+        "capacidade_de_venda": capacidade_de_venda(grupo, rodada),
         "distancia_media_compras": _razao(km_ponderado, kg_comprado),
         "distancia_maxima": Cidade.objects.aggregate(m=Max("distancia_km"))["m"] or 0,
         "enviados_regionais": regionais,

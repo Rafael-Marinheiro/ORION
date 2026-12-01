@@ -62,7 +62,7 @@ def processar_recebimentos_materia_prima(grupo, rodada_numero, rodada_evento=Non
         compra.save(update_fields=["recebida"])
 
 
-def consumo_de_capacidade(grupo, materia_prima):
+def consumo_de_capacidade(grupo, materia_prima, rodada=None):
     """Quanto desta MP a planta consome numa rodada a plena capacidade.
 
     Soma, sobre as linhas do grupo, a capacidade em unidades (13.5) vezes o
@@ -72,6 +72,7 @@ def consumo_de_capacidade(grupo, materia_prima):
     from decimal import Decimal
 
     from ..models import CapacidadeProdutoGrupo, ComposicaoProduto
+    from .operacao_piloto import capacidade_linha_na_rodada
 
     por_unidade = {
         item.produto_id: item.quantidade_por_unidade
@@ -84,7 +85,11 @@ def consumo_de_capacidade(grupo, materia_prima):
     for linha in CapacidadeProdutoGrupo.objects.filter(
         grupo=grupo, produto_id__in=por_unidade
     ).select_related("produto"):
-        total += Decimal(linha.capacidade_unidades_rodada) * por_unidade[linha.produto_id]
+        capacidade = (
+            linha.capacidade_unidades_rodada if rodada is None
+            else capacidade_linha_na_rodada(linha, rodada, fator=Decimal("1"))
+        )
+        total += Decimal(capacidade) * por_unidade[linha.produto_id]
     return total
 
 
@@ -102,7 +107,7 @@ def limite_de_compra(grupo, materia_prima, rodada):
     from ..models import CompraMateriaPrima
     from ..parametros import LIMITE_COMPRA_MP
 
-    teto = (consumo_de_capacidade(grupo, materia_prima) * LIMITE_COMPRA_MP).quantize(
+    teto = (consumo_de_capacidade(grupo, materia_prima, rodada) * LIMITE_COMPRA_MP).quantize(
         Decimal("0.01")
     )
     ja_comprado = CompraMateriaPrima.objects.filter(

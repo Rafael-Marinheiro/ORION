@@ -18,11 +18,15 @@ Em **Investimentos**, a equipe consulta a capacidade disponível e a trajetória
 
 O CEO pode contratar um treinamento por R$ 12.000 em cada rodada. Ele eleva o índice em 5 pontos no fechamento. Na rodada seguinte, abaixo de 70, o índice reduz a capacidade proporcionalmente, limitado a 10%. O índice fica entre 0 e 100. O ranking continua usando os eixos do §12. A satisfação dos funcionários afeta o resultado por meio da capacidade.
 
-## Armazenagem eficiente
+## Infraestrutura por setor
 
-A aquisição única por equipe custa R$ 24.000. A partir da rodada seguinte, o projeto reduz em 15% a taxa de armazenagem de A e C e cobra manutenção de R$ 1.000 por rodada ativa. A taxa base continua em 2%. A tela de investimento estima a economia com o estoque atual, o prazo simples de retorno e o saldo acumulado. A compra registra desembolso e despesa de aquisição na mesma rodada. A manutenção e a economia são registradas separadamente quando ocorrem.
+Em **Decisões → Investimentos**, o CEO pode contratar um projeto de cada setor. A aquisição debita o caixa na rodada atual. A capacidade entra em vigor na próxima rodada e a planta da fábrica destaca a área ampliada.
 
-Treinamento e projeto são investimentos opcionais feitos pelo CEO. Entram na revisão da rodada e exigem submissão para que a equipe cumpra o §11.2. Uma falta ou um reprocessamento não repete as contratações. O preço dos insumos, a perecibilidade, as regras de transporte e a exigência de operadores seguem os §§6, 7, 9, 13 e 14.
+- **Frota ampliada (R$ 48.000).** Passa de 12.000 para 18.000 kg por viagem. O limite vale para compras de insumos, envios e contagem das viagens com desconto de retorno.
+- **Armazém ampliado (R$ 24.000).** Passa de 240.000 para 360.000 kg de capacidade interna. O estoque de A e C que couber no armazém tem desconto de 15% na taxa de 2%. O excedente e o estoque nas praças usam a taxa padrão. A manutenção custa R$ 1.000 por rodada ativa. O painel mostra ocupação, excedente, economia e retorno simples.
+- **Linhas automatizadas (R$ 60.000).** Aumentam a capacidade nominal em 15% para as máquinas com operadores. O fechamento também considera afastamentos, satisfação e matéria-prima disponível.
+
+As contratações aparecem na revisão e em linhas separadas do DRE. A submissão segue o §11.2. A validade de cada produto continua contada a partir da rodada de produção.
 
 ## Acompanhamento e calibração
 

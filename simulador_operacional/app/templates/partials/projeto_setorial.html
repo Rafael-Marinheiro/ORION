@@ -1,0 +1,18 @@
+<section class="o-decision-card" aria-label="{{ titulo }}">
+    <h3>{{ titulo }}</h3>
+    <p class="o-muted">{{ descricao }}</p>
+    <dl class="o-market-metrics">
+        <div><dt>Capacidade atual</dt><dd>{{ setor.capacidade|floatformat:"0g" }} {{ unidade }}</dd></div>
+        <div><dt>Capacidade com a obra</dt><dd>{{ setor.ampliada|floatformat:"0g" }} {{ unidade }}</dd></div>
+    </dl>
+    {% if setor.projeto %}
+    <p class="o-note o-note--info">
+        {% if setor.ativo %}Ativa desde{% else %}Ativação prevista para{% endif %} a rodada {{ setor.projeto.rodada_ativacao }}.
+    </p>
+    {% elif permite_edicao %}
+    <form method="post" action="{% url 'contratar_projeto_setorial' rodada_exibida.pk chave %}">
+        {% csrf_token %}
+        <button class="o-btn" type="submit">Contratar por R$ {{ custo|floatformat:"2g" }}</button>
+    </form>
+    {% endif %}
+</section>

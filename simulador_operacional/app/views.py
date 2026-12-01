@@ -75,6 +75,7 @@ from .services.producao import garantir_capacidades_grupo
 from .services.investimentos import impedimento_para_investir, limite_de_expansao
 from .services.logistica import calcular_frete, calcular_frete_materia_prima, peso_do_envio, viagens_necessarias
 from .services.mercado_publico import guia_de_distribuicao
+from .services.infraestrutura import CUSTOS_PROJETOS, capacidade_frete_kg, contexto_infraestrutura
 from .services.catalogo import montar_catalogo
 from .services.operacao_piloto import capacidade_linha_na_rodada, contexto_operacao
 from .services.pesquisa_mercado import contexto_pesquisa_mercado
@@ -229,6 +230,7 @@ def peso_produtos_remetidos(grupo, cidade, rodada_numero):
 
 
 def dados_planejamento_compra(grupo, rodada, fichas):
+    capacidade_kg = capacidade_frete_kg(grupo, rodada.numero)
     fornecedores = {}
     insumos = {}
     for ficha in fichas:
@@ -244,12 +246,14 @@ def dados_planejamento_compra(grupo, rodada, fichas):
             if cidade.pk not in fornecedores:
                 fornecedores[cidade.pk] = {
                     "distancia": cidade.distancia_km,
-                    "retornos": viagens_necessarias(peso_produtos_remetidos(grupo, cidade, rodada.numero)),
+                    "retornos": viagens_necessarias(
+                        peso_produtos_remetidos(grupo, cidade, rodada.numero), capacidade_kg=capacidade_kg
+                    ),
                 }
     return {
         "insumos": insumos,
         "fornecedores": fornecedores,
-        "capacidade_caminhao": CAPACIDADE_CAMINHAO_KG,
+        "capacidade_caminhao": capacidade_kg,
         "frete_por_km": CUSTO_VIAGEM_MP_POR_KM,
         "desconto_por_km": DESCONTO_RETORNO_POR_KM,
         "caixa": grupo.capital,
@@ -1419,13 +1423,21 @@ class PainelGrupoView(LoginRequiredMixin, TemplateView):
                 plano_por_produto[producao.produto_id] = (
                     plano_por_produto.get(producao.produto_id, 0) + producao.quantidade_planejada
                 )
+        rodada_fabrica = rodada_selecionada or rodada_ativa
+        if rodada_fabrica is None and rodadas_disponiveis:
+            rodada_fabrica = rodadas_disponiveis[-1]
+        infraestrutura_fabrica = (
+            contexto_infraestrutura(
+                grupo, rodada_fabrica.numero, medir_ocupacao=rodada_fabrica == rodada_ativa
+            ) if grupo and rodada_fabrica else {}
+        )
         linhas_fabrica = []
         for capacidade in capacidades:
             produzidas = producao_por_produto.get(capacidade.produto_id, 0)
             planejadas = plano_por_produto.get(capacidade.produto_id, 0)
             total_linha = (
-                capacidade_linha_na_rodada(capacidade, rodada_ativa.numero)
-                if rodada_ativa else capacidade.capacidade_unidades_rodada
+                capacidade_linha_na_rodada(capacidade, rodada_fabrica.numero)
+                if rodada_fabrica else capacidade.capacidade_unidades_rodada
             )
             linhas_fabrica.append({
                 "produto": capacidade.produto,
@@ -1524,6 +1536,7 @@ class PainelGrupoView(LoginRequiredMixin, TemplateView):
             "mapa_sede": mapa_sede,
             "mapa_fora": mapa_fora,
             "linhas_fabrica": linhas_fabrica,
+            "infraestrutura_fabrica": infraestrutura_fabrica,
             "aplicacao_financeira": aplicacao_financeira,
             # 6.2: o aviso declara o estado, nao a jogada -- nem quanto,
             # nem qual produto, nem o que fazer.
@@ -1656,6 +1669,7 @@ class PainelGrupoView(LoginRequiredMixin, TemplateView):
                     peso_remetido_kg=peso_produtos_remetidos(
                         grupo, compra.cidade_fornecedora, rodada_ativa.numero
                     ),
+                    capacidade_kg=capacidade_frete_kg(grupo, rodada_ativa.numero),
                 )
                 compra.desconto_logistico = frete["desconto_retorno"]
                 compra.custo_logistico = frete["custo"]
@@ -1764,6 +1778,7 @@ class PainelGrupoView(LoginRequiredMixin, TemplateView):
                 frete = calcular_frete(
                     distancia_km=envio.cidade.distancia_km,
                     peso_kg=peso_do_envio(envio.produto, envio.quantidade),
+                    capacidade_kg=capacidade_frete_kg(grupo, rodada_ativa.numero),
                 )
 
                 disponivel = estoque_disponivel_produto(grupo, envio.produto)
@@ -1965,7 +1980,10 @@ class DecisoesRodadaView(PainelGrupoView):
                 })
         grupo = contexto["grupo"]
         if grupo and not contexto.get("revisao_historica"):
-            contexto["guia_distribuicao"] = guia_de_distribuicao(contexto["envio_form"])
+            capacidade_kg = capacidade_frete_kg(grupo, ativa.numero) if ativa else CAPACIDADE_CAMINHAO_KG
+            contexto["guia_distribuicao"] = guia_de_distribuicao(
+                contexto["envio_form"], capacidade_kg=capacidade_kg
+            )
             contexto["catalogo"] = montar_catalogo(
                 contexto["saldos_mp"], contexto["saldos_produto"], fornecedor_valido_para_mp
             )
@@ -1980,6 +1998,14 @@ class DecisoesRodadaView(PainelGrupoView):
             if operacao.get("pessoas"):
                 contexto["capacidade_pessoas_percent"] = operacao["fator_capacidade"] * 100
             if operacao.get("infraestrutura"):
+                contexto["custos_projetos_setoriais"] = CUSTOS_PROJETOS
+                contexto["projetos_setoriais_nesta_rodada"] = [
+                    setor["projeto"]
+                    for chave, setor in contexto["infraestrutura_fabrica"].items()
+                    if chave != "armazenagem"
+                    and setor["projeto"]
+                    and setor["projeto"].rodada_aquisicao == rodada.numero
+                ]
                 contexto["saldo_armazenagem"] = serie_armazenagem(grupo, rodada.numero)
                 projeto = operacao["projeto_armazenagem"]
                 contexto["projeto_nesta_rodada"] = projeto if projeto and projeto.rodada_aquisicao == rodada.numero else None
@@ -2660,6 +2686,8 @@ def export_resultados_excel(request):
             "Projeto de armazenagem",
             "Manutenção de armazenagem",
             "Economia de armazenagem",
+            "Ampliação de frete",
+            "Automação da produção",
         ]
     )
 
@@ -2686,6 +2714,8 @@ def export_resultados_excel(request):
                 float(consolidado.custo_aquisicao_armazenagem),
                 float(consolidado.custo_manutencao_armazenagem),
                 float(consolidado.economia_armazenagem),
+                float(consolidado.custo_ampliacao_frete),
+                float(consolidado.custo_automacao_producao),
             ]
         )
 

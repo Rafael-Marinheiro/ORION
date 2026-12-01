@@ -21,6 +21,8 @@ def montar_dre(consolidado):
         ("Pesquisa de mercado", consolidado.custo_pesquisa_mercado),
         ("Treinamento de funcionários", consolidado.custo_treinamento),
         ("Aquisição de armazenagem eficiente", consolidado.custo_aquisicao_armazenagem),
+        ("Ampliação de frete", consolidado.custo_ampliacao_frete),
+        ("Automação da produção", consolidado.custo_automacao_producao),
         ("Manutenção de armazenagem eficiente", consolidado.custo_manutencao_armazenagem),
         ("Armazenagem de matéria-prima", consolidado.custo_armazenagem_mp),
         ("Armazenagem de produtos e mão de obra", consolidado.custo_armazenagem_produtos),
