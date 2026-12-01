@@ -25,6 +25,7 @@ from app.services.eventos import (
 from app.services.eventos import (
     evento_de_decisao,
     fracao_de_operadores,
+    impactos_na_equipe,
     resolver_decisao,
 )
 from app.services.penalidade_service import registrou_decisao
@@ -32,6 +33,7 @@ from app.services.suprimentos import processar_recebimentos_materia_prima
 from app.services.distribuicao_service import executar_expedicao
 from app.services.producao import executar_producao, garantir_capacidades_grupo
 from app.services.operacao_piloto import (
+    DESCONTO_ARMAZENAGEM,
     apurar_satisfacao,
     custo_armazenagem_produtos,
     custos_contratados,
@@ -42,6 +44,11 @@ from app.services.pontuacao import calcular_eixos, coletar_insumos, pontuacao_to
 from app.services.perecibilidade import lote_vencido
 from app.services.retencao import aplicar_retencao_de_entregas
 from app.services.estoque_praca import registrar_sobras_da_praca
+from app.services.infraestrutura import ARMAZEM_AMPLIADO_KG, ARMAZEM_BASE_KG
+from app.services.melhorias_fabrica import (
+    CAPACIDADE_BAIA_KG, CAPACIDADE_ESTANTES_KG, DESCONTO_BAIA, MELHORIAS,
+    PROTECAO_AVARIA, Setor, ganho, projetos_novos_ativos,
+)
 from app.models import (
     AplicacaoFinanceiraGrupo,
     CapacidadeProdutoGrupo,
@@ -82,13 +89,22 @@ class Command(BaseCommand):
         )
 
     @staticmethod
-    def calcular_custo_armazenagem_mp(grupo):
+    def calcular_custo_armazenagem_mp(grupo, *, projetos=None, medicoes=None):
         total_valor = Decimal("0")
+        elegivel = Decimal("0")
+        restante = Decimal(CAPACIDADE_BAIA_KG) if projetos and Setor.BAIA_MP in projetos else Decimal("0")
         estoques = EstoqueMateriaPrima.objects.filter(grupo=grupo).select_related("materia_prima")
-        for estoque in estoques:
-            total_valor += estoque.quantidade_kg * estoque.materia_prima.preco_unitario
-        # 7.4: 2% sobre o valor de compra das MPs estocadas.
-        return total_valor * CUSTO_ARMAZENAGEM_PERCENT / Decimal("100")
+        for estoque in estoques.order_by("-materia_prima__preco_unitario", "materia_prima_id"):
+            preco = estoque.materia_prima.preco_unitario
+            total_valor += estoque.quantidade_kg * preco
+            na_baia = min(restante, estoque.quantidade_kg)
+            elegivel += na_baia * preco
+            restante -= na_baia
+        taxa = CUSTO_ARMAZENAGEM_PERCENT / Decimal("100")
+        economia = (elegivel * taxa * DESCONTO_BAIA).quantize(Decimal("0.01"))
+        ganho(medicoes, Setor.BAIA_MP, "kg protegidos pela baia", CAPACIDADE_BAIA_KG - restante if projetos and Setor.BAIA_MP in projetos else 0)
+        ganho(medicoes, Setor.BAIA_MP, "R$ de armazenagem evitada", economia)
+        return total_valor * taxa - economia
 
 
     @staticmethod
@@ -109,17 +125,22 @@ class Command(BaseCommand):
         return perda_total
 
     @staticmethod
-    def processar_quebra_estoque(grupo, evento_quebra):
+    def processar_quebra_estoque(grupo, evento_quebra, *, projetos=None, medicoes=None):
         if not evento_quebra:
             return Decimal("0")
         percent = abs(Decimal(evento_quebra.impacto_percentual))
         if percent <= 0:
             percent = Decimal("10")
+        reduzida = percent * (1 - PROTECAO_AVARIA) if projetos and Setor.INVENTARIO in projetos else percent
         perda_financeira = Decimal("0")
         lotes = EstoqueProduto.objects.filter(grupo=grupo, quantidade__gt=0).select_related("produto")
         for lote in lotes:
-            quebra_qtd = int((Decimal(lote.quantidade) * percent / Decimal("100")).to_integral_value())
-            quebra_qtd = min(quebra_qtd, lote.quantidade)
+            quebra_qtd = min(lote.quantidade, int((lote.quantidade * reduzida / 100).to_integral_value()))
+            if reduzida != percent:
+                quebra_base = min(lote.quantidade, int((lote.quantidade * percent / 100).to_integral_value()))
+                poupadas = quebra_base - quebra_qtd
+                ganho(medicoes, Setor.INVENTARIO, "un. preservadas", poupadas)
+                ganho(medicoes, Setor.INVENTARIO, "R$ de perdas evitadas", poupadas * lote.produto.custo_unitario_estimado)
             if quebra_qtd <= 0:
                 continue
             lote.quantidade -= quebra_qtd
@@ -250,7 +271,7 @@ class Command(BaseCommand):
         )
         return resultado_anterior.saldo_caixa if resultado_anterior else grupo.capital
 
-    def processar_vendas_por_demanda(self, rodada, grupos_ids, evento=None, eventos=None):
+    def processar_vendas_por_demanda(self, rodada, grupos_ids, evento=None, eventos=None, *, medicoes=None):
         rodada_numero = rodada.numero
         jogo_id = rodada.jogo_id
         MarketShareCidadeProduto.objects.filter(rodada=rodada_numero, grupo_id__in=grupos_ids).delete()
@@ -281,7 +302,9 @@ class Command(BaseCommand):
                 "perdas_na_praca_por_grupo": {},
             }
 
-        perdas_retencao = aplicar_retencao_de_entregas(envios, percentual_retido, rodada_numero)
+        perdas_retencao = aplicar_retencao_de_entregas(
+            envios, percentual_retido, rodada_numero, medicoes=medicoes,
+        )
         envios = [envio for envio in envios if envio.quantidade > 0]
 
         buckets = defaultdict(list)
@@ -514,10 +537,15 @@ class Command(BaseCommand):
                     # -- senao a equipe nao poderia enviar o que produziu na
                     # mesma rodada, e o 6.2 exige que possa: o produto B
                     # "perde validade apos 1 rodada".
+                    folhas_por_grupo = {}
+                    medicao = defaultdict(dict)
                     for grupo in grupos:
                         # 13.4/RN-02: o parque de largada existe mesmo para o
                         # grupo cujo CEO nunca abriu o painel.
                         garantir_capacidades_grupo(grupo)
+                        folhas_por_grupo[grupo.pk] = self.processar_investimentos_pendentes(
+                            grupo, rodada.numero,
+                        )
                         # A producao CONSOME estoque; nao paga nada de novo.
                         # O 7.2 ja debitou a materia-prima "na rodada da
                         # compra", e o 7.5 enumera as saidas de caixa que a MP
@@ -537,21 +565,26 @@ class Command(BaseCommand):
                             custo_oferta, _ = resolver_decisao(
                                 grupo, rodada.numero, oferta
                             )
-                        fracao_operadores = fracao_de_operadores(grupo, rodada.numero)
+                        impactos = impactos_na_equipe(grupo, rodada.numero)
+                        fracao_operadores = fracao_de_operadores(grupo, rodada.numero, impactos=impactos)
                         executar_producao(
                             grupo=grupo,
                             rodada=rodada.numero,
                             eventos=eventos,
                             fracao_operadores=fracao_operadores,
+                            medicoes=medicao[grupo.pk],
                         )
                         apurar_satisfacao(
                             grupo,
                             rodada.numero,
                             eventos=eventos,
                             fracao_operadores=fracao_operadores,
+                            medicoes=medicao[grupo.pk],
+                            impactos=impactos,
                         )
                         custo_frete, _ = executar_expedicao(
-                            grupo=grupo, rodada=rodada.numero, eventos=eventos
+                            grupo=grupo, rodada=rodada.numero, eventos=eventos,
+                            medicoes=medicao[grupo.pk],
                         )
                         # A oferta aceita e desembolso da rodada, como o
                         # frete: entra no mesmo debito e no mesmo DRE.
@@ -573,6 +606,7 @@ class Command(BaseCommand):
                         rodada=rodada,
                         grupos_ids=grupos_ids,
                         eventos=eventos,
+                        medicoes=medicao,
                     )
 
                     receitas_por_grupo = stats_venda["receitas_por_grupo"]
@@ -603,10 +637,7 @@ class Command(BaseCommand):
                         perda_quebra_estoque = Decimal("0")
                         custo_armazenagem_mp = Decimal("0")
 
-                        custo_rh_recorrente = self.processar_investimentos_pendentes(
-                            grupo=grupo,
-                            rodada_numero=rodada.numero,
-                        )
+                        custo_rh_recorrente = folhas_por_grupo[grupo.pk]
 
                         receita_vendas = receitas_por_grupo.get(grupo.id, Decimal("0"))
                         if receita_vendas > 0:
@@ -643,7 +674,11 @@ class Command(BaseCommand):
                             custos_extras += perda_pereciveis
                             motivos.append("perda por perecibilidade")
 
-                        perda_quebra_estoque = self.processar_quebra_estoque(grupo, evento_quebra)
+                        projetos = projetos_novos_ativos(grupo, rodada.numero)
+                        ganhos = medicao[grupo.pk]
+                        perda_quebra_estoque = self.processar_quebra_estoque(
+                            grupo, evento_quebra, projetos=projetos, medicoes=ganhos,
+                        )
                         if perda_quebra_estoque > 0:
                             custos_extras += perda_quebra_estoque
                             motivos.append("quebra de estoque por evento")
@@ -654,7 +689,9 @@ class Command(BaseCommand):
                             custos_extras += perda_retencao
                             motivos.append("perecivel perdido em entrega retida")
 
-                        custo_armazenagem_mp = self.calcular_custo_armazenagem_mp(grupo)
+                        custo_armazenagem_mp = self.calcular_custo_armazenagem_mp(
+                            grupo, projetos=projetos, medicoes=ganhos,
+                        )
                         if custo_armazenagem_mp > 0:
                             custos_extras += custo_armazenagem_mp
                             motivos.append("armazenagem de materia-prima")
@@ -663,6 +700,19 @@ class Command(BaseCommand):
                         manutencao_armazenagem, economia_armazenagem = efeitos_armazenagem(
                             grupo, rodada.numero, armazenagem_elegivel
                         )
+                        if Setor.ESTANTES in projetos:
+                            capacidade_anterior = ARMAZEM_AMPLIADO_KG if manutencao_armazenagem else ARMAZEM_BASE_KG
+                            if not manutencao_armazenagem:
+                                _, armazenagem_elegivel = custo_armazenagem_produtos(grupo, capacidade_anterior)
+                            _, elegivel_prateleiras = custo_armazenagem_produtos(
+                                grupo, capacidade_anterior + CAPACIDADE_ESTANTES_KG,
+                            )
+                            economia_adicional = (
+                                (elegivel_prateleiras - armazenagem_elegivel) * DESCONTO_ARMAZENAGEM
+                            ).quantize(Decimal("0.01"))
+                            economia_armazenagem += economia_adicional
+                            ganho(ganhos, Setor.ESTANTES, "kg adicionados à capacidade", CAPACIDADE_ESTANTES_KG)
+                            ganho(ganhos, Setor.ESTANTES, "R$ de armazenagem evitada", economia_adicional)
                         if armazenagem_produtos > 0:
                             custos_extras += armazenagem_produtos - economia_armazenagem
                             motivos.append("armazenagem de produtos")
@@ -688,9 +738,18 @@ class Command(BaseCommand):
                             custo_treinamento, custo_aquisicao_armazenagem,
                             custo_ampliacao_frete, custo_automacao_producao,
                         ) = custos_contratados(grupo, rodada.numero)
+                        compras_melhorias = [
+                            {"nome": projeto.get_setor_display(), "custo": str(projeto.custo_aquisicao)}
+                            for projeto in grupo.projetos_setoriais.filter(
+                                setor__in=MELHORIAS, rodada_aquisicao=rodada.numero,
+                            )
+                        ]
+                        custo_melhorias_fabrica = sum(
+                            (Decimal(compra["custo"]) for compra in compras_melhorias), Decimal("0")
+                        )
                         custos_operacionais = rf.custos - (
                             custo_treinamento + custo_aquisicao_armazenagem
-                            + custo_ampliacao_frete + custo_automacao_producao
+                            + custo_ampliacao_frete + custo_automacao_producao + custo_melhorias_fabrica
                         )
                         custo_pesquisa = pesquisas_por_grupo.get(grupo.id, Decimal("0"))
                         rf.receita += receita_vendas + receita_financeira
@@ -747,6 +806,10 @@ class Command(BaseCommand):
                             "custo_aquisicao_armazenagem": custo_aquisicao_armazenagem,
                             "custo_ampliacao_frete": custo_ampliacao_frete,
                             "custo_automacao_producao": custo_automacao_producao,
+                            "custo_melhorias_fabrica": custo_melhorias_fabrica,
+                            "melhorias_fabrica": {
+                                "compras": compras_melhorias, "ganhos": medicao[grupo.pk],
+                            },
                             "custo_manutencao_armazenagem": manutencao_armazenagem,
                             "economia_armazenagem": economia_armazenagem,
                             "custos_totais": rf.custos,
@@ -771,6 +834,16 @@ class Command(BaseCommand):
                                 ", ".join(motivos),
                                 extra={"correlation_id": correlation_id, "rodada": rodada.numero},
                             )
+
+                    # 11.3.f "Preparacao da Nova Rodada": a MP pedida agora
+                    # chega na rodada seguinte (7.3). Entra depois da
+                    # armazenagem e dos indicadores, senao a rodada que fecha
+                    # pagaria estoque que ainda nao existia nela.
+                    for grupo in grupos:
+                        processar_recebimentos_materia_prima(
+                            grupo, rodada.numero + 1, rodada_evento=rodada.numero,
+                            medicoes=medicao[grupo.pk],
+                        )
 
                     if metricas:
                         for dados in metricas.values():
@@ -812,6 +885,8 @@ class Command(BaseCommand):
                                     "custo_aquisicao_armazenagem": dados["custo_aquisicao_armazenagem"],
                                     "custo_ampliacao_frete": dados["custo_ampliacao_frete"],
                                     "custo_automacao_producao": dados["custo_automacao_producao"],
+                                    "custo_melhorias_fabrica": dados["custo_melhorias_fabrica"],
+                                    "melhorias_fabrica": dados["melhorias_fabrica"],
                                     "custo_manutencao_armazenagem": dados["custo_manutencao_armazenagem"],
                                     "economia_armazenagem": dados["economia_armazenagem"],
                                     "custos_totais": dados["custos_totais"],
@@ -825,15 +900,6 @@ class Command(BaseCommand):
                                     "score_multicriterio": score,
                                 },
                             )
-
-                    # 11.3.f "Preparacao da Nova Rodada": a MP pedida agora
-                    # chega na rodada seguinte (7.3). Entra depois da
-                    # armazenagem e dos indicadores, senao a rodada que fecha
-                    # pagaria estoque que ainda nao existia nela.
-                    for grupo in grupos:
-                        processar_recebimentos_materia_prima(
-                            grupo, rodada.numero + 1, rodada_evento=rodada.numero
-                        )
 
                     rodada.fechada = True
                     rodada.save(update_fields=["fechada"])

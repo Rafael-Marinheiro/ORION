@@ -68,6 +68,13 @@
             {% if infraestrutura_fabrica.producao.ativo %}<span class="o-factory__ampliacao o-factory__ampliacao--producao" aria-hidden="true"></span>{% endif %}
             {% if infraestrutura_fabrica.armazenagem.ativo %}<span class="o-factory__ampliacao o-factory__ampliacao--armazenagem" aria-hidden="true"></span>{% endif %}
             {% if infraestrutura_fabrica.frete.ativo %}<span class="o-factory__ampliacao o-factory__ampliacao--frete" aria-hidden="true"></span>{% endif %}
+            {% for area, projetos in melhorias_da_fabrica.items %}
+                {% for item in projetos %}
+                    {% if item.ativo %}
+                    {% include 'partials/arte_melhoria_fabrica.html' with item=item mapa=True only %}
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
             <div class="o-factory__zones" aria-label="Áreas da fábrica">
                 {% with setores=infraestrutura_fabrica %}
                 <a class="o-btn o-factory__zone{% if setores.producao.ativo %} o-factory__zone--ativa{% endif %}" href="{% url 'decisoes_rodada' %}#etapa-producao" style="--x:25%;--y:39%">
@@ -87,6 +94,18 @@
             </div>
             </div>
             <figcaption>Selecione uma área da planta para preparar as decisões.</figcaption>
+            <ul class="o-factory__equipamentos" aria-label="Melhorias instaladas">
+                {% for area, projetos in melhorias_da_fabrica.items %}
+                    {% for item in projetos %}
+                        {% if item.ativo %}
+                        <li>
+                            {% include 'partials/arte_melhoria_fabrica.html' with item=item only %}
+                            <span><strong>{{ item.nome }}</strong><small>{{ area }}{% if item.projeto.linha %} · Linha {{ item.projeto.linha.codigo }}{% endif %}</small></span>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
+                {% endfor %}
+            </ul>
         </figure>
         <section class="o-factory__rail" aria-label="Carga por linha">
         <div class="o-factory__saldo"><span>Caixa da equipe</span><strong>R$ {{ grupo.capital|floatformat:2 }}</strong></div>
@@ -308,6 +327,7 @@
     </section>
     {% endif %}
     <section class="o-flow" aria-labelledby="fluxo-titulo" data-decision-flow>
+        {% include 'partials/impactos_na_equipe.html' %}
         <h2 class="o-sr" id="fluxo-titulo">{% if revisao_historica %}Decisões registradas{% else %}Etapas da decisão{% endif %}</h2>
         <div class="o-flow__steps" role="tablist" aria-label="Etapas de decisão">
             <button type="button" class="o-flow__step" role="tab" aria-selected="true" aria-controls="etapa-compra" id="tab-compra" data-flow-target="compra"><span>1</span><b>Compra</b><small>{% if compras_mp %}Registrada{% else %}Sem pedidos{% endif %}</small></button>
@@ -412,6 +432,9 @@
 
         <section class="o-panel o-panel--step" data-flow-panel="distribuicao" role="tabpanel" id="etapa-distribuicao" aria-labelledby="tab-distribuicao">
             <h2 class="o-panel__title" data-step="3">Mercado e preços</h2>
+            {% if consolidacao_frete_ativa %}
+            <p class="o-panel__hint">O terminal agrupa os lotes da equipe por praça no fechamento. A estimativa abaixo mostra o frete individual da oferta.</p>
+            {% endif %}
             {% if not revisao_historica %}
             <p class="o-panel__hint">Compare praças, teste preço e volume e registre a oferta.</p>
             {% if guia_distribuicao.cidades %}
@@ -470,6 +493,9 @@
                 {% include 'partials/projeto_setorial.html' with setor=infraestrutura_fabrica.frete chave="frete" titulo="Capacidade de frete" descricao="Caminhões de maior capacidade reduzem as viagens nas compras de insumo e nos envios de produtos." unidade="kg por viagem" custo=custos_projetos_setoriais.frete %}
                 {% include 'partials/projeto_setorial.html' with setor=infraestrutura_fabrica.producao chave="producao" titulo="Automação da produção" descricao="A automação reduz o tempo improdutivo e amplia o volume possível com as mesmas máquinas e operadores." unidade="% da capacidade nominal" custo=custos_projetos_setoriais.producao %}
             </div>
+            {% endif %}
+            {% if melhorias_da_fabrica %}
+            {% include 'partials/melhorias_fabrica.html' %}
             {% endif %}
             <section id="outros-investimentos" class="o-decision-card">
             <h3>Demais investimentos</h3>
@@ -566,7 +592,7 @@
                         {% for projeto in projetos_setoriais_nesta_rodada %}
                         <tr>
                             <th scope="row" data-label="Etapa">Infraestrutura</th>
-                            <td data-label="Decisão">{{ projeto.get_setor_display }} · ativa na rodada {{ projeto.rodada_ativacao }}</td>
+                            <td data-label="Decisão">{{ projeto.get_setor_display }}{% if projeto.linha %} · Linha {{ projeto.linha.codigo }}{% endif %} · ativa na rodada {{ projeto.rodada_ativacao }}</td>
                             <td class="num" data-label="Valor">R$ {{ projeto.custo_aquisicao|floatformat:"2g" }}</td>
                         </tr>
                         {% endfor %}

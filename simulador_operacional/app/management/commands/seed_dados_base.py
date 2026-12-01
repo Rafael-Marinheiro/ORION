@@ -452,6 +452,13 @@ class Command(BaseCommand):
                 "ambos contra o grupo.",
             ),
         ]
+        estendidos.append((
+            "Falha parcial de equipamento",
+            "Uma falha de componentes reduziu os minutos disponíveis no chão de fábrica.",
+            "custo_producao", "estado", "falha_parcial", 1, 20, 0, 8,
+            "Capacidade operacional da linha cai 20% nesta rodada. A manutenção preditiva "
+            "reduz a perda pela metade na linha protegida.",
+        ))
         # Choques locais para comparar risco de estoque e custo de rotas.
         regionais = {
             "Feiras industriais no Nordeste": (
@@ -479,7 +486,12 @@ class Command(BaseCommand):
             (nome, frase, tipo, "percentual", "", 1, impacto, 0, 8, descricao)
             for nome, (_, tipo, impacto, frase, descricao) in regionais.items()
         )
+        from app.services.catalogo_clima import dados_eventos_clima
+
         nomes_estendidos = [evento[0] for evento in estendidos]
+        for nome, dados in dados_eventos_clima():
+            Evento.objects.update_or_create(nome=nome, manual=False, defaults=dados)
+            nomes_estendidos.append(nome)
 
         # Evento de decisao. Nao cabe na tupla dos outros: tem preco por
         # trabalhador e faixa de impacto, campos que so ele usa.

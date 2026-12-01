@@ -9,12 +9,15 @@
         <li><span>R{{ ponto.rodada }}</span>
             <meter min="0" max="100" low="40" high="70" optimum="100" value="{{ ponto.indice_final|unlocalize }}" aria-label="Satisfação na rodada {{ ponto.rodada }}"></meter>
             <strong>{{ ponto.indice_final|floatformat:1 }}</strong>
+            {% if ponto.ajuste_eventos or ponto.afastamento_percentual %}
+            <small class="o-muted">Eventos {{ ponto.ajuste_eventos|floatformat:"-2g" }} pontos · {{ ponto.afastamento_percentual|floatformat:"-2g" }}% de afastamento</small>
+            {% endif %}
         </li>
         {% endfor %}
     </ul>
     {% endif %}
     {% if projecao_satisfacao and not revisao_historica %}
-    <p class="o-muted">Projeção de fechamento <strong>{{ projecao_satisfacao.indice_final|floatformat:1 }}/100</strong>. Ajuste da carga {{ projecao_satisfacao.ajuste_carga|floatformat:1 }} e treinamento {{ projecao_satisfacao.ajuste_treinamento|floatformat:1 }} pontos.</p>
+    <p class="o-muted">Projeção de fechamento <strong>{{ projecao_satisfacao.indice_final|floatformat:1 }}/100</strong>. Carga {{ projecao_satisfacao.ajuste_carga|floatformat:"-2g" }}, treinamento {{ projecao_satisfacao.ajuste_treinamento|floatformat:"-2g" }} e eventos {{ projecao_satisfacao.ajuste_eventos|floatformat:"-2g" }} pontos.</p>
     {% endif %}
     {% if treinamento %}
     <p class="o-note o-note--info">Treinamento registrado por R$ {{ treinamento.custo|floatformat:2 }} nesta rodada.</p>

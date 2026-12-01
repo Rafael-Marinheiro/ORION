@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from app.modelos_operacao import InfraestruturaArmazenagemGrupo, ProjetoSetorialGrupo
 from app.parametros import CAPACIDADE_CAMINHAO_KG
+from .melhorias_fabrica import capacidade_armazenagem_extra, projetos_novos_ativos
 
 ARMAZEM_BASE_KG = 240000
 ARMAZEM_AMPLIADO_KG = 360000
@@ -71,6 +72,9 @@ def contexto_infraestrutura(grupo, rodada, *, medir_ocupacao=False):
             "projeto": projeto, "ativo": ativo, "capacidade": ampliada if ativo else base,
             "base": base, "ampliada": ampliada,
         }
+    extra = capacidade_armazenagem_extra(projetos_novos_ativos(grupo, rodada))
+    setores["armazenagem"]["capacidade"] += extra
+    setores["armazenagem"]["ampliada"] += extra
     if medir_ocupacao:
         armazem = setores["armazenagem"]
         armazem["ocupado"] = Decimal("0")

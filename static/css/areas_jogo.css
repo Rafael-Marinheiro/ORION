@@ -139,3 +139,60 @@
 @media (max-width: 580px) {
     .o-factory__ampliacao { display: none; }
 }
+
+.o-melhoria-arte {
+    display: block;
+    width: 4.25rem;
+    aspect-ratio: 1;
+    background: url("../img/orion-melhorias-atlas.png") var(--coluna) var(--linha) / 300% 400% no-repeat;
+}
+.o-melhoria-arte--planta {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: 7%;
+    transform: translate(-50%, -58%);
+    pointer-events: none;
+    filter: drop-shadow(0 .15rem .2rem #051427b0);
+}
+.o-factory__equipamentos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: var(--o-2);
+    padding: 0;
+    list-style: none;
+}
+.o-factory__equipamentos:empty { display: none; }
+.o-factory__equipamentos li { display: flex; align-items: center; gap: var(--o-2); }
+.o-factory__equipamentos small { display: block; color: var(--o-ink-dim); }
+.o-melhorias-area { margin-block: var(--o-2); }
+.o-melhorias-area summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 700; }
+.o-melhorias-cartoes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--o-3);
+}
+.o-melhoria-cartao {
+    padding: var(--o-3);
+    border: 1px solid var(--o-line);
+    border-radius: var(--o-radius);
+    background: var(--o-panel);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--o-2);
+}
+.o-melhoria-cartao h4 { margin-block: .15rem .45rem; }
+.o-melhoria-cartao select { width: 100%; min-width: 0; }
+.o-melhoria-cartao button { min-height: 44px; }
+
+.o-melhoria-previa summary { font-size: .875rem; font-weight: 550; }
+.o-melhoria-comparacao { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--o-2); }
+.o-melhoria-comparacao figure { margin: 0; min-width: 0; }
+.o-melhoria-planta { position: relative; }
+.o-melhoria-planta img { display: block; width: 100%; }
+.o-melhoria-planta .o-melhoria-arte--planta { width: 13%; }
+.o-melhoria-comparacao figcaption { font-size: .75rem; color: var(--o-ink-dim); }
+.o-pilot-track li small { grid-column: 1 / -1; }
+@media (max-width: 390px) {
+    .o-melhoria-comparacao { grid-template-columns: minmax(0, 1fr); }
+}

@@ -151,7 +151,10 @@ class SeedDoPoolTest(TestCase):
         documento = Evento.objects.filter(manual=False, extensao=False)
         estendidos = Evento.objects.filter(manual=False, extensao=True)
         self.assertEqual(documento.count(), 6)
-        self.assertEqual(estendidos.count(), 17)
+        self.assertEqual(estendidos.count(), 22)
+        clima = estendidos.filter(tipo="pessoas")
+        self.assertEqual(clima.filter(impacto_percentual__lt=0).count(), 3)
+        self.assertEqual(clima.filter(impacto_percentual__gt=0).count(), 1)
         # Os seis do 8.4 mantem as probabilidades do documento, que somam
         # 100% -- mesmo com o sorteio uniforme, o dado continua fiel.
         self.assertEqual(sum(e.probabilidade for e in documento), 100)
@@ -183,7 +186,7 @@ class SeedDoPoolTest(TestCase):
                     self.assertEqual(fator_percentual([evento], tipo, cidade.pk), Decimal(fator))
                 self.assertEqual(fator_percentual([evento], tipo, fora.pk), Decimal("1"))
 
-    def test_o_surto_e_o_unico_evento_marcado_como_unico_por_jogo(self):
+    def test_surto_e_acidente_sao_unicos_por_jogo(self):
         from django.core.management import call_command
 
         call_command("seed_dados_base")
@@ -193,7 +196,7 @@ class SeedDoPoolTest(TestCase):
                 "nome", flat=True
             )
         )
-        self.assertEqual(unicos, ["Surto de gripe"])
+        self.assertCountEqual(unicos, ["Surto de gripe", "Acidente de trabalho"])
 
     def test_ha_eventos_logisticos_favoraveis_ao_grupo(self):
         """O 8.4 so tinha greve e enchente: nenhum alivio logistico."""

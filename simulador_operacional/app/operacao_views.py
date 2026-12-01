@@ -43,6 +43,7 @@ def contratar_infraestrutura(request, rodada_pk):
 @require_POST
 def contratar_setor(request, rodada_pk, setor):
     return _registrar(
-        request, rodada_pk, partial(contratar_projeto_setorial, setor=setor),
-        "Projeto registrado. A capacidade será ampliada na próxima rodada.",
+        request, rodada_pk,
+        partial(contratar_projeto_setorial, setor=setor, linha_id=request.POST.get("linha")),
+        "Projeto registrado. A melhoria entra em operação na próxima rodada.",
     )

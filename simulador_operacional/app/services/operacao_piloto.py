@@ -1,3 +1,4 @@
+from copy import copy
 from decimal import ROUND_CEILING, Decimal
 
 from django.core.exceptions import ValidationError
@@ -14,12 +15,18 @@ from app.models import (
     CapacidadeProdutoGrupo,
     Decisao,
     Grupo,
+    Investimento,
     Producao,
     ResultadoFinanceiro,
     Rodada,
 )
 from app.parametros import CUSTO_ARMAZENAGEM_PERCENT, OPERADORES_POR_MAQUINA
 from app.services.estoque_praca import estoque_na_praca
+from app.services.investimentos import impedimento_para_investir
+from app.services.melhorias_fabrica import (
+    GANHO_TROCA, MAQUINAS_CELULA, MELHORIAS, PONTOS_CENTRO, PROTECAO_ERGONOMIA,
+    PROTECAO_FALHA, Setor, afeta_linha, ganho, operadores_da_reserva, projetos_novos_ativos,
+)
 from app.services.infraestrutura import (
     ARMAZEM_AMPLIADO_KG,
     CUSTOS_PROJETOS,
@@ -109,17 +116,54 @@ def contratar_armazenagem(*, grupo, rodada, usuario):
 
 
 @transaction.atomic
-def contratar_projeto_setorial(*, grupo, rodada, usuario, setor):
+def contratar_projeto_setorial(*, grupo, rodada, usuario, setor, linha_id=None):
     grupo, rodada = _validar_compra(grupo, rodada, usuario, "infraestrutura")
-    custo = CUSTOS_PROJETOS.get(setor)
+    ficha = MELHORIAS.get(setor)
+    custo = ficha.custo if ficha else CUSTOS_PROJETOS.get(setor)
     if custo is None:
         raise ValidationError("Projeto de infraestrutura inválido.")
     if grupo.projetos_setoriais.filter(setor=setor).exists():
-        raise ValidationError("A equipe já contratou a melhoria deste setor.")
+        raise ValidationError("A equipe já contratou este projeto.")
+
+    linha = None
+    investimento = None
+    if ficha:
+        if rodada.numero >= grupo.jogo.config.numero_rodadas:
+            raise ValidationError("O projeto precisa de uma rodada posterior para entrar em operação.")
+        if ficha.modulo_extra and not getattr(grupo.jogo.config, ficha.modulo_extra):
+            raise ValidationError("O módulo associado a este projeto está desativado.")
+        if ficha.precisa_linha:
+            from app.services.producao import garantir_capacidades_grupo
+
+            garantir_capacidades_grupo(grupo)
+            try:
+                capacidade = grupo.capacidades_produto.select_related("produto").get(
+                    produto_id=int(linha_id), produto__ativo=True,
+                )
+            except (TypeError, ValueError, CapacidadeProdutoGrupo.DoesNotExist):
+                raise ValidationError("Selecione uma linha de produção habilitada.") from None
+            codigos = {codigo.strip() for codigo in grupo.jogo.config.produtos_habilitados.split(",") if codigo.strip()}
+            if codigos and capacidade.produto.codigo not in codigos:
+                raise ValidationError("A linha de produção está desabilitada nesta turma.")
+            linha = capacidade.produto
+
+        celula = setor == ProjetoSetorialGrupo.Setor.CELULA
+        ordem = Investimento(
+            grupo=grupo, rodada=rodada.numero, rodada_ativacao=rodada.numero + 1,
+            categoria="maquinas" if celula else "projeto", produto=linha,
+            quantidade=MAQUINAS_CELULA if celula else 1, valor=custo,
+        )
+        impedimento = impedimento_para_investir(grupo, ordem)
+        if impedimento:
+            raise ValidationError(impedimento)
+        if celula:
+            investimento = ordem
+            investimento.save()
+
     _debitar_compra(grupo, rodada.numero, custo)
     return ProjetoSetorialGrupo.objects.create(
-        grupo=grupo, setor=setor, rodada_aquisicao=rodada.numero,
-        custo_aquisicao=custo, contratado_por=usuario,
+        grupo=grupo, setor=setor, linha=linha, investimento_maquinas=investimento,
+        rodada_aquisicao=rodada.numero, custo_aquisicao=custo, contratado_por=usuario,
     )
 
 
@@ -138,24 +182,65 @@ def fator_capacidade_satisfacao(indice):
     return UM - Decimal("0.10") * faixa
 
 
-def minutos_nominais(linha, fracao_operadores):
-    operadores_disponiveis = int(linha.operadores * fracao_operadores)
+def linha_com_expansoes_programadas(linha, rodada):
+    pendentes = linha.grupo.investimentos.filter(
+        produto_id=linha.produto_id, categoria__in=("maquinas", "rh"),
+        processado=False, rodada_ativacao__lte=rodada,
+    ).values_list("categoria", "quantidade")
+    projetada = copy(linha)
+    for categoria, quantidade in pendentes:
+        if categoria == "maquinas":
+            projetada.maquinas += quantidade
+        else:
+            projetada.operadores += quantidade
+    return projetada
+
+
+def minutos_nominais(linha, fracao_operadores, reserva=0):
+    operadores_disponiveis = int(linha.operadores * fracao_operadores) + reserva
     maquinas_ativas = min(linha.maquinas, operadores_disponiveis // OPERADORES_POR_MAQUINA)
     return maquinas_ativas * linha.minutos_por_maquina
 
 
-def capacidade_linha_na_rodada(linha, rodada, fracao_operadores=1.0, *, fator=None):
+def capacidade_linha_na_rodada(
+    linha, rodada, fracao_operadores=1.0, *, fator=None, projetos=None, reserva=0,
+    eventos=(), medicoes=None,
+):
+    tempo_producao = linha.produto.tempo_producao_min
+    if tempo_producao <= 0:
+        return 0
     if fator is None:
         fator = UM
         if modulo_habilitado(linha.grupo, "pessoas"):
             fator = fator_capacidade_satisfacao(satisfacao_anterior(linha.grupo, rodada))
-    fator *= fator_automacao(linha.grupo, rodada)
-    if fator == UM:
-        return linha.capacidade_com_operadores(fracao_operadores)
-    tempo_producao = linha.produto.tempo_producao_min
-    if tempo_producao <= 0:
-        return 0
-    return int(minutos_nominais(linha, fracao_operadores) * fator // tempo_producao)
+    if projetos is None:
+        projetos = projetos_novos_ativos(linha.grupo, rodada)
+    nominais = minutos_nominais(linha, fracao_operadores, reserva)
+    if reserva:
+        ganho(medicoes, Setor.RESERVA, "operadores realocados", reserva)
+        ganho(medicoes, Setor.RESERVA, "min recuperados", nominais - minutos_nominais(linha, fracao_operadores))
+
+    if afeta_linha(projetos, Setor.CELULA, linha):
+        celula = projetos[Setor.CELULA].investimento_maquinas
+        if celula and celula.processado:
+            base_sem_celula = min(
+                linha.maquinas - MAQUINAS_CELULA,
+                (int(linha.operadores * fracao_operadores) + reserva) // OPERADORES_POR_MAQUINA,
+            ) * linha.minutos_por_maquina
+            ganho(medicoes, Setor.CELULA, "min nominais disponíveis", nominais - base_sem_celula)
+
+    fator_processo = fator_automacao(linha.grupo, rodada)
+    if afeta_linha(projetos, Setor.TROCA_RAPIDA, linha):
+        fator_processo += GANHO_TROCA
+        ganho(medicoes, Setor.TROCA_RAPIDA, "min equivalentes disponíveis", nominais * GANHO_TROCA)
+    minutos = nominais * fator_processo * fator
+    perda = max((abs(ev.impacto_percentual) for ev in eventos
+                 if ev.modo_aplicacao == "estado" and ev.efeito_estado == "falha_parcial"), default=0)
+    perda = min(perda, 100) / Decimal("100")
+    if perda and afeta_linha(projetos, Setor.MANUTENCAO, linha):
+        ganho(medicoes, Setor.MANUTENCAO, "min recuperados", minutos * perda * PROTECAO_FALHA)
+        perda *= UM - PROTECAO_FALHA
+    return int(minutos * (UM - perda) // tempo_producao)
 
 
 def producao_bloqueada(eventos):
@@ -173,15 +258,19 @@ def carga_planejada(grupo, rodada, fracao_operadores=1.0, *, somente_linhas_oper
     ordens = Producao.objects.filter(
         grupo=grupo, rodada=rodada, quantidade_planejada__gt=0
     ).select_related("produto")
-    if somente_linhas_operadas:
-        ordens = ordens.filter(quantidade_produzida__gt=0)
+    projetos = projetos_novos_ativos(grupo, rodada)
+    ordens = list(ordens)
+    reserva = operadores_da_reserva(projetos, linhas, ordens, fracao_operadores)
     carga = ZERO
     automacao = fator_automacao(grupo, rodada)
     for ordem in ordens:
+        if somente_linhas_operadas and ordem.quantidade_produzida == 0:
+            continue
         linha = linhas.get(ordem.produto_id)
         if linha is None or ordem.produto.tempo_producao_min <= 0:
             continue
-        nominais = minutos_nominais(linha, fracao_operadores) * automacao
+        fator = automacao + (GANHO_TROCA if afeta_linha(projetos, Setor.TROCA_RAPIDA, linha) else ZERO)
+        nominais = minutos_nominais(linha, fracao_operadores, reserva.get(ordem.produto_id, 0)) * fator
         if nominais:
             planejados = Decimal(ordem.quantidade_planejada) * ordem.produto.tempo_producao_min
             carga = max(carga, min(UM, planejados / nominais))
@@ -200,20 +289,36 @@ def pontos_por_carga(carga):
     return -Decimal("6") * (carga - Decimal("0.85")) / Decimal("0.15")
 
 
-def _variacao_satisfacao(indice_anterior, carga, treinamento):
+def _variacao_satisfacao(
+    indice_anterior, carga, treinamento, projetos=None, medicoes=None,
+    *, ajuste_eventos=ZERO, afastamento=ZERO,
+):
+    projetos = projetos or {}
     ajuste_carga = pontos_por_carga(carga).quantize(CENTAVOS)
     ajuste_treinamento = PONTOS_TREINAMENTO if treinamento else 0
-    indice_final = indice_anterior + ajuste_carga + ajuste_treinamento
+    limite = lambda indice: max(ZERO, min(Decimal("100"), indice))
+    indice_base = indice_anterior + ajuste_carga + ajuste_treinamento + ajuste_eventos
+    if Setor.ERGONOMIA in projetos and ajuste_carga < 0:
+        recuperados = min(PROTECAO_ERGONOMIA, -ajuste_carga)
+        ajuste_carga += recuperados
+        ganho(medicoes, Setor.ERGONOMIA, "pontos de satisfação", limite(indice_base + recuperados) - limite(indice_base))
+        indice_base += recuperados
+    if treinamento and Setor.TREINAMENTO in projetos:
+        ajuste_treinamento += PONTOS_CENTRO
+        ganho(medicoes, Setor.TREINAMENTO, "pontos de satisfação", limite(indice_base + PONTOS_CENTRO) - limite(indice_base))
+    indice_final = indice_anterior + ajuste_carga + ajuste_treinamento + ajuste_eventos
     return {
         "indice_anterior": indice_anterior,
         "carga": carga.quantize(Decimal("0.000001")),
         "ajuste_carga": ajuste_carga,
         "ajuste_treinamento": ajuste_treinamento,
+        "ajuste_eventos": ajuste_eventos,
+        "afastamento_percentual": afastamento,
         "indice_final": max(ZERO, min(Decimal("100"), indice_final)),
     }
 
 
-def apurar_satisfacao(grupo, rodada, *, eventos, fracao_operadores):
+def apurar_satisfacao(grupo, rodada, *, eventos, fracao_operadores, medicoes=None, impactos=()):
     if not modulo_habilitado(grupo, "pessoas"):
         return
     carga = ZERO
@@ -226,6 +331,9 @@ def apurar_satisfacao(grupo, rodada, *, eventos, fracao_operadores):
             satisfacao_anterior(grupo, rodada),
             carga,
             TreinamentoRodadaGrupo.objects.filter(grupo=grupo, rodada=rodada).exists(),
+            projetos_novos_ativos(grupo, rodada), medicoes,
+            ajuste_eventos=sum((efeito["satisfacao"] for efeito in impactos), ZERO),
+            afastamento=(100 * (UM - Decimal(str(fracao_operadores)))).quantize(CENTAVOS),
         ),
     )
 
@@ -247,10 +355,10 @@ def custos_contratados(grupo, rodada):
     )
 
 
-def custo_armazenagem_produtos(grupo):
+def custo_armazenagem_produtos(grupo, capacidade_kg=ARMAZEM_AMPLIADO_KG):
     valor_estoque = ZERO
     valor_elegivel = ZERO
-    for lote, _, unidades_internas in lotes_armazenagem(grupo, ARMAZEM_AMPLIADO_KG):
+    for lote, _, unidades_internas in lotes_armazenagem(grupo, capacidade_kg):
         custo_unitario = lote.produto.custo_unitario_estimado
         valor_estoque += lote.quantidade * custo_unitario
         if lote.produto.codigo in PRODUTOS_ELEGIVEIS:
@@ -273,6 +381,8 @@ def efeitos_armazenagem(grupo, rodada, taxa_elegivel):
 
 
 def contexto_operacao(*, grupo, rodada):
+    from app.services.eventos import fracao_de_operadores, impactos_na_equipe
+
     pessoas = modulo_habilitado(grupo, "pessoas")
     infraestrutura = modulo_habilitado(grupo, "infraestrutura")
     contexto = {"pessoas": pessoas, "infraestrutura": infraestrutura}
@@ -290,18 +400,24 @@ def contexto_operacao(*, grupo, rodada):
         indice = ultimo.indice_final if ultimo else SATISFACAO_INICIAL
         indice_capacidade = indice
         projecao = None
+        impactos = impactos_na_equipe(grupo, rodada.numero) if rodada else []
         if rodada:
             if rodada.fechada and ultimo and ultimo.rodada == rodada.numero:
                 indice_capacidade = ultimo.indice_anterior
             if not rodada.fechada:
+                fracao = fracao_de_operadores(grupo, rodada.numero, impactos=impactos)
                 projecao = _variacao_satisfacao(
-                    indice, carga_planejada(grupo, rodada.numero), treinamento
+                    indice, carga_planejada(grupo, rodada.numero, fracao), treinamento,
+                    projetos_novos_ativos(grupo, rodada.numero),
+                    ajuste_eventos=sum((efeito["satisfacao"] for efeito in impactos), ZERO),
+                    afastamento=(100 * (UM - Decimal(str(fracao)))).quantize(CENTAVOS),
                 )
         contexto.update(
             satisfacao_atual=indice,
             fator_capacidade=fator_capacidade_satisfacao(indice_capacidade),
             historico_satisfacao=historico,
             projecao_satisfacao=projecao,
+            impactos_na_equipe=impactos,
             treinamento=treinamento,
             custo_treinamento=CUSTO_TREINAMENTO,
         )

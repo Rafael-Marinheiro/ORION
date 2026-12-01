@@ -46,7 +46,7 @@ def distribuir_demanda(rodada: int) -> None:
             demanda_restante -= vendas
 
 
-def executar_expedicao(*, grupo, rodada, evento=None, eventos=None):
+def executar_expedicao(*, grupo, rodada, evento=None, eventos=None, medicoes=None):
     """Baixa o acabado e cobra o frete -- no fechamento, nao na submissao.
 
     O 11.3.b lista "Producao, vendas, compras, distribuicao" entre as acoes
@@ -62,11 +62,13 @@ def executar_expedicao(*, grupo, rodada, evento=None, eventos=None):
 
     Devolve (custo_do_frete, ajustes) -- o RN-05 pede alerta ao CEO.
     """
-    from decimal import Decimal
+    from collections import defaultdict
+    from decimal import ROUND_DOWN
 
     from .estoque import consumir_estoque_produto, estoque_disponivel_produto
     from .infraestrutura import capacidade_frete_kg
     from .logistica import calcular_frete, peso_do_envio
+    from .melhorias_fabrica import ECONOMIA_DOCA_VIAGEM, Setor, ganho, projetos_novos_ativos
     from .eventos import efeito_absoluto, fator_percentual, lista_de_eventos
 
     ativos = lista_de_eventos(eventos, evento)
@@ -74,6 +76,10 @@ def executar_expedicao(*, grupo, rodada, evento=None, eventos=None):
     custo_total = Decimal("0")
     ajustes = []
     capacidade_kg = capacidade_frete_kg(grupo, rodada)
+    projetos = projetos_novos_ativos(grupo, rodada)
+    consolidar = Setor.CONSOLIDACAO in projetos
+    docas = Setor.DOCAS in projetos
+    rotas = defaultdict(list)
 
     envios = Distribuicao.objects.filter(
         grupo=grupo, rodada=rodada, expedida=False, produto__isnull=False
@@ -96,24 +102,47 @@ def executar_expedicao(*, grupo, rodada, evento=None, eventos=None):
             )
             if envio.produto.perecivel:
                 envio.lotes_pereciveis = retiradas
-            # 9.2a: frete proporcional a distancia e ao volume.
-            frete = calcular_frete(
-                distancia_km=envio.cidade.distancia_km,
-                peso_kg=peso_do_envio(envio.produto, enviado),
-                capacidade_kg=capacidade_kg,
-            )
-            custo = frete["custo"]
-            # O efeito pode ser de uma praca so: o evento do professor
-            # marca as pracas atingidas, e o do 8.4 vale para todas.
-            custo *= fator_percentual(ativos, "custo_transporte", envio.cidade_id)
-            custo += efeito_absoluto(ativos, "custo_transporte", envio.cidade_id)
-        else:
-            custo = Decimal("0")
+            chave = (envio.cidade_id, None if consolidar else envio.pk)
+            rotas[chave].append((envio, peso_do_envio(envio.produto, enviado)))
 
         envio.quantidade = enviado
-        envio.custo_transporte = custo
+        envio.custo_transporte = Decimal("0")
         envio.expedida = True
         envio.save(update_fields=["quantidade", "custo_transporte", "expedida", "lotes_pereciveis"])
+
+    for (cidade_id, _), lotes in rotas.items():
+        distancia = lotes[0][0].cidade.distancia_km
+        peso_total = sum(peso for _, peso in lotes)
+        normal = calcular_frete(distancia, peso_total, capacidade_kg=capacidade_kg)
+        fator = fator_percentual(ativos, "custo_transporte", cidade_id)
+        acrescimo = efeito_absoluto(ativos, "custo_transporte", cidade_id)
+
+        if consolidar and len(lotes) > 1:
+            separadas = [calcular_frete(distancia, peso, capacidade_kg=capacidade_kg) for _, peso in lotes]
+            ganho(medicoes, Setor.CONSOLIDACAO, "viagens evitadas",
+                  sum(frete["viagens"] for frete in separadas) - normal["viagens"])
+            ganho(medicoes, Setor.CONSOLIDACAO, "R$ de frete evitado",
+                  (sum(frete["custo"] for frete in separadas) - normal["custo"]) * fator
+                  + (len(lotes) - 1) * acrescimo)
+
+        custo = normal["custo"] * fator + acrescimo
+        if docas:
+            desconto = normal["viagens"] * ECONOMIA_DOCA_VIAGEM * fator if distancia > 0 else Decimal("0")
+            custo -= desconto
+            ganho(medicoes, Setor.DOCAS, "R$ de frete evitado", desconto)
+
+        custo = custo.quantize(Decimal("0.01"))
+        restante = custo
+        for indice, (envio, peso) in enumerate(lotes):
+            if indice == len(lotes) - 1:
+                parte = restante
+            elif peso_total > 0:
+                parte = (custo * peso / peso_total).quantize(Decimal("0.01"), rounding=ROUND_DOWN)
+            else:
+                parte = Decimal("0")
+            envio.custo_transporte = parte
+            envio.save(update_fields=["custo_transporte"])
+            restante -= parte
         custo_total += custo
 
     return custo_total, ajustes

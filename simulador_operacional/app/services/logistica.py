@@ -95,7 +95,10 @@ def viagens_necessarias(peso_kg, *, capacidade_kg=CAPACIDADE_CAMINHAO_KG) -> int
     return int((peso / Decimal(capacidade_kg)).to_integral_value(ROUND_CEILING))
 
 
-def calcular_frete(distancia_km, peso_kg, *, capacidade_kg=CAPACIDADE_CAMINHAO_KG) -> dict:
+def calcular_frete(
+    distancia_km, peso_kg, *, capacidade_kg=CAPACIDADE_CAMINHAO_KG,
+    custo_carga=CUSTO_CARGA_DESCARGA_PRODUTO,
+) -> dict:
     """Frete de produtos acabados, aberto para exibição na tela."""
     distancia = Decimal(str(distancia_km or 0))
     peso = Decimal(str(peso_kg or 0))
@@ -116,7 +119,7 @@ def calcular_frete(distancia_km, peso_kg, *, capacidade_kg=CAPACIDADE_CAMINHAO_K
     ocupacao = (peso / capacidade_paga * Decimal("100")).quantize(CENTAVO, ROUND_HALF_UP)
 
     custo_bruto = (
-        (distancia * CUSTO_VIAGEM_PRODUTO_POR_KM + CUSTO_CARGA_DESCARGA_PRODUTO)
+        (distancia * CUSTO_VIAGEM_PRODUTO_POR_KM + custo_carga)
         * viagens
     ).quantize(CENTAVO, ROUND_HALF_UP)
 

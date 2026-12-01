@@ -21,6 +21,7 @@ COMPONENTES_CUSTO = (
     ("custo_aquisicao_armazenagem", "Projeto de armazenagem"),
     ("custo_ampliacao_frete", "Ampliação de frete"),
     ("custo_automacao_producao", "Automação da produção"),
+    ("custo_melhorias_fabrica", "Melhorias da fábrica"),
     ("custo_manutencao_armazenagem", "Manutenção da armazenagem"),
     ("perda_pereciveis", "Perda de perecíveis"),
     ("penalidade_sem_submissao", "Penalidade"),

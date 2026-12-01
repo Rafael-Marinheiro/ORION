@@ -588,6 +588,8 @@ class ConsolidadoRodadaGrupo(models.Model):
     custo_aquisicao_armazenagem = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     custo_ampliacao_frete = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     custo_automacao_producao = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    custo_melhorias_fabrica = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    melhorias_fabrica = models.JSONField(default=dict, blank=True)
     custo_manutencao_armazenagem = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     economia_armazenagem = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     custos_totais = models.DecimalField(max_digits=12, decimal_places=2, default=0)
@@ -740,6 +742,7 @@ class Evento(models.Model):
         ("demanda", "Demanda"),
         ("perda_estoque", "Perda de Estoque"),
         ("greve", "Greve"),
+        ("pessoas", "Pessoas"),
     ]
     MODO_CHOICES = [
         ("percentual", "Percentual"),
@@ -758,8 +761,11 @@ class Evento(models.Model):
         ("atraso_mp", "Atraso de Materia-Prima"),
         ("retencao_entrega", "Retencao de Entregas"),
         ("bloqueio_producao", "Bloqueio de Producao"),
+        ("falha_parcial", "Falha parcial de equipamento"),
         ("quebra_estoque", "Quebra de Estoque"),
         ("afastamento_equipe", "Afastamento da Equipe"),
+        ("acidente_trabalho", "Acidente de trabalho"),
+        ("clima_equipe", "Clima da equipe"),
     ]
 
     nome = models.CharField(max_length=100)
@@ -776,6 +782,7 @@ class Evento(models.Model):
     # e 30% das entregas retidas. `impacto_percentual` so cabe um, entao a
     # retencao ganha campo proprio em vez de disputar o mesmo numero.
     retencao_entregas_percent = models.PositiveIntegerField(default=0)
+    afastamento_operadores_percent = models.PositiveSmallIntegerField(default=0)
     probabilidade = models.FloatField(default=0)
     descricao = models.TextField(blank=True)
     # Evento criado pelo professor na abertura da rodada. Fica FORA do

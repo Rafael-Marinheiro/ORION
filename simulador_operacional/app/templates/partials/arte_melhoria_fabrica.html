@@ -1,0 +1,4 @@
+{% load l10n %}
+<span class="o-melhoria-arte{% if mapa %} o-melhoria-arte--planta{% endif %}"
+      style="--coluna:{{ item.coluna|unlocalize }}%;--linha:{{ item.linha_atlas|unlocalize }}%;--x:{{ item.x }}%;--y:{{ item.y }}%;"
+      aria-hidden="true"></span>

@@ -125,6 +125,9 @@ e guia de implementação. Não altera fórmulas nem decisões pedagógicas.
 - [x] Criar projetos independentes de frete, armazenagem e produção no
   módulo de infraestrutura. Aplicar capacidade a partir da rodada seguinte,
   detalhar os débitos no DRE e destacar cada setor ativo na fábrica.
+- [x] Adicionar três equipamentos por área, com peças instaladas na planta,
+  aquisição individual e medidas no fechamento. Incluir eventos de clima
+  e acidente com afastamento e perda de satisfação por duas rodadas.
 
 1. **Dr. Pio — B8/B10/B9/D11:** ratificar SD 60/40, limiar regional de 200 km,
    giro contado em dois eixos e variedade de eventos. Há discrepância entre

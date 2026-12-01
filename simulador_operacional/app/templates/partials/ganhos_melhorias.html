@@ -1,0 +1,17 @@
+{% if ganhos_melhorias %}
+<section class="o-panel" aria-labelledby="ganhos-fabrica">
+    <h2 id="ganhos-fabrica" class="o-panel__title">Ganhos das melhorias na rodada</h2>
+    <div class="o-market-columns">
+        {% for ganho in ganhos_melhorias %}
+        <div>
+            <h3>{{ ganho.nome }}</h3>
+            <dl class="o-market-metrics">
+                {% for unidade, valor in ganho.valores %}
+                <div><dt>{{ unidade }}</dt><dd>{{ valor|floatformat:"-2g" }}</dd></div>
+                {% endfor %}
+            </dl>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}

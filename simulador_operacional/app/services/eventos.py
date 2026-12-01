@@ -145,6 +145,20 @@ def _sortear_um(rodada, jogo_id, excluidos):
     disponiveis = Evento.objects.filter(manual=False)
     if not _pool_estendido(jogo_id):
         disponiveis = disponiveis.filter(extensao=False)
+    else:
+        from app.models import Jogo
+
+        pessoas = Jogo.objects.filter(pk=jogo_id, config__pessoas=True).exists() if jogo_id else False
+        if not pessoas:
+            disponiveis = disponiveis.exclude(efeito_estado__in=("acidente_trabalho", "clima_equipe"))
+        else:
+            from app.modelos_operacao import SatisfacaoRodadaGrupo
+
+            ha_equipes_expostas = SatisfacaoRodadaGrupo.objects.filter(
+                grupo__jogo_id=jogo_id, rodada=rodada - 1, carga__gte=Decimal("0.85"),
+            ).exists()
+            if not ha_equipes_expostas:
+                disponiveis = disponiveis.exclude(efeito_estado="acidente_trabalho")
 
     bloqueados = (
         set(excluidos)
@@ -345,12 +359,48 @@ def resolver_decisao(grupo, rodada, evento):
     return decisao.custo, decisao.afetados_percent
 
 
-def fracao_de_operadores(grupo, rodada):
-    """Parcela da equipe disponivel na rodada, ja decidida no fechamento."""
+def impactos_na_equipe(grupo, rodada):
+    """Efeitos anunciados da turma, com decaimento e elegibilidade por equipe."""
+    if not grupo.jogo_id or not grupo.jogo.config.pessoas:
+        return []
+
+    from app.modelos_operacao import SatisfacaoRodadaGrupo
+
+    ocorrencias = EventoRodada.objects.filter(
+        jogo_id=grupo.jogo_id, rodada__lte=rodada,
+        evento__efeito_estado__in=("acidente_trabalho", "clima_equipe"),
+    ).select_related("evento")
+    impactos = []
+    for ocorrencia in ocorrencias:
+        evento = ocorrencia.evento
+        duracao = max(1, evento.duracao_rodadas)
+        fim = ocorrencia.rodada + duracao - 1
+        if rodada > fim:
+            continue
+        if evento.efeito_estado == "acidente_trabalho":
+            exposta = SatisfacaoRodadaGrupo.objects.filter(
+                grupo=grupo, rodada=ocorrencia.rodada - 1, carga__gte=Decimal("0.85"),
+            ).exists()
+            if not exposta:
+                continue
+        parcela = Decimal(fim - rodada + 1) / duracao
+        impactos.append({
+            "nome": evento.nome,
+            "satisfacao": (evento.impacto_percentual * parcela).quantize(Decimal("0.01")),
+            "afastamento": min(100, evento.afastamento_operadores_percent * parcela),
+            "fim": fim,
+        })
+    return impactos
+
+
+def fracao_de_operadores(grupo, rodada, *, impactos=None):
+    """Parcela disponível após o maior afastamento vigente, sem duplicar pessoas."""
     from app.models import DecisaoEventoGrupo
 
-    afastados = 0
+    if impactos is None:
+        impactos = impactos_na_equipe(grupo, rodada)
+    afastados = max((impacto["afastamento"] for impacto in impactos), default=0)
     for decisao in DecisaoEventoGrupo.objects.filter(grupo=grupo, rodada=rodada):
         if decisao.evento.efeito_estado == "afastamento_equipe":
             afastados = max(afastados, int(decisao.afetados_percent or 0))
-    return max(0.0, 1.0 - afastados / 100.0)
+    return max(0.0, 1.0 - float(afastados) / 100.0)

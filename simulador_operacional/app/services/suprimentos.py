@@ -11,11 +11,12 @@ pelo fechamento.
 from decimal import Decimal
 
 from ..models import CompraMateriaPrima, EstoqueMateriaPrima
-from .eventos import evento_estado_ativo, sortear_evento
+from .eventos import evento_estado_ativo, eventos_da_rodada, sortear_evento
 from .retencao import aplicar_retencao_de_materia_prima
+from .melhorias_fabrica import Setor, projetos_novos_ativos
 
 
-def processar_recebimentos_materia_prima(grupo, rodada_numero, rodada_evento=None):
+def processar_recebimentos_materia_prima(grupo, rodada_numero, rodada_evento=None, *, medicoes=None):
     """Materializa as compras cujo prazo de recebimento chegou.
 
     `rodada_numero` e a rodada em que a MP fica disponivel: o 7.3 diz que a
@@ -42,15 +43,21 @@ def processar_recebimentos_materia_prima(grupo, rodada_numero, rodada_evento=Non
     # 8.4: greve e enchentes retem "entregas de MP e produtos". A parcela
     # retida chega na rodada seguinte -- e quem planejou a producao contando
     # com ela descobre o buraco agora.
-    evento_rodada = sortear_evento(rodada_evento, grupo.jogo_id)
-    percentual_retido = int(getattr(evento_rodada, "retencao_entregas_percent", 0) or 0)
+    sortear_evento(rodada_evento, grupo.jogo_id)
+    percentual_retido = max(
+        (evento.retencao_entregas_percent for evento in eventos_da_rodada(rodada_evento, grupo.jogo_id)),
+        default=0,
+    )
+    contingencia = Setor.ROTAS in projetos_novos_ativos(grupo, rodada_evento)
 
     for compra in pendentes:
         if evento_atraso:
             compra.rodada_recebimento = rodada_numero + 1
             compra.save(update_fields=["rodada_recebimento"])
             continue
-        recebido = aplicar_retencao_de_materia_prima(compra, percentual_retido, rodada_numero)
+        recebido = aplicar_retencao_de_materia_prima(
+            compra, percentual_retido, rodada_numero, contingencia=contingencia, medicoes=medicoes,
+        )
         estoque, _ = EstoqueMateriaPrima.objects.get_or_create(
             grupo=grupo,
             materia_prima=compra.materia_prima,
@@ -72,7 +79,7 @@ def consumo_de_capacidade(grupo, materia_prima, rodada=None):
     from decimal import Decimal
 
     from ..models import CapacidadeProdutoGrupo, ComposicaoProduto
-    from .operacao_piloto import capacidade_linha_na_rodada
+    from .operacao_piloto import capacidade_linha_na_rodada, linha_com_expansoes_programadas
 
     por_unidade = {
         item.produto_id: item.quantidade_por_unidade
@@ -87,7 +94,7 @@ def consumo_de_capacidade(grupo, materia_prima, rodada=None):
     ).select_related("produto"):
         capacidade = (
             linha.capacidade_unidades_rodada if rodada is None
-            else capacidade_linha_na_rodada(linha, rodada, fator=Decimal("1"))
+            else capacidade_linha_na_rodada(linha_com_expansoes_programadas(linha, rodada), rodada, fator=Decimal("1"))
         )
         total += Decimal(capacidade) * por_unidade[linha.produto_id]
     return total

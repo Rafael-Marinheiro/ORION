@@ -36,6 +36,7 @@ from rest_framework import status
 from .geografia import CIDADE_SEDE, montar_mapa, ponto_da_praca
 from .parametros import (
     CAPACIDADE_CAMINHAO_KG,
+    CUSTO_CARGA_DESCARGA_PRODUTO,
     CUSTO_VIAGEM_MP_POR_KM,
     DESCONTO_RETORNO_POR_KM,
     CUSTO_ARMAZENAGEM_PERCENT,
@@ -76,8 +77,13 @@ from .services.investimentos import impedimento_para_investir, limite_de_expansa
 from .services.logistica import calcular_frete, calcular_frete_materia_prima, peso_do_envio, viagens_necessarias
 from .services.mercado_publico import guia_de_distribuicao
 from .services.infraestrutura import CUSTOS_PROJETOS, capacidade_frete_kg, contexto_infraestrutura
+from .services.melhorias_fabrica import (
+    ECONOMIA_DOCA_VIAGEM, MELHORIAS, Setor, contexto_melhorias, medicao_publicada, projetos_novos_ativos,
+)
 from .services.catalogo import montar_catalogo
-from .services.operacao_piloto import capacidade_linha_na_rodada, contexto_operacao
+from .services.operacao_piloto import (
+    capacidade_linha_na_rodada, contexto_operacao, linha_com_expansoes_programadas,
+)
 from .services.pesquisa_mercado import contexto_pesquisa_mercado
 from .services.painel_piloto import painel_piloto_docente, serie_armazenagem
 from .services.marketing import fator_marketing
@@ -316,7 +322,9 @@ def capacidade_disponivel_produto_rodada(grupo, produto, rodada_numero):
             "minutos_por_maquina": 400,
         },
     )
-    capacidade_total = capacidade_linha_na_rodada(capacidade, rodada_numero)
+    capacidade_total = capacidade_linha_na_rodada(
+        linha_com_expansoes_programadas(capacidade, rodada_numero), rodada_numero
+    )
     produzido = (
         Producao.objects.filter(grupo=grupo, produto=produto, rodada=rodada_numero)
         .aggregate(total=Sum("quantidade_produzida"))
@@ -1352,7 +1360,7 @@ class PainelGrupoView(LoginRequiredMixin, TemplateView):
             else CompraMateriaPrima.objects.none()
         )
         investimentos = (
-            grupo.investimentos.select_related("cidade", "produto").all()
+            grupo.investimentos.select_related("cidade", "produto").filter(projeto_fabrica__isnull=True)
             if grupo
             else Investimento.objects.none()
         )
@@ -1431,8 +1439,11 @@ class PainelGrupoView(LoginRequiredMixin, TemplateView):
                 grupo, rodada_fabrica.numero, medir_ocupacao=rodada_fabrica == rodada_ativa
             ) if grupo and rodada_fabrica else {}
         )
+        melhorias = contexto_melhorias(grupo, rodada_fabrica.numero) if grupo and rodada_fabrica else {}
         linhas_fabrica = []
         for capacidade in capacidades:
+            if rodada_fabrica == rodada_ativa and rodada_ativa:
+                capacidade = linha_com_expansoes_programadas(capacidade, rodada_ativa.numero)
             produzidas = producao_por_produto.get(capacidade.produto_id, 0)
             planejadas = plano_por_produto.get(capacidade.produto_id, 0)
             total_linha = (
@@ -1537,6 +1548,7 @@ class PainelGrupoView(LoginRequiredMixin, TemplateView):
             "mapa_fora": mapa_fora,
             "linhas_fabrica": linhas_fabrica,
             "infraestrutura_fabrica": infraestrutura_fabrica,
+            "melhorias_da_fabrica": melhorias,
             "aplicacao_financeira": aplicacao_financeira,
             # 6.2: o aviso declara o estado, nao a jogada -- nem quanto,
             # nem qual produto, nem o que fazer.
@@ -1775,10 +1787,12 @@ class PainelGrupoView(LoginRequiredMixin, TemplateView):
                 envio.custo_transporte = Decimal("0")
                 envio.save()
 
+                projetos = projetos_novos_ativos(grupo, rodada_ativa.numero)
                 frete = calcular_frete(
                     distancia_km=envio.cidade.distancia_km,
                     peso_kg=peso_do_envio(envio.produto, envio.quantidade),
                     capacidade_kg=capacidade_frete_kg(grupo, rodada_ativa.numero),
+                    custo_carga=CUSTO_CARGA_DESCARGA_PRODUTO - (ECONOMIA_DOCA_VIAGEM if Setor.DOCAS in projetos else 0),
                 )
 
                 disponivel = estoque_disponivel_produto(grupo, envio.produto)
@@ -1981,9 +1995,12 @@ class DecisoesRodadaView(PainelGrupoView):
         grupo = contexto["grupo"]
         if grupo and not contexto.get("revisao_historica"):
             capacidade_kg = capacidade_frete_kg(grupo, ativa.numero) if ativa else CAPACIDADE_CAMINHAO_KG
+            projetos = projetos_novos_ativos(grupo, ativa.numero) if ativa else {}
+            custo_carga = CUSTO_CARGA_DESCARGA_PRODUTO - (ECONOMIA_DOCA_VIAGEM if Setor.DOCAS in projetos else 0)
             contexto["guia_distribuicao"] = guia_de_distribuicao(
-                contexto["envio_form"], capacidade_kg=capacidade_kg
+                contexto["envio_form"], capacidade_kg=capacidade_kg, custo_carga=custo_carga,
             )
+            contexto["consolidacao_frete_ativa"] = Setor.CONSOLIDACAO in projetos
             contexto["catalogo"] = montar_catalogo(
                 contexto["saldos_mp"], contexto["saldos_produto"], fornecedor_valido_para_mp
             )
@@ -2006,6 +2023,22 @@ class DecisoesRodadaView(PainelGrupoView):
                     and setor["projeto"]
                     and setor["projeto"].rodada_aquisicao == rodada.numero
                 ]
+                contexto["projetos_setoriais_nesta_rodada"].extend(
+                    grupo.projetos_setoriais.filter(setor__in=MELHORIAS, rodada_aquisicao=rodada.numero)
+                    .select_related("linha").order_by("pk")
+                )
+                codigos = {codigo.strip() for codigo in grupo.jogo.config.produtos_habilitados.split(",") if codigo.strip()}
+                contexto["linhas_melhorias"] = [
+                    linha["produto"] for linha in contexto["linhas_fabrica"]
+                    if not codigos or linha["produto"].codigo in codigos
+                ]
+                contexto["permite_nova_melhoria"] = (
+                    contexto["permite_edicao"] and rodada.numero < grupo.jogo.config.numero_rodadas
+                )
+                if rodada.fechada:
+                    resumo = grupo.consolidados_rodada.filter(rodada=rodada.numero).first()
+                    if resumo:
+                        contexto["ganhos_melhorias"] = medicao_publicada(resumo.melhorias_fabrica)
                 contexto["saldo_armazenagem"] = serie_armazenagem(grupo, rodada.numero)
                 projeto = operacao["projeto_armazenagem"]
                 contexto["projeto_nesta_rodada"] = projeto if projeto and projeto.rodada_aquisicao == rodada.numero else None
@@ -2452,6 +2485,7 @@ class RelatoriosView(LoginRequiredMixin, TemplateView):
             "grupo_foco": grupo_foco,
             "dre_consolidado": dre_consolidado,
             "dre_linhas": dre_linhas,
+            "ganhos_melhorias": medicao_publicada(dre_consolidado.melhorias_fabrica) if dre_consolidado else [],
             "fluxo": fluxo,
             "fluxo_resumo": resumo_do_fluxo(fluxo),
             "modo_comparativo": self.modo_comparativo,
@@ -2688,6 +2722,7 @@ def export_resultados_excel(request):
             "Economia de armazenagem",
             "Ampliação de frete",
             "Automação da produção",
+            "Melhorias da fábrica",
         ]
     )
 
@@ -2716,6 +2751,7 @@ def export_resultados_excel(request):
                 float(consolidado.economia_armazenagem),
                 float(consolidado.custo_ampliacao_frete),
                 float(consolidado.custo_automacao_producao),
+                float(consolidado.custo_melhorias_fabrica),
             ]
         )
 

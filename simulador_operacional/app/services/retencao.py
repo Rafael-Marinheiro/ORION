@@ -19,6 +19,8 @@ com o mesmo custo que a perecibilidade normal usa.
 
 from decimal import ROUND_HALF_UP, Decimal
 
+from .melhorias_fabrica import PROTECAO_RETENCAO, Setor, ganho, projetos_novos_ativos
+
 
 def _parcela_retida(quantidade, percentual):
     if quantidade <= 0 or percentual <= 0:
@@ -29,7 +31,7 @@ def _parcela_retida(quantidade, percentual):
     return min(int(retido), int(quantidade))
 
 
-def aplicar_retencao_de_entregas(envios, percentual, rodada_numero):
+def aplicar_retencao_de_entregas(envios, percentual, rodada_numero, *, medicoes=None):
     """Retem parte de cada envio. Devolve as perdas de perecivel por grupo.
 
     Altera `envios` no lugar: cada objeto fica com a quantidade que de fato
@@ -41,10 +43,19 @@ def aplicar_retencao_de_entregas(envios, percentual, rodada_numero):
     if percentual <= 0:
         return perdas_por_grupo
 
+    protegidos = {}
     for envio in envios:
         if envio.estoque_local:
             continue
-        retido = _parcela_retida(envio.quantidade, percentual)
+        if envio.grupo_id not in protegidos:
+            protegidos[envio.grupo_id] = Setor.ROTAS in projetos_novos_ativos(envio.grupo, rodada_numero)
+        percentual_efetivo = Decimal(percentual)
+        if protegidos[envio.grupo_id]:
+            percentual_efetivo *= 1 - PROTECAO_RETENCAO
+        retido = _parcela_retida(envio.quantidade, percentual_efetivo)
+        if protegidos[envio.grupo_id] and medicoes is not None:
+            ganho(medicoes[envio.grupo_id], Setor.ROTAS, "un. entregues no prazo",
+                  _parcela_retida(envio.quantidade, percentual) - retido)
         if retido <= 0:
             continue
 
@@ -77,7 +88,7 @@ def aplicar_retencao_de_entregas(envios, percentual, rodada_numero):
     return perdas_por_grupo
 
 
-def aplicar_retencao_de_materia_prima(compra, percentual, rodada_numero):
+def aplicar_retencao_de_materia_prima(compra, percentual, rodada_numero, *, contingencia=False, medicoes=None):
     """Retem parte de uma compra de MP para a rodada seguinte.
 
     Devolve os kg que chegam agora. Materia-prima nao perece neste modelo,
@@ -89,9 +100,10 @@ def aplicar_retencao_de_materia_prima(compra, percentual, rodada_numero):
     if percentual <= 0:
         return compra.quantidade_kg
 
-    retido = (
-        Decimal(compra.quantidade_kg) * Decimal(percentual) / Decimal("100")
-    ).quantize(Decimal("0.01"))
+    base = Decimal(compra.quantidade_kg) * Decimal(percentual) / Decimal("100")
+    retido = (base * (1 - PROTECAO_RETENCAO) if contingencia else base).quantize(Decimal("0.01"))
+    if contingencia:
+        ganho(medicoes, Setor.ROTAS, "kg de insumos entregues no prazo", base.quantize(Decimal("0.01")) - retido)
     if retido <= 0:
         return compra.quantidade_kg
 

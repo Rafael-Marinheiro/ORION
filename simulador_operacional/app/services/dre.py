@@ -31,6 +31,12 @@ def montar_dre(consolidado):
         ("Penalidade por não submissão", consolidado.penalidade_sem_submissao),
     ]
 
+    compras = consolidado.melhorias_fabrica.get("compras", [])
+    if compras:
+        deducoes.extend((compra["nome"], Decimal(compra["custo"])) for compra in compras)
+    elif consolidado.custo_melhorias_fabrica:
+        deducoes.append(("Melhorias da fábrica", consolidado.custo_melhorias_fabrica))
+
     linhas = [{"rotulo": "Receita da rodada", "valor": consolidado.receita_vendas, "tipo": "receita"}]
     linhas += [
         {"rotulo": rotulo, "valor": -valor, "tipo": "deducao"}

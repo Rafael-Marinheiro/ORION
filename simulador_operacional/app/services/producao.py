@@ -49,7 +49,7 @@ def garantir_capacidades_grupo(grupo):
 
 
 def executar_producao(*, grupo, rodada, evento=None, eventos=None,
-                      fracao_operadores=1.0):
+                      fracao_operadores=1.0, medicoes=None):
     """13.7 -- a ordem de producao vira producao, no fechamento da rodada.
 
     O 11.3.b poe "Producao" entre as acoes executadas no fechamento, e o
@@ -92,7 +92,10 @@ def executar_producao(*, grupo, rodada, evento=None, eventos=None,
         satisfacao_anterior,
     )
 
+    from .melhorias_fabrica import operadores_da_reserva, projetos_novos_ativos
+
     ativos = lista_de_eventos(eventos, evento)
+    projetos = projetos_novos_ativos(grupo, rodada)
     custo_total = Decimal("0")
     ajustes = []
 
@@ -109,7 +112,8 @@ def executar_producao(*, grupo, rodada, evento=None, eventos=None,
         linha.produto_id: linha
         for linha in CapacidadeProdutoGrupo.objects.filter(grupo=grupo)
     }
-    ordens = Producao.objects.filter(grupo=grupo, rodada=rodada).select_related("produto")
+    ordens = list(Producao.objects.filter(grupo=grupo, rodada=rodada).select_related("produto"))
+    reserva = operadores_da_reserva(projetos, capacidades, ordens, fracao_operadores)
 
     for ordem in ordens:
         produto = ordem.produto
@@ -126,7 +130,8 @@ def executar_producao(*, grupo, rodada, evento=None, eventos=None,
             # Afastamento de pessoal na rodada derruba o teto da linha:
             # maquina sem os dois operadores do RN-06 nao produz.
             teto_tempo = capacidade_linha_na_rodada(
-                linha, rodada, fracao_operadores, fator=fator_satisfacao
+                linha, rodada, fracao_operadores, fator=fator_satisfacao, projetos=projetos,
+                reserva=reserva.get(produto.pk, 0), eventos=ativos, medicoes=medicoes,
             )
         teto_insumo = maximo_produzivel_por_insumo(grupo, produto)
 

@@ -1590,6 +1590,7 @@ Consequências já mapeadas das decisões:
 | Estoque na praça após venda parcial | §9.2b, §6.2 | `CONFORME` | A sobra válida é oferecida na rodada seguinte pelo preço já registrado, sem novo frete. A validade continua contada desde a produção e o saldo aparece na aba Mercado e preços. |
 | Planejamento da compra | §7.1, §7.2, RN-05 | `CONFORME` | Fornecedores válidos, saldo, limite restante, custo estimado de mercadoria e frete e previsão de chegada na rodada seguinte. |
 | Infraestrutura por setor | Adendo do módulo optativo | `PILOTO` | Armazém de 240 para 360 t por R$ 24 mil, frota de 12 para 18 t por viagem por R$ 48 mil e automação com ganho de 15% por R$ 60 mil. Investimentos independentes, debitados na aquisição e ativos a partir da rodada seguinte. Os custos aparecem no DRE e os setores ativos no mapa da fábrica. |
+| Equipamentos da fábrica e clima da equipe | [Adendo do piloto](PILOTO_MODULOS.md) | `PILOTO` | Doze aquisições com custo, ganho medido e representação por área. Quatro eventos de satisfação e presença no conjunto estendido. |
 | Armazenagem de produtos a 2% do custo unitário | §6.4 | `CONFORME` | `fechar_rodadas` |
 | Perecibilidade do produto B (1 rodada) | §6.2 | `CONFORME` | `Produto.validade_rodadas` |
 
