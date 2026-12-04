@@ -89,6 +89,7 @@ A paleta deriva do protótipo e da proposta existentes. O app real já tem token
 
 - `docs/prototipo-evolucao/painel-geral.html` — protótipo isolado e responsivo; reutiliza `orion-emblem.png`, `orion-logo-horizontal.png`, `orion-fabrica.png` e `orion-mapa-distribuicao.svg`.
 - `docs/prototipo-evolucao/ORION-diagnostico-etapa-1.md` — inventário da base, rotas e limites da etapa, mais tokens e critérios visuais.
+- `docs/prototipo-evolucao/telas-para-aprovacao.html` — galeria navegável de 34 telas de jogador e professor, com dados demonstrativos e interações sem persistência.
 
 Nenhum template, rota, modelo, serviço, dado, permissão ou folha global da aplicação foi alterado. A branch `main` remota não é alvo desta entrega.
 

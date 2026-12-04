@@ -1,6 +1,6 @@
 # ORION · Proposta de evolução da próxima turma
 
-**Versão para revisão** · Base auditada: código `ee60497` (referência local da `main` do GitHub), guia de implementação e documentos Word originais §6, §7, §9, §11, §13 e §14. Decisões posteriores registradas em `docs/RATIFICACOES_PENDENTES.md`. [Abrir protótipo](ORION-prototipo.html)
+**Versão para revisão** · Base auditada: código `ee60497` (referência local da `main` do GitHub), guia de implementação e documentos Word originais §6, §7, §9, §11, §13 e §14. Decisões posteriores registradas em `docs/RATIFICACOES_PENDENTES.md`. [Abrir protótipo](ORION-prototipo.html) · [Revisar telas antes da integração](telas-para-aprovacao.html)
 
 ## Objetivo
 
