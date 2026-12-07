@@ -942,6 +942,26 @@ class GerenciamentoJogoView(LoginRequiredMixin, UserPassesTestMixin, TemplateVie
                 }
             )
 
+        grupos_da_turma = (
+            Grupo.objects.filter(jogo_id=jogo_id)
+            if jogo_id is not None
+            else Grupo.objects.filter(jogo__isnull=True)
+        )
+        rodadas_historico = (
+            Rodada.objects.filter(jogo_id=jogo_id).order_by("numero")
+            if jogo_id is not None
+            else Rodada.objects.filter(jogo__isnull=True).order_by("numero")
+        )
+        grupos_ids = list(grupos_da_turma.values_list("id", flat=True))
+        numeros_historico = list(rodadas_historico.values_list("numero", flat=True))
+        envios_por_rodada = defaultdict(set)
+        if grupos_ids and numeros_historico:
+            auditorias = AuditoriaSubmissaoRodada.objects.filter(
+                grupo_id__in=grupos_ids, rodada__in=numeros_historico
+            ).values_list("rodada", "grupo_id").distinct()
+            for numero, grupo_id in auditorias:
+                envios_por_rodada[numero].add(grupo_id)
+
         context["paineis"] = paineis
         context["penalidade_percent"] = PERCENTUAL_PENALIDADE_SEM_SUBMISSAO * 100
         context["ultimo_fechamento"] = (
@@ -949,6 +969,16 @@ class GerenciamentoJogoView(LoginRequiredMixin, UserPassesTestMixin, TemplateVie
             .order_by("-iniciado_em")
             .first()
         )
+        context["gm_resumo"] = {
+            "equipes": len(grupos_ids),
+            "rodadas_abertas": len(paineis),
+            "submetidas": sum(painel["submetidos"] for painel in paineis),
+            "pendentes": sum(painel["pendentes"] for painel in paineis),
+        }
+        context["gm_evolucao"] = {
+            "labels": [f"Rodada {numero}" for numero in numeros_historico],
+            "submetidas": [len(envios_por_rodada[numero]) for numero in numeros_historico],
+        }
         return context
 
 

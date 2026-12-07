@@ -16,7 +16,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from app.models import ExecucaoJob, GameConfig, Grupo, Jogo, Rodada, User
+from app.models import AuditoriaSubmissaoRodada, ExecucaoJob, GameConfig, Grupo, Jogo, Rodada, User
 
 
 @override_settings(MIGRATION_MODULES={"app": None}, SECURE_SSL_REDIRECT=False)
@@ -242,3 +242,55 @@ class MenuPorPerfilTest(TestCase):
         self.assertContains(resposta, reverse("decisoes_rodada"))
         self.assertContains(resposta, reverse("encerramento_rodada"))
         self.assertNotContains(resposta, reverse("game_config"))
+
+
+@override_settings(MIGRATION_MODULES={"app": None}, SECURE_SSL_REDIRECT=False)
+class DashboardDocenteGraficoTest(TestCase):
+    """O grafico do Game Master mostrava dados de exemplo fixos (10/20/30)
+    em vez das submissoes reais da turma.
+    """
+
+    def setUp(self):
+        self.jogo = Jogo.objects.create(
+            nome="Turma A", config=GameConfig.objects.create()
+        )
+        self.grupo = Grupo.objects.create(nome="Equipe Vega", jogo=self.jogo)
+
+    def test_dashboard_docente_usa_submissoes_reais_no_grafico(self):
+        rodada = Rodada.objects.create(
+            jogo=self.jogo, numero=1, fim=timezone.now() + timedelta(hours=1)
+        )
+        professora = User.objects.create_user(
+            email_usuario="prof-grafico@example.com", nome_usuario="Professora",
+            password="pass", tipo_usuario="gamemaster",
+        )
+        self.client.force_login(professora)
+        AuditoriaSubmissaoRodada.objects.create(
+            grupo=self.grupo, rodada=rodada.numero, usuario=professora
+        )
+
+        resposta = self.client.get(reverse("gerenciamento_jogo"))
+
+        self.assertEqual(
+            resposta.context["gm_evolucao"],
+            {"labels": ["Rodada 1"], "submetidas": [1]},
+        )
+        self.assertEqual(
+            resposta.context["gm_resumo"],
+            {"equipes": 1, "rodadas_abertas": 1, "submetidas": 1, "pendentes": 0},
+        )
+        self.assertContains(resposta, "Submissões por rodada")
+        self.assertContains(resposta, 'id="gmChart"')
+        self.assertNotContains(resposta, "Exemplo")
+
+    def test_dashboard_docente_mostra_estado_vazio_sem_historico(self):
+        professora = User.objects.create_user(
+            email_usuario="prof-vazio@example.com", nome_usuario="Professora",
+            password="pass", tipo_usuario="gamemaster",
+        )
+        self.client.force_login(professora)
+
+        resposta = self.client.get(reverse("gerenciamento_jogo"))
+
+        self.assertEqual(resposta.context["gm_evolucao"], {"labels": [], "submetidas": []})
+        self.assertContains(resposta, "histórico será exibido")

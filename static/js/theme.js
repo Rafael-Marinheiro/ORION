@@ -265,4 +265,14 @@
         pracas.addEventListener('pointerleave', function () { realcar(null); });
         pracas.addEventListener('focusout', function () { realcar(null); });
     }
+
+    document.querySelectorAll('[data-submit-confirm]').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            var vazio = form.dataset.emptySubmission === 'true';
+            var mensagem = vazio
+                ? 'Nenhuma decisão foi registrada. Confirma o envio de uma rodada sem alterações? A edição será encerrada.'
+                : 'Confirma o envio? Depois disso, a rodada ficará bloqueada para alterações.';
+            if (!window.confirm(mensagem)) { event.preventDefault(); }
+        });
+    });
 }());

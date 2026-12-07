@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Gerenciamento do jogo — ORION{% endblock %}
 
@@ -16,6 +17,43 @@
     </div>
     {% include 'partials/seletor_turma.html' %}
 </div>
+
+<section class="o-section" aria-labelledby="gm-resumo-titulo">
+    <h2 id="gm-resumo-titulo" class="o-section-title">Resumo da turma</h2>
+    <div class="o-kpis">
+        <article class="o-kpi">
+            <span class="o-kpi__label">Equipes cadastradas</span>
+            <strong class="o-kpi__value">{{ gm_resumo.equipes }}</strong>
+        </article>
+        <article class="o-kpi">
+            <span class="o-kpi__label">Rodadas em andamento</span>
+            <strong class="o-kpi__value">{{ gm_resumo.rodadas_abertas }}</strong>
+        </article>
+        <article class="o-kpi">
+            <span class="o-kpi__label">Submissões recebidas</span>
+            <strong class="o-kpi__value">{{ gm_resumo.submetidas }}</strong>
+            <span class="o-kpi__foot">nas rodadas abertas</span>
+        </article>
+        <article class="o-kpi">
+            <span class="o-kpi__label">Pendências</span>
+            <strong class="o-kpi__value">{{ gm_resumo.pendentes }}</strong>
+            <span class="o-kpi__foot">envios aguardados</span>
+        </article>
+    </div>
+</section>
+
+<section class="o-panel o-panel--chart" aria-labelledby="gm-evolucao-titulo">
+    <h2 id="gm-evolucao-titulo" class="o-panel__title">Submissões por rodada</h2>
+    {% if gm_evolucao.labels and gm_resumo.equipes %}
+    <p class="o-panel__hint">Quantidade de equipes que registraram a submissão em cada rodada desta turma.</p>
+    <div class="o-chart"><canvas id="gmChart" role="img" aria-label="Gráfico de submissões registradas por rodada"></canvas></div>
+    <p id="gmFallback" class="o-muted" hidden>Gráfico indisponível; acompanhe os envios na tabela abaixo.</p>
+    {% elif not gm_resumo.equipes %}
+    <p class="o-muted">Cadastre equipes nesta turma para acompanhar as submissões.</p>
+    {% else %}
+    <p class="o-muted">O histórico será exibido assim que a primeira rodada for registrada.</p>
+    {% endif %}
+</section>
 
 <nav class="o-windows" aria-label="Áreas do Game Master" data-area-switcher>
     <a class="o-btn" href="#gm-acompanhamento">Acompanhamento</a>
@@ -131,4 +169,25 @@
     {% endif %}
 </p>
 </section>
+{% endblock %}
+
+{% block scripts %}
+{% if gm_evolucao.labels and gm_resumo.equipes %}
+{{ gm_evolucao|json_script:"dados-gm-evolucao" }}
+<script src="{% static 'js/chart.umd.min.js' %}" defer></script>
+<script src="{% static 'js/charts.js' %}?v=20260925a" defer></script>
+<script>
+    (function () {
+        var dados = JSON.parse(document.getElementById('dados-gm-evolucao').textContent);
+        window.orionCharts = window.orionCharts || [];
+        window.orionCharts.push({
+            canvas: 'gmChart',
+            fallback: 'gmFallback',
+            type: 'bar',
+            labels: dados.labels,
+            series: [{ label: 'Submissões recebidas', data: dados.submetidas }]
+        });
+    }());
+</script>
+{% endif %}
 {% endblock %}

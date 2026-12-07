@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Protótipo visual do catálogo de aprimoramentos ORION, para aprovação de interface.">
+  <title>Aprimoramentos · ORION</title>
+  <link rel="stylesheet" href="../../../static/css/fontes.css">
+  <style>
+    :root{color-scheme:dark;--bg:#080A12;--surface:#121728;--surface-raised:#1A2137;--line:#283150;--ink:#E8ECF7;--muted:#97A1BD;--cyan:#8FD0FF;--on-cyan:#080A12;--gold:#D9A441;--gold-bg:rgba(217,164,65,.13);--radius:10px;--radius-sm:6px;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);--sans:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Consolas,monospace}
+    html[data-theme="light"]{color-scheme:light;--bg:#F2F7F6;--surface:#FFFFFF;--surface-raised:#E7F0EF;--line:#C8D9D7;--ink:#18343A;--muted:#526B70;--cyan:#126B72;--on-cyan:#FFFFFF;--gold:#865B0A;--gold-bg:#FFF5DE;--shadow:0 1px 2px rgba(24,52,58,.06),0 10px 26px -16px rgba(24,52,58,.24)}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;scroll-padding-top:18px}
+    body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+    a{color:inherit}
+    button,input,select{font:inherit}
+    button{color:inherit}
+    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:4px}
+    .skip{position:absolute;left:12px;top:-100px;z-index:10;background:var(--cyan);color:var(--bg);padding:10px}
+    .skip:focus{top:12px}
+    .shell{min-height:100vh;display:grid;grid-template-columns:238px minmax(0,1fr)}
+    .sidebar{position:sticky;top:0;height:100vh;padding:25px 16px 18px;border-right:1px solid color-mix(in srgb,var(--ink) 14%,transparent);background:var(--surface);display:flex;flex-direction:column;gap:28px}
+    .brand{display:flex;align-items:center;gap:12px;text-decoration:none;padding:0 9px}
+    .brand img{width:39px;height:39px;object-fit:contain}
+    .brand b{display:block;font-size:17px;letter-spacing:.11em}
+    .brand small{display:block;color:var(--muted);font-size:11px}
+    .brand--wide img{width:100%;height:auto;max-width:204px}
+    .nav-label,.eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+    .nav-label{padding:0 10px;margin:0 0 8px}
+    .nav{display:grid;gap:4px}
+    .nav a{min-height:44px;display:flex;align-items:center;gap:12px;padding:9px 11px;text-decoration:none;color:var(--muted);border:1px solid transparent;border-radius:5px}
+    .nav a:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+    .nav a[aria-current="page"]{color:var(--cyan);background:color-mix(in srgb,var(--cyan) 9%,transparent);border-color:color-mix(in srgb,var(--cyan) 27%,transparent)}
+    .nav-mark{width:19px;text-align:center;color:var(--cyan);font:600 11px var(--mono)}
+    .side-note{margin-top:auto;padding:13px;border-top:1px solid color-mix(in srgb,var(--ink) 14%,transparent);color:var(--muted);font-size:12px}
+    .side-note strong{display:block;color:var(--ink);font-size:13px}
+    .main{min-width:0;width:min(100%,1540px);margin-inline:auto;padding:20px clamp(18px,3vw,46px) 42px}
+    .mobile-top{display:none}
+    .round-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-height:42px;padding-bottom:14px;border-bottom:1px solid color-mix(in srgb,var(--ink) 12%,transparent);color:var(--muted);font-size:13px}
+    .round-bar strong{color:var(--ink)}
+    .round-spacer{flex:1}
+    .mock-tag{color:var(--gold);font-size:12px}
+    .theme-toggle,.menu-toggle{min-height:38px;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:transparent;cursor:pointer}
+    .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:22px 0 18px}
+    .page-head h1{margin:4px 0;font-size:clamp(28px,3vw,38px);line-height:1.15;letter-spacing:-.035em;text-wrap:balance}
+    .page-head p{max-width:760px;margin:8px 0 0;color:var(--muted)}
+    .button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 13px;border:1px solid var(--cyan);border-radius:4px;background:var(--cyan);color:var(--bg);font-weight:700;text-decoration:none;cursor:pointer}
+    .button:hover{filter:brightness(1.04)}
+    .button.secondary{border-color:var(--line);background:transparent;color:var(--ink)}
+    .button.quiet{border-color:var(--line);background:var(--surface-raised);color:var(--ink)}
+    .button:disabled{opacity:.48;cursor:not-allowed;filter:none}
+    .notice{padding:12px 14px;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--muted)}
+    .notice strong{color:var(--ink)}
+    .notice--review{border-left:3px solid var(--gold)}
+    .notice p{margin:4px 0 0}
+    .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 8px}
+    .metric{min-width:0;padding:13px 15px;border:1px solid var(--line);border-radius:5px;background:var(--surface)}
+    .metric span{display:block;color:var(--muted);font-size:12px}
+    .metric strong{display:block;margin-top:5px;font:600 clamp(17px,2vw,22px)/1.3 var(--mono);overflow-wrap:anywhere}
+    .summary-note{margin:0 0 18px;color:var(--muted);font-size:12px}
+    .review-tools{display:grid;grid-template-columns:minmax(180px,.9fr) minmax(220px,1.35fr) minmax(155px,.8fr) minmax(165px,.8fr);gap:12px;align-items:end;margin:24px 0 14px}
+    .field{display:grid;gap:6px;min-width:0}
+    .field label{font-size:12px;color:var(--muted);font-weight:700}
+    .field input,.field select{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--ink)}
+    .field select option{background:var(--surface);color:var(--ink)}
+    .scenario-hint{margin:6px 0 0;color:var(--muted);font-size:11px}
+    .area-tabs{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:4px 0 13px;border-bottom:1px solid var(--line)}
+    .area-tabs button{min-height:39px;padding:7px 11px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--muted);cursor:pointer}
+    .area-tabs button[aria-pressed="true"]{border-color:var(--cyan);background:color-mix(in srgb,var(--cyan) 10%,transparent);color:var(--ink)}
+    .area-tabs button span{margin-left:5px;color:var(--cyan);font:12px var(--mono)}
+    .catalog-count{min-height:26px;margin:10px 0;color:var(--muted);font-size:13px}
+    .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+    .card{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:5px;background:var(--surface);display:flex;flex-direction:column}
+    .card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--surface-raised)}
+    .card-body{display:flex;flex:1;flex-direction:column;padding:14px}
+    .card-tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:9px}
+    .tag{display:inline-flex;align-items:center;min-height:25px;padding:3px 8px;border:1px solid var(--line);border-radius:3px;color:var(--muted);font-size:11px;line-height:1.3}
+    .tag--proposal{border-color:var(--gold);color:var(--gold)}
+    .tag--active{border-color:var(--cyan);color:var(--cyan)}
+    .tag--pending{border-color:var(--gold);color:var(--gold)}
+    .card h2{margin:0;font-size:18px;line-height:1.3;text-wrap:balance}
+    .benefit{margin:8px 0 6px;color:var(--cyan);font-weight:700}
+    .description{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+    .card-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:auto;padding-top:16px}
+    .card-bottom small{display:block;color:var(--muted);font-size:11px}
+    .price{font:600 16px/1.4 var(--mono)}
+    .card-bottom .button{flex:0 0 auto;min-height:38px;padding:7px 10px;font-size:13px}
+    .state-card{grid-column:1/-1;min-height:170px;display:grid;place-content:center;justify-items:center;gap:8px;padding:24px;border:1px dashed var(--line);border-radius:5px;text-align:center;color:var(--muted)}
+    .state-card strong{color:var(--ink);font-size:17px}
+    .state-card p{max-width:600px;margin:0}
+    .state-card progress{width:min(260px,100%);accent-color:var(--cyan)}
+    .state-card button{margin-top:8px}
+    .state-card[role="alert"]{border-style:solid;border-color:var(--gold)}
+    .page-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:28px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+    .page-footer nav{display:flex;gap:14px;flex-wrap:wrap}
+    .page-footer a{color:var(--cyan)}
+    dialog{width:min(720px,calc(100vw - 28px));max-height:min(88vh,900px);padding:0;overflow:auto;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
+    dialog::backdrop{background:color-mix(in srgb,#081321 78%,transparent)}
+    .dialog-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);background:var(--surface)}
+    .dialog-head p{margin:0;color:var(--muted);font-size:12px}
+    .icon-button{width:40px;height:40px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink);font-size:21px;line-height:1;cursor:pointer}
+    .detail-image{display:block;width:100%;max-height:300px;aspect-ratio:16/9;object-fit:cover;background:var(--surface-raised)}
+    .dialog-content{padding:18px}
+    .dialog-content h2{margin:2px 0 8px;font-size:25px;line-height:1.2;text-wrap:balance}
+    .dialog-content h3{margin:18px 0 7px;font-size:15px}
+    .dialog-content>p{color:var(--muted)}
+    .detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}
+    .detail-cell{min-width:0;padding:11px;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+    .detail-cell dt{color:var(--muted);font-size:11px}
+    .detail-cell dd{margin:4px 0 0;font-weight:600;overflow-wrap:anywhere}
+    .detail-list{margin:6px 0;padding-left:19px;color:var(--muted)}
+    .detail-list li+li{margin-top:5px}
+    .history-row{margin-top:8px;padding:11px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--muted);font-size:13px}
+    .history-row strong{color:var(--ink)}
+    .history-row p{margin:4px 0 0}
+    .scope-picker{margin-top:14px}
+    .scope-picker select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--ink)}
+    .scope-text{margin:14px 0;padding:10px 12px;border-left:2px solid var(--cyan);background:var(--surface);color:var(--muted);font-size:13px}
+    .actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:18px}
+    .dialog-content .validation{min-height:20px;margin:8px 0 0;color:var(--gold);font-size:13px}
+    .toast{position:fixed;right:18px;bottom:18px;z-index:3;max-width:min(440px,calc(100vw - 36px));padding:13px 16px;border:1px solid var(--cyan);border-radius:5px;background:var(--surface);color:var(--ink);box-shadow:0 8px 30px color-mix(in srgb,#081321 35%,transparent)}
+    .toast[hidden]{display:none}
+    html[data-theme="light"] .sidebar{background:var(--surface-raised)}
+    html[data-theme="light"] .state-card{background:var(--surface)}
+    html[data-theme="light"] .field input,html[data-theme="light"] .field select,html[data-theme="light"] .scope-picker select{background:var(--surface)}
+    @media(max-width:1100px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.review-tools{grid-template-columns:1fr 1fr}.scenario-field{grid-column:1/-1}}
+    @media(max-width:760px){.shell{display:block}.sidebar{position:static;width:100%;height:auto;padding:10px 14px;border-right:0;border-bottom:1px solid var(--line);gap:10px}.desktop-brand{display:none}.mobile-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.brand{padding:0}.brand img{width:32px;height:32px}.brand b{font-size:14px}.brand small{font-size:10px}.nav-wrap{display:none}.sidebar[data-open="true"] .nav-wrap{display:block}.nav-label{margin:4px 0}.nav{grid-template-columns:repeat(3,minmax(0,1fr))}.nav a{justify-content:center;gap:6px;padding:8px 4px;font-size:12px}.side-note{display:none}.main{padding:14px 14px 30px}.page-head{align-items:flex-start;flex-direction:column}.page-head>.button{width:100%}.round-bar{gap:8px;font-size:11px}.round-spacer{display:none}.mock-tag{width:100%}.review-tools{grid-template-columns:1fr}.scenario-field{grid-column:auto}.card-bottom{align-items:stretch;flex-direction:column}.card-bottom .button{width:100%}}
+    @media(max-width:480px){.cards{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr;gap:7px}.metric{padding:10px}.metric strong{font-size:16px}.area-tabs{gap:6px}.area-tabs button{flex:1 1 calc(50% - 6px);padding-inline:7px}.detail-grid{grid-template-columns:1fr}.dialog-content{padding:14px}.dialog-content h2{font-size:21px}.dialog-head{padding:11px 14px}.actions{display:grid;grid-template-columns:1fr}.actions .button{width:100%}.page-footer{align-items:flex-start;flex-direction:column}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
+  </style>
+  <style>
+    .metric,.card,dialog{border-radius:var(--radius);box-shadow:var(--shadow)}
+    .state-card{border-radius:var(--radius)}
+    .detail-cell,.history-row{border-radius:var(--radius-sm)}
+    .button,.area-tabs button,.icon-button,.theme-toggle,.menu-toggle{border-radius:var(--radius-sm)}
+    .field input,.field select,.field textarea,.scope-picker select,input[type="text"],input[type="number"],input[type="email"],input[type="password"],input[type="search"],input[type="date"],input[type="datetime-local"],input[type="url"],select,textarea{min-height:44px;padding:9px 12px;border-radius:var(--radius-sm);background:var(--bg);color:var(--ink);border-color:var(--line)}
+    input[type="number"]{font-family:var(--mono);font-variant-numeric:tabular-nums}
+    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+    input:focus-visible,select:focus-visible,textarea:focus-visible{border-color:var(--cyan)}
+    input:hover:not(:disabled):not([aria-invalid="true"]),select:hover:not(:disabled):not([aria-invalid="true"]),textarea:hover:not(:disabled):not([aria-invalid="true"]){border-color:color-mix(in srgb,var(--cyan) 62%,var(--line))}
+    input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
+    input:disabled,select:disabled,textarea:disabled{background:var(--surface-raised);color:var(--muted);border-color:var(--line);cursor:not-allowed;opacity:1}
+    input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="true"],input:invalid,select:invalid,textarea:invalid{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 7%,var(--surface))}
+    select option:checked{background:var(--cyan);color:var(--on-cyan)}
+    select option:disabled{color:var(--muted)}
+    .button:disabled{border-color:var(--line);background:var(--surface-raised);color:var(--muted);opacity:1;cursor:not-allowed;filter:none}
+    .button:not(.secondary):not(.quiet):not(:disabled){color:var(--on-cyan)}
+  </style>
+  <script src="./catalog-data.js" defer></script>
+  <script src="./app.js?v=15" defer></script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+  <div class="shell">
+    <aside class="sidebar" data-sidebar>
+      <div class="mobile-top">
+        <a class="brand" href="../painel-geral.html" aria-label="ORION, voltar ao painel geral"><img src="../../../static/img/orion-emblem.png" alt=""><span><b>ORION</b><small>Simulador gerencial</small></span></a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-wrap" data-menu-toggle>Menu</button>
+      </div>
+      <a class="brand brand--wide desktop-brand" href="../painel-geral.html"><img src="../../../static/img/orion-logo-horizontal.png" alt="ORION — Simulador Gerencial Acadêmico" width="2048" height="683"></a>
+      <div class="nav-wrap" id="nav-wrap">
+        <p class="nav-label">Visão da equipe</p>
+        <nav class="nav" aria-label="Navegação do simulador">
+          <a href="../painel-geral.html"><span class="nav-mark">01</span>Painel geral</a>
+          <a href="../telas-para-aprovacao.html"><span class="nav-mark">02</span>Decisões da rodada</a>
+          <a href="../telas-para-aprovacao.html"><span class="nav-mark">03</span>Investimentos</a>
+          <a href="./index.html" aria-current="page"><span class="nav-mark">04</span>Aprimoramentos</a>
+          <a href="../telas-para-aprovacao.html"><span class="nav-mark">05</span>Resultados e ranking</a>
+        </nav>
+      </div>
+      <div class="side-note"><strong>Equipe Vega · demonstração</strong>Dados e estados fictícios. Esta tela não altera partidas nem envia decisões.</div>
+    </aside>
+
+    <main class="main" id="conteudo">
+      <div class="round-bar"><span><strong>Turma 2026.2</strong> · Equipe Vega</span><span>Rodada <strong data-round-number>5 de 8</strong></span><span class="round-spacer"></span><span class="mock-tag" data-round-state>Protótipo visual · sem contratação real</span><button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false">Tema claro</button></div>
+      <header class="page-head">
+        <div><p class="eyebrow">Fábrica / Investimentos</p><h1>Aprimoramentos industriais</h1><p>Compare o custo, o escopo e as condições de cada projeto. Os aprimoramentos complementam — não substituem — as decisões existentes.</p></div>
+        <a class="button secondary" href="../painel-geral.html">Voltar à fábrica</a>
+      </header>
+      <section class="notice notice--review" aria-label="Aviso sobre o protótipo"><strong>Revisão visual · 11 regras atuais e 4 propostas v2</strong><p>Valores, estados e histórico são demonstrativos. As quatro propostas não estão implementadas. Confirmações são apenas simulações locais; nenhum POST é enviado.</p></section>
+
+      <section class="metrics" aria-label="Resumo de investimentos da demonstração">
+        <article class="metric"><span>Capital disponível · exemplo</span><strong data-cash>—</strong></article>
+        <article class="metric"><span>Valor em projetos · exemplo</span><strong data-committed>—</strong></article>
+        <article class="metric"><span>Projetos ativos</span><strong data-active>—</strong></article>
+        <article class="metric"><span>Em implantação</span><strong data-pending>—</strong></article>
+      </section>
+      <p class="summary-note">Aquisição hipotética dos 15 itens: <strong data-catalog-total>—</strong>. Total sem manutenção, folha ou treinamentos; confira a discriminação por projeto nas fichas.</p>
+
+      <section class="review-tools" aria-label="Pesquisa e filtros">
+        <div class="field scenario-field"><label for="scenario">Estado visual de demonstração</label><select id="scenario">
+          <option value="standard">Padrão · rodada aberta</option>
+          <option value="low-cash">Saldo insuficiente</option>
+          <option value="people-disabled">Módulo Pessoas desabilitado</option>
+          <option value="line-b-disabled">Linha B desabilitada</option>
+          <option value="round-closed">Rodada encerrada</option>
+          <option value="read-only">Histórico · somente leitura</option>
+          <option value="empty">Catálogo vazio</option>
+          <option value="loading">Carregamento de demonstração</option>
+          <option value="error">Erro de demonstração</option>
+        </select><p class="scenario-hint">Seletor de cenários fictícios para revisão; não consulta a aplicação.</p></div>
+        <div class="field"><label for="search">Buscar no catálogo</label><input id="search" type="search" placeholder="Nome, benefício ou descrição" autocomplete="off"></div>
+        <div class="field"><label for="status-filter">Situação</label><select id="status-filter"><option value="all">Todas as situações</option><option value="Disponível">Disponível</option><option value="Ativo">Ativo</option><option value="Em implantação">Em implantação</option><option value="Indisponível">Indisponível</option><option value="Proposta v2">Proposta v2</option></select></div>
+      </section>
+      <div class="field"><label for="area-filter">Setor</label><select id="area-filter" aria-label="Filtrar por setor"></select></div>
+      <p class="catalog-count" data-catalog-count role="status" aria-live="polite"></p>
+      <section class="cards" data-cards aria-label="Catálogo de aprimoramentos"></section>
+
+      <footer class="page-footer"><span>Protótipo local · dados fictícios · regras propostas não aplicadas</span><nav aria-label="Outros protótipos"><a href="../painel-geral.html">Painel aprovado</a><a href="../telas-para-aprovacao.html">Galeria de telas</a><a href="./README.md">Notas da revisão</a></nav></footer>
+    </main>
+  </div>
+  <dialog id="project-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description"><div data-dialog-content></div></dialog>
+  <div class="toast" data-toast role="status" aria-live="polite" hidden></div>
+</body>
+</html>
