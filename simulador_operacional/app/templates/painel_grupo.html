@@ -32,7 +32,7 @@
     </div>
 {% else %}
     <div class="o-head">
-        <div class="o-head__row">
+        <div class="o-head__row{% if rodadas_disponiveis or not somente_decisoes %} o-head__row--filters{% endif %}">
             <div>
                 <h1>{% if somente_decisoes %}Decisões por rodada{% else %}Painel geral{% endif %}{% if grupo %} · {{ grupo.nome }}{% endif %}</h1>
                 <p class="o-head__sub">{% if somente_decisoes %}Registre, confira e envie as decisões oficiais antes do fechamento da rodada.{% else %}Acompanhe a situação da fábrica e abra as decisões quando a equipe estiver pronta.{% endif %}</p>
@@ -533,6 +533,30 @@
                 equipe assume os custos e a multa do §11.2.
             </p>
             {% endif %}
+            {% if not revisao_historica %}
+            <ul class="o-review-checklist" aria-label="Checklist antes de enviar">
+                <li class="{% if rodada_ativa %}is-ready{% else %}is-attention{% endif %}">
+                    <strong>Janela de envio</strong>
+                    <span>{% if rodada_ativa %}Aberta{% else %}Sem rodada aberta{% endif %}</span>
+                    <small>{% if rodada_ativa %}Rodada {{ rodada_ativa.numero }}{% else %}Aguarde o professor abrir uma rodada{% endif %}</small>
+                </li>
+                <li class="{% if pode_submeter %}is-ready{% else %}is-attention{% endif %}">
+                    <strong>Responsável</strong>
+                    <span>{% if pode_submeter %}Você pode enviar{% else %}Apenas o CEO envia{% endif %}</span>
+                    <small>{% if ceo_rodada %}CEO: {{ ceo_rodada.nome_usuario }}{% else %}CEO da rodada ainda não definido{% endif %}</small>
+                </li>
+                <li class="{% if compras_mp or producoes or envios or investimentos or pesquisas_rodada or treinamento or projeto_nesta_rodada or projetos_setoriais_nesta_rodada %}is-ready{% else %}is-attention{% endif %}">
+                    <strong>Plano da rodada</strong>
+                    <span>{% if compras_mp or producoes or envios or investimentos or pesquisas_rodada or treinamento or projeto_nesta_rodada or projetos_setoriais_nesta_rodada %}Decisões registradas{% else %}Nenhuma decisão registrada{% endif %}</span>
+                    <small>{% if compras_mp or producoes or envios or investimentos or pesquisas_rodada or treinamento or projeto_nesta_rodada or projetos_setoriais_nesta_rodada %}Confira os itens na tabela abaixo{% else %}Confirme que o plano vazio é intencional{% endif %}</small>
+                </li>
+                <li class="{% if submissao_realizada %}is-complete{% elif permite_edicao %}is-ready{% else %}is-attention{% endif %}">
+                    <strong>Submissão</strong>
+                    <span>{% if submissao_realizada %}Enviada e bloqueada{% elif permite_edicao %}Pronta para revisão{% else %}Indisponível{% endif %}</span>
+                    <small>O envio encerra a edição desta rodada</small>
+                </li>
+            </ul>
+            {% endif %}
             {% comment %}
                 A conferência mostrava "12 registro(s) disponível(is)" -- um
                 número que não se confere. Aqui está cada decisão da rodada,
@@ -605,7 +629,7 @@
                             <td class="num" data-label="Valor">R$ {{ projeto_nesta_rodada.custo_aquisicao|floatformat:2 }}</td>
                         </tr>
                         {% endif %}
-                        {% if not compras_mp and not producoes and not envios and not investimentos and not pesquisas_rodada and not treinamento and not projeto_nesta_rodada %}
+                        {% if not compras_mp and not producoes and not envios and not investimentos and not pesquisas_rodada and not treinamento and not projeto_nesta_rodada and not projetos_setoriais_nesta_rodada %}
                         <tr>
                             <td colspan="3">
                                 <div class="o-empty o-empty--center">
@@ -624,7 +648,7 @@
                 aqui não eram lidos por regra nenhuma.
             {% endcomment %}
             {% if not revisao_historica %}
-            <form method="post">
+            <form method="post" data-submit-confirm data-empty-submission="{% if not compras_mp and not producoes and not envios and not investimentos and not pesquisas_rodada and not treinamento and not projeto_nesta_rodada and not projetos_setoriais_nesta_rodada %}true{% else %}false{% endif %}">
                 {% csrf_token %}
                 <button type="submit" name="enviar_decisao" class="o-btn o-btn--primary" {% if not permite_edicao %}disabled{% endif %}>
                     Enviar submissão{% if rodada_ativa %} da rodada {{ rodada_ativa.numero }}{% endif %}
@@ -643,6 +667,14 @@
         </section>
 
     </div>
+    {% if permite_edicao %}
+    <aside class="o-review-cta" aria-label="Atalho para a revisão final">
+        <div class="o-review-cta__inner">
+            <p class="o-review-cta__note">Confira as decisões antes de encerrar a rodada.</p>
+            <a class="o-btn o-btn--primary" href="#etapa-revisao">Revisar e enviar</a>
+        </div>
+    </aside>
+    {% endif %}
     {% endif %}
 {% endif %}
 {% endblock %}

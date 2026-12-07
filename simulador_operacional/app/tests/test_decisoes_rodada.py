@@ -170,6 +170,14 @@ class DecisoesDaRodadaCorrenteTest(TestCase):
 
         self.assertContains(resposta, "Nenhuma decisão registrada nesta rodada.")
 
+    def test_a_revisao_explica_bloqueio_e_oferece_atalho_persistente(self):
+        resposta = self.client.get(reverse("decisoes_rodada"))
+
+        self.assertContains(resposta, 'aria-label="Checklist antes de enviar"')
+        self.assertContains(resposta, "Nenhuma decisão registrada")
+        self.assertContains(resposta, "data-submit-confirm")
+        self.assertContains(resposta, "Revisar e enviar")
+
 
 @override_settings(MIGRATION_MODULES={"app": None}, SECURE_SSL_REDIRECT=False)
 class SubmissaoSemTextoTest(TestCase):
