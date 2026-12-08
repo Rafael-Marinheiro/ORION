@@ -68,8 +68,8 @@ docker compose run --rm web python manage.py test app --settings=simulador_opera
 2. `_documentação/MD/` — a especificação do Dr. Pio Marinheiro, extraída dos
    `.docx` com tabelas preservadas e as 23 fórmulas que eram imagens já
    transcritas. É a especificação real.
-3. `docs/BACKLOG.md` — **histórico, não use para decidir escopo.** Os status
-   `CONCLUIDO` lá refletem entrega de sprint, não conformidade.
+3. `docs/RATIFICACOES_PENDENTES.md` — o que ainda depende de decisão do
+   Dr. Pio ou do Rafael, com o que o documento diz e o que o sistema faz.
 
 Na matriz da seção 4, `CONFORME` significa implementado **com teste
 passando** — e é esse o estado atual de tudo. Mantenha o critério: não marque
@@ -134,6 +134,19 @@ Prioridade, de cima para baixo:
   resolver `GameConfig.capacidade_maquina = 100`, decidir o destino de
   `services/vendas.py` (hoje só usado por teste), consertar a trilha principal
   de migrations e subir a catraca dos gates.
+
+Herdados do `tasks/todo.md`, removido em 08/12/2026 por ser um plano com
+todos os itens concluídos. Estes três nunca saíram de aberto:
+
+- **Domínios de e-mail no cadastro** — não há lista de domínios permitidos em
+  nenhum documento. O bloqueio automático espera essa lista; hoje o cadastro
+  aceita qualquer endereço.
+- **Senha do professor e ensaio de ambiente** — a senha é definida pelo
+  responsável técnico, e o ensaio de navegador/rede/rodada curta do runbook
+  roda antes da presença dos alunos. Teste automatizado não substitui.
+- **Escopo posterior** — personalização de máquinas e estoques iniciais, API
+  administrativa como alternativa às telas, e teste de carga da turma. O
+  cenário aprovado usa os padrões da RN-02 e as telas web.
 
 Dois pontos de análise que estão registrados no guia e continuam abertos:
 

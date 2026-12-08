@@ -10,6 +10,9 @@ nao se ve: os codigos aposentados continuam valendo para quem os comprou.
 
 from datetime import timedelta
 from decimal import Decimal
+from pathlib import Path
+
+from django.conf import settings
 
 from django.test import TestCase
 from django.utils import timezone
@@ -277,3 +280,34 @@ class CapacitacaoTecnicaTest(BaseV2):
             Decimal("70"), Decimal("0.70"), True, {Setor.TREINAMENTO: object()}, None,
         )
         self.assertEqual(resultado["ajuste_treinamento"], 7)
+
+
+class ArteDosAprimoramentosTest(TestCase):
+    """Todo aprimoramento declarado com arte tem o arquivo no disco.
+
+    Em 08/12/2026 quatro nao tinham: `COM_ARTE` ja listava os doze do
+    catalogo v2, mas `dosagem_inteligente`, `armazenagem_regional`,
+    `valorizacao` e `capacitacao_tecnica` nunca foram copiados para
+    `static/img/melhorias/`. A tela servia quatro imagens quebradas e a
+    suite passava -- ela contava cartoes, nao arquivos.
+    """
+
+    PASTA = Path(settings.BASE_DIR).parent / "static" / "img" / "melhorias"
+
+    def test_cada_codigo_com_arte_tem_o_webp(self):
+        from app.services.melhorias_fabrica import COM_ARTE
+
+        faltando = [s.value for s in COM_ARTE if not (self.PASTA / f"{s.value}.webp").exists()]
+        self.assertEqual(faltando, [], f"sem arte em static/img/melhorias/: {faltando}")
+
+    def test_nao_sobra_arte_sem_dono(self):
+        """Arte de codigo que ninguem renderiza e peso morto no deploy.
+
+        O template so emite <img> para `item.tem_arte`, isto e, para
+        `COM_ARTE`. Um .webp fora dessa lista nunca chega ao navegador.
+        """
+        from app.services.melhorias_fabrica import COM_ARTE
+
+        esperados = {s.value for s in COM_ARTE}
+        orfas = sorted(p.name for p in self.PASTA.glob("*.webp") if p.stem not in esperados)
+        self.assertEqual(orfas, [], f"arte sem aprimoramento correspondente: {orfas}")

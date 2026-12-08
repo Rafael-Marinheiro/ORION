@@ -1,19 +1,21 @@
 # Guia de Implementação ORION
 
 Documento único de referência para levar o simulador à conformidade com a
-especificação. Substitui `SPRINTS.md` e `docs/BACKLOG.md` como fonte de
-verdade sobre o que está feito — os dois continuam no repositório como
-histórico, mas não devem ser consultados para decidir o que falta.
+especificação. É a fonte de verdade sobre o que está feito. O `SPRINTS.md`
+e o `docs/BACKLOG.md`, que este guia substituiu, foram removidos em
+08/12/2026: ficaram com status desatualizados que induziam a erro. Quem
+precisar deles encontra-os no histórico do Git.
 
 Última auditoria de prontidão: **2026-09-20** (RN-01/RN-02 e fluxo de primeira turma).
-Ver `docs/AUDITORIA_REGRAS_INICIAIS.md`, `docs/BASE_REGIONAL.md` e `tasks/todo.md`
-para evidências e limites desta verificação; as outras seções preservam o histórico.
+Ver `docs/AUDITORIA_REGRAS_INICIAIS.md` e `docs/BASE_REGIONAL.md` para
+evidências e limites desta verificação; as outras seções preservam o histórico.
 
 ---
 
 ## 1. Por que este documento existe
 
-O `docs/BACKLOG.md` declarava os 14 itens como `CONCLUIDO`. A auditoria de
+O `docs/BACKLOG.md` (removido em 08/12/2026, no histórico do Git)
+declarava os 14 itens como `CONCLUIDO`. A auditoria de
 2026-09-18 conferiu cada regra da especificação contra o código e encontrou
 itens marcados como concluídos que estão divergentes, incompletos ou que
 quebravam em execução.
@@ -1672,7 +1674,7 @@ ativação por turma, congelamento da configuração, sigilo e efeito contábil.
 ## 5. Backlog priorizado
 
 IDs no formato `ORION-C-nn` (C de conformidade), para não colidir com os IDs
-antigos do `docs/BACKLOG.md`.
+antigos do extinto `docs/BACKLOG.md`.
 
 ### P0 — decisões que destravam o resto
 
@@ -1877,8 +1879,6 @@ docker compose run --rm web sh -c "pip install -q coverage==7.6.1; coverage run 
 |---|---|
 | `_documentação/TXT/` | Especificação. Fonte da verdade. |
 | `docs/GUIA_IMPLEMENTACAO.md` | Este arquivo. O que falta e em que ordem. |
-| `docs/BACKLOG.md` | Histórico. Status não confiável — ver seção 1. |
-| `SPRINTS.md` | Histórico. Desatualizado. |
 | `docs/RELEASE_CHECKLIST.md` | Passos de release. Ativo. |
 | `docs/RUNBOOK_OPERACAO.md` | Operação. Ativo. |
 
@@ -1905,4 +1905,5 @@ docker compose run --rm web sh -c "pip install -q coverage==7.6.1; coverage run 
 
 Esta evidência permite iniciar um ensaio funcional acompanhado com os padrões
 RN-02. Não certifica nota pedagógica, carga, customização da planta ou publicação
-em produção. As decisões pendentes e tarefas posteriores estão em `tasks/todo.md`.
+em produção. As decisões pendentes estão em `docs/RATIFICACOES_PENDENTES.md`
+e o que falta fazer, em `docs/HANDOFF_SESSAO.md`.

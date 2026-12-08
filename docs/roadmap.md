@@ -1,28 +1,15 @@
 # Roadmap
 
-Este documento descreve as próximas etapas para evoluir o simulador como
-ferramenta de aprimoramento das habilidades de administração e tomada de
-decisão.
+Arquivo vivo: a caixa de sugestões (`/feedback/`) acrescenta uma linha ao
+final deste documento a cada envio. Ver `FeedbackView` em `app/views.py` e
+`ROADMAP_FILE` em `settings.py`.
 
-## Melhorias Planejadas
-- **Simulação de mercado e concorrência** com agentes competidores e
-  indicadores econômicos dinâmicos.
-- **Módulo de planejamento estratégico** permitindo definição de objetivos,
-  alocação de recursos e análise de cenários.
-- **Relatórios financeiros detalhados** (DRE, balanço, fluxo de caixa) com
-  análise de KPIs e alertas automáticos.
-- **Eventos de risco e regulamentação** que exijam decisões rápidas sobre
-  mitigação e compliance.
-- **Gestão de pessoas e produtividade** incluindo contratação, treinamento e
-  impacto no desempenho.
-
-## Integrações Desejadas
-- APIs de dados econômicos e financeiros para alimentar o mercado virtual.
-- Conectores com ERPs/BI para importar ou exportar dados de desempenho.
-- Integração com plataformas de e-learning para acompanhar evolução dos
-  participantes.
-- Suporte a dashboards externos para visualização avançada.
+O que havia aqui de "melhorias planejadas" foi removido em 08/12/2026: a
+lista era de 18/09/2026 e descrevia como futuro o que já está em produção
+— DRE e fluxo de caixa, eventos de risco, gestão de pessoas e treinamento,
+planejamento por rodada. O que de fato falta está em
+`docs/HANDOFF_SESSAO.md` (backlog) e `docs/RATIFICACOES_PENDENTES.md`.
 
 ## Sugestões de Usuários
-Sugestões registradas automaticamente via formulário abaixo.
 
+Sugestões registradas automaticamente via formulário.

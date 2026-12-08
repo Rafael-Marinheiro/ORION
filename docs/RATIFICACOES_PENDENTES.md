@@ -330,6 +330,24 @@ Não há teste separado.
 65% a 80% — que é exatamente a faixa de bônus máximo da curva de carga —
 premia a mesma coisa duas vezes de propósito?
 
+**Achado de 08/12/2026 — a faixa é inalcançável no início do jogo.** Na turma
+simulada de oito equipes, a carga medida ficou em **1,1%** em todas as
+rodadas fechadas, e o programa nunca pagou os +2 pontos. A causa não é o
+código, que está testado e correto: encher as três linhas na capacidade do
+§13.4 (3.000 A + 1.500 B + 800 C por rodada) consome **R$ 14.024.000** de
+matéria-prima, contra os **R$ 1.000.000** de capital inicial do §5. A equipe
+só consegue comprar insumo para cerca de 1% da capacidade nominal, então a
+carga não chega nem aos 50% em que a curva do §13 começa a pagar.
+
+Duas regras ficam inertes junto: o `ajuste_carga` da curva de satisfação,
+sempre 0, e as estações ergonômicas, que só recuperam `ajuste_carga`
+negativo. É o mesmo descompasso de escala já registrado no **B12** do
+`docs/HANDOFF_SESSAO.md`, onde o mercado do §9.1 é 37× a planta do §13.4.
+
+**Pergunta adicional:** a faixa de 65–80% deve ser recalibrada para a carga
+que a equipe de fato alcança, ou a premissa é que ela só se torne alcançável
+em rodadas adiantadas, depois de o caixa crescer?
+
 ## 13. Centro de capacitação técnica — ⏳ AGUARDANDO
 
 **O que o sistema faz:** o treinamento por rodada passa de R$ 12.000 para
