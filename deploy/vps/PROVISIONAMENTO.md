@@ -133,9 +133,22 @@ docker compose -p orion exec web python manage.py seed_jogo_simulado
 ### 8. Backup — não esquecer
 
 O cron das 03:00 só faz backup do ARPI. O RNF-06 do ORION pede backup diário.
-Acrescentar o dump do Postgres do ORION ao mesmo script, ou criar um cron
-próprio, e **conferir o objeto mais recente no destino**, não apenas a
-existência do cron.
+
+**Feito em 08/12/2026**: `deploy/vps/run-backup-cron.sh` faz dump do Postgres,
+confere a integridade com `pg_restore --list`, cifra o `.env.prod` e arquiva o
+volume `orion_media`, enviando tudo para `s3backup:arpi-imob-prod/backups/orion`.
+O cron roda às 03:10, e não às 03:00, para não disputar disco e link com o
+backup do ARPI:
+
+```cron
+10 3 * * * RCLONE_CONFIG=/root/.config/rclone/rclone.conf bash /opt/orion/deploy/vps/run-backup-cron.sh >> /var/log/orion-backup.log 2>&1
+```
+
+Primeira execução conferida no destino: `orion-db`, `orion-env` e `orion-media`
+com o mesmo carimbo de hora. O script usa `rclone copy` arquivo a arquivo e
+nunca `rclone sync`: a credencial não tem `s3:ListBucket` no raiz do bucket, e é
+isso que faz o passo de storage do ARPI falhar toda noite — problema do ARPI,
+ainda aberto.
 
 ## Verificação depois de publicar
 
