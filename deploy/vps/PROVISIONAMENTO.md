@@ -41,8 +41,23 @@ O `orionsimulador.com.br` está hoje nos nameservers padrão do registro.br
 (`a.auto.dns.br`, `b.auto.dns.br`) e sem registro A.
 
 1. Adicionar o domínio na Cloudflare; ela devolve dois nameservers.
+   **Feito em 08/12/2026**: zona criada no plano Free, conta
+   `d1a4a02d06443b5740aaf6382ccec45c`. Os registros MX, SPF e DMARC que já
+   existiam no registro.br foram importados, então o e-mail do domínio não
+   quebra na troca. Nameservers atribuídos:
+
+   ```
+   eve.ns.cloudflare.com
+   sam.ns.cloudflare.com
+   ```
+
 2. No registro.br, trocar para "utilizar outros servidores DNS" e informar os
-   dois nomes da Cloudflare. A propagação costuma levar de minutos a horas.
+   dois nomes acima, removendo `a.auto.dns.br` e `b.auto.dns.br`. Se o DNSSEC
+   estiver ligado no registro.br, desligá-lo antes. A propagação costuma levar
+   de minutos a horas; a zona na Cloudflare só sai de "Pending" depois dela, e
+   **o certificado de origem do passo 2 só pode ser emitido com a zona ativa**
+   (a tentativa em 08/12/2026 falhou com "Failed to validate requested
+   hostname").
 3. Na Cloudflare, criar os registros com o **proxy ligado** (nuvem laranja):
    - `A` `orionsimulador.com.br` → `129.121.37.0`
    - `CNAME` `www` → `orionsimulador.com.br`
