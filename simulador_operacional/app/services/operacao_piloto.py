@@ -24,8 +24,10 @@ from app.parametros import CUSTO_ARMAZENAGEM_PERCENT, OPERADORES_POR_MAQUINA
 from app.services.estoque_praca import estoque_na_praca
 from app.services.investimentos import impedimento_para_investir
 from app.services.melhorias_fabrica import (
-    GANHO_TROCA, MAQUINAS_CELULA, MELHORIAS, PONTOS_CENTRO, PROTECAO_ERGONOMIA,
-    PROTECAO_FALHA, Setor, afeta_linha, ganho, operadores_da_reserva, projetos_novos_ativos,
+    CARGA_VALORIZACAO, CUSTO_TREINAMENTO_CAPACITADO, DESCONTO_ARMAZENAGEM_REGIONAL,
+    GANHO_TROCA, MAQUINAS_CELULA, MELHORIAS, PONTOS_CENTRO, PONTOS_VALORIZACAO,
+    PROTECAO_ERGONOMIA, PROTECAO_FALHA, Setor, afeta_linha, ganho,
+    operadores_da_reserva, projetos_novos_ativos,
 )
 from app.services.infraestrutura import (
     ARMAZEM_AMPLIADO_KG,
@@ -44,6 +46,23 @@ CUSTO_AQUISICAO_ARMAZENAGEM = Decimal("24000")
 CUSTO_MANUTENCAO_ARMAZENAGEM = Decimal("1000")
 DESCONTO_ARMAZENAGEM = Decimal("0.15")
 PRODUTOS_ELEGIVEIS = {"A", "C"}
+
+
+def custo_treinamento(grupo, rodada):
+    """Quanto a equipe paga pelo treinamento desta rodada.
+
+    REGRA NOVA, DE RAFAEL (07/12/2026), pendente de ratificacao: o centro de
+    capacitacao tecnica baixa o treinamento de R$ 12.000 para R$ 9.000,
+    mantendo os 5 pontos de satisfacao. O centro de treinamento antigo
+    (`centro_treino`) continua como era, somando 2 pontos sem mexer no preco:
+    sao dois projetos diferentes, e uma turma em andamento que comprou o
+    antigo nao muda de regra no meio do jogo.
+    """
+    if rodada is None:
+        return CUSTO_TREINAMENTO
+    if Setor.CAPACITACAO in projetos_novos_ativos(grupo, rodada):
+        return CUSTO_TREINAMENTO_CAPACITADO
+    return CUSTO_TREINAMENTO
 
 
 def modulo_habilitado(grupo, modulo):
@@ -95,9 +114,10 @@ def comprar_treinamento(*, grupo, rodada, usuario):
     grupo, rodada = _validar_compra(grupo, rodada, usuario, "pessoas")
     if TreinamentoRodadaGrupo.objects.filter(grupo=grupo, rodada=rodada.numero).exists():
         raise ValidationError("A equipe já contratou o treinamento desta rodada.")
-    _debitar_compra(grupo, rodada.numero, CUSTO_TREINAMENTO)
+    custo = custo_treinamento(grupo, rodada.numero)
+    _debitar_compra(grupo, rodada.numero, custo)
     return TreinamentoRodadaGrupo.objects.create(
-        grupo=grupo, rodada=rodada.numero, custo=CUSTO_TREINAMENTO, contratado_por=usuario
+        grupo=grupo, rodada=rodada.numero, custo=custo, contratado_por=usuario
     )
 
 
@@ -116,7 +136,7 @@ def contratar_armazenagem(*, grupo, rodada, usuario):
 
 
 @transaction.atomic
-def contratar_projeto_setorial(*, grupo, rodada, usuario, setor, linha_id=None):
+def contratar_projeto_setorial(*, grupo, rodada, usuario, setor, linha_id=None, praca_id=None):
     grupo, rodada = _validar_compra(grupo, rodada, usuario, "infraestrutura")
     ficha = MELHORIAS.get(setor)
     custo = ficha.custo if ficha else CUSTOS_PROJETOS.get(setor)
@@ -126,6 +146,7 @@ def contratar_projeto_setorial(*, grupo, rodada, usuario, setor, linha_id=None):
         raise ValidationError("A equipe já contratou este projeto.")
 
     linha = None
+    praca = None
     investimento = None
     if ficha:
         if rodada.numero >= grupo.jogo.config.numero_rodadas:
@@ -146,6 +167,13 @@ def contratar_projeto_setorial(*, grupo, rodada, usuario, setor, linha_id=None):
             if codigos and capacidade.produto.codigo not in codigos:
                 raise ValidationError("A linha de produção está desabilitada nesta turma.")
             linha = capacidade.produto
+        if ficha.precisa_praca:
+            from app.models import Cidade
+
+            try:
+                praca = Cidade.objects.get(pk=int(praca_id))
+            except (TypeError, ValueError, Cidade.DoesNotExist):
+                raise ValidationError("Selecione uma praça de destino.") from None
 
         celula = setor == ProjetoSetorialGrupo.Setor.CELULA
         ordem = Investimento(
@@ -162,7 +190,7 @@ def contratar_projeto_setorial(*, grupo, rodada, usuario, setor, linha_id=None):
 
     _debitar_compra(grupo, rodada.numero, custo)
     return ProjetoSetorialGrupo.objects.create(
-        grupo=grupo, setor=setor, linha=linha, investimento_maquinas=investimento,
+        grupo=grupo, setor=setor, linha=linha, praca=praca, investimento_maquinas=investimento,
         rodada_aquisicao=rodada.numero, custo_aquisicao=custo, contratado_por=usuario,
     )
 
@@ -306,12 +334,31 @@ def _variacao_satisfacao(
     if treinamento and Setor.TREINAMENTO in projetos:
         ajuste_treinamento += PONTOS_CENTRO
         ganho(medicoes, Setor.TREINAMENTO, "pontos de satisfação", limite(indice_base + PONTOS_CENTRO) - limite(indice_base))
-    indice_final = indice_anterior + ajuste_carga + ajuste_treinamento + ajuste_eventos
+        indice_base += PONTOS_CENTRO
+    # REGRA NOVA, DE RAFAEL (07/12/2026), pendente de ratificacao: o programa
+    # de valorizacao profissional soma 2 pontos quando houve producao efetiva
+    # e a carga ficou entre 65% e 80%.
+    #
+    # "Producao efetiva" nao precisa de teste proprio no fechamento: a carga
+    # que chega aqui vem de `carga_planejada(..., somente_linhas_operadas=True)`,
+    # que ignora as linhas que produziram zero. Carga de 65% ja prova que a
+    # fabrica rodou. Na projecao da tela a carga e a planejada, como deve ser:
+    # ali o numero e previsao, nao apuracao.
+    ajuste_valorizacao = 0
+    piso, teto = CARGA_VALORIZACAO
+    if Setor.VALORIZACAO in projetos and piso <= carga <= teto:
+        ajuste_valorizacao = PONTOS_VALORIZACAO
+        ganho(medicoes, Setor.VALORIZACAO, "pontos de satisfação", limite(indice_base + PONTOS_VALORIZACAO) - limite(indice_base))
+    indice_final = (
+        indice_anterior + ajuste_carga + ajuste_treinamento
+        + ajuste_valorizacao + ajuste_eventos
+    )
     return {
         "indice_anterior": indice_anterior,
         "carga": carga.quantize(Decimal("0.000001")),
         "ajuste_carga": ajuste_carga,
         "ajuste_treinamento": ajuste_treinamento,
+        "ajuste_valorizacao": ajuste_valorizacao,
         "ajuste_eventos": ajuste_eventos,
         "afastamento_percentual": afastamento,
         "indice_final": max(ZERO, min(Decimal("100"), indice_final)),
@@ -369,15 +416,50 @@ def custo_armazenagem_produtos(grupo, capacidade_kg=ARMAZEM_AMPLIADO_KG):
     return valor_estoque * taxa, valor_elegivel * taxa
 
 
-def efeitos_armazenagem(grupo, rodada, taxa_elegivel):
-    if modulo_habilitado(grupo, "infraestrutura") and (
-        InfraestruturaArmazenagemGrupo.objects.filter(
-            grupo=grupo, rodada_aquisicao__lt=rodada
-        ).exists()
-    ):
+def taxa_armazenagem_da_praca(grupo, rodada):
+    """Taxa de 2% sobre o estoque elegivel parado na praca do centro regional.
+
+    O estoque de praca paga a taxa cheia em `custo_armazenagem_produtos`: ele
+    entra em `valor_estoque` e nunca em `valor_elegivel`, que conta so posicoes
+    internas da fabrica. Entao o desconto regional precisa da sua propria base.
+    """
+    projeto = projetos_novos_ativos(grupo, rodada).get(Setor.ARMAZENAGEM_REGIONAL)
+    if not projeto or not projeto.praca_id:
+        return ZERO
+    valor = sum(
+        (
+            Decimal(lote.quantidade) * lote.produto.custo_unitario_estimado
+            for lote in estoque_na_praca(grupo).filter(
+                produto__perecivel=False,
+                produto__codigo__in=PRODUTOS_ELEGIVEIS,
+                cidade_id=projeto.praca_id,
+            )
+        ),
+        ZERO,
+    )
+    return valor * CUSTO_ARMAZENAGEM_PERCENT / Decimal("100")
+
+
+def efeitos_armazenagem(grupo, rodada, taxa_elegivel, medicoes=None):
+    manutencao, economia = ZERO, ZERO
+    if not modulo_habilitado(grupo, "infraestrutura"):
+        return manutencao, economia
+    if InfraestruturaArmazenagemGrupo.objects.filter(
+        grupo=grupo, rodada_aquisicao__lt=rodada
+    ).exists():
+        manutencao = CUSTO_MANUTENCAO_ARMAZENAGEM
         economia = (taxa_elegivel * DESCONTO_ARMAZENAGEM).quantize(CENTAVOS)
-        return CUSTO_MANUTENCAO_ARMAZENAGEM, economia
-    return ZERO, ZERO
+    # REGRA NOVA, DE RAFAEL (07/12/2026), pendente de ratificacao: o centro de
+    # armazenagem regional desconta 25% da taxa (2% -> 1,5%) sobre o estoque
+    # elegivel de uma praca. Nao depende do armazem ampliado: sao coisas
+    # diferentes, uma dentro da fabrica e outra na praca.
+    regional = (
+        taxa_armazenagem_da_praca(grupo, rodada) * DESCONTO_ARMAZENAGEM_REGIONAL
+    ).quantize(CENTAVOS)
+    if regional:
+        ganho(medicoes, Setor.ARMAZENAGEM_REGIONAL, "R$ de armazenagem evitada", regional)
+        economia += regional
+    return manutencao, economia
 
 
 def contexto_operacao(*, grupo, rodada):
@@ -419,7 +501,7 @@ def contexto_operacao(*, grupo, rodada):
             projecao_satisfacao=projecao,
             impactos_na_equipe=impactos,
             treinamento=treinamento,
-            custo_treinamento=CUSTO_TREINAMENTO,
+            custo_treinamento=custo_treinamento(grupo, rodada.numero if rodada else None),
         )
     if infraestrutura:
         projetos = InfraestruturaArmazenagemGrupo.objects.filter(grupo=grupo)

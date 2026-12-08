@@ -142,7 +142,10 @@ class ConfigWizardStep1FormTest(TestCase):
         self.assertTrue(form.is_valid(), form.errors)
 
     def test_o_numero_de_rodadas_respeita_a_faixa_do_5(self):
-        for fora in (2, 13):
+        # O RN-02 do 5 escreve "maximo de 12". O teto do sistema subiu
+        # para 15 em 07/12/2026, a pedido e ainda sem ratificacao do Dr.
+        # Pio -- ver o comentario em GameConfig.numero_rodadas.
+        for fora in (2, 16):
             with self.subTest(numero_rodadas=fora):
                 form = ConfigWizardStep1Form(
                     data={

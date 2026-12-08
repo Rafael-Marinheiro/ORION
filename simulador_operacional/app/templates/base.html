@@ -36,7 +36,7 @@
     <nav class="o-nav" aria-label="Principal">
         <div class="o-shell o-nav__inner">
             <a class="o-brand" href="{% url 'home' %}">
-                <img src="{% static 'img/orion-logo-horizontal.png' %}" alt="ORION — Simulador Gerencial Acadêmico" width="2048" height="683" decoding="async">
+                <img src="{% static 'img/orion-logo-horizontal.webp' %}" alt="ORION — Simulador Gerencial Acadêmico" width="900" height="300" decoding="async" fetchpriority="high">
             </a>
 
             <button class="o-nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" data-nav-toggle>
@@ -79,6 +79,7 @@
                 {% else %}
                     <li><a class="o-nav__link" href="{% url 'painel_grupo' %}" {% if nav == 'painel' %}aria-current="page"{% endif %}>Painel geral</a></li>
                     <li><a class="o-nav__link" href="{% url 'decisoes_rodada' %}" {% if nav == 'decisoes' %}aria-current="page"{% endif %}>Decisões por rodada</a></li>
+                    <li><a class="o-nav__link" href="{% url 'financiamento' %}" {% if nav == 'financiamento' %}aria-current="page"{% endif %}>Financiamento</a></li>
                     <li><a class="o-nav__link" href="{% url 'relatorios' %}" {% if nav == 'relatorios' %}aria-current="page"{% endif %}>Relatórios financeiros</a></li>
                     <li><a class="o-nav__link" href="{% url 'relatorios_comparativos' %}" {% if nav == 'comparativos' %}aria-current="page"{% endif %}>Relatórios comparativos</a></li>
                     <li><a class="o-nav__link" href="{% url 'ranking' %}" {% if nav == 'ranking' %}aria-current="page"{% endif %}>Ranking</a></li>

@@ -49,15 +49,31 @@ def limite_de_expansao(grupo):
 
 
 def caixa_negativo_consecutivo(grupo):
-    """Quantas das ultimas rodadas fechadas terminaram com caixa negativo."""
-    saldos = (
+    """Quantas das ultimas rodadas fechadas terminaram com caixa negativo.
+
+    Desde 07/12/2026 o caixa negativo e coberto por emprestimo compulsorio no
+    proprio fechamento, entao o `saldo_caixa` gravado quase nunca e negativo:
+    o emprestimo acabou de zera-lo. Olhar so o saldo faria o RN-09 nunca mais
+    disparar -- a restricao de investimento por caixa negativo sumiria do jogo
+    silenciosamente, por causa de uma regra que nao fala dela.
+    A rodada em que houve emprestimo compulsorio E uma rodada de caixa
+    negativo, e e o emprestimo que prova isso.
+    """
+    from ..modelos_operacao import Financiamento
+
+    rodadas = list(
         ConsolidadoRodadaGrupo.objects.filter(grupo=grupo)
         .order_by("-rodada")
-        .values_list("saldo_caixa", flat=True)[:RODADAS_CAIXA_NEGATIVO_PARA_RESTRICAO]
+        .values_list("rodada", "saldo_caixa")[:RODADAS_CAIXA_NEGATIVO_PARA_RESTRICAO]
+    )
+    socorridas = set(
+        Financiamento.objects.filter(
+            grupo=grupo, rodada_contratacao__in=[r for r, _ in rodadas]
+        ).values_list("rodada_contratacao", flat=True)
     )
     consecutivas = 0
-    for saldo in saldos:
-        if saldo >= 0:
+    for rodada, saldo in rodadas:
+        if saldo >= 0 and rodada not in socorridas:
             break
         consecutivas += 1
     return consecutivas

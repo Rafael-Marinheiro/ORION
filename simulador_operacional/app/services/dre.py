@@ -29,6 +29,7 @@ def montar_dre(consolidado):
         ("Economia de armazenagem de A e C", -consolidado.economia_armazenagem),
         ("Perdas de estoque (perecibilidade e quebra)", consolidado.perda_pereciveis),
         ("Penalidade por não submissão", consolidado.penalidade_sem_submissao),
+        ("Parcela de financiamento (juros e amortização)", consolidado.custo_financiamento),
     ]
 
     compras = consolidado.melhorias_fabrica.get("compras", [])

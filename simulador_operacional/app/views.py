@@ -21,7 +21,8 @@ from django.contrib.auth.views import (
 from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.http import HttpResponse, JsonResponse
-from django.shortcuts import redirect, render
+from django.core.exceptions import ValidationError
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.generic import CreateView, FormView, ListView, TemplateView, UpdateView
@@ -74,11 +75,13 @@ from .services.estoque import (
 )
 from .services.producao import garantir_capacidades_grupo
 from .services.investimentos import impedimento_para_investir, limite_de_expansao
-from .services.logistica import calcular_frete, calcular_frete_materia_prima, peso_do_envio, viagens_necessarias
+from .services.financiamento import contexto_financiamento, reparcelar
+from .services.logistica import calcular_frete, calcular_frete_materia_prima, peso_do_envio, viagens_necessarias, peso_produtos_remetidos
 from .services.mercado_publico import guia_de_distribuicao
 from .services.infraestrutura import CUSTOS_PROJETOS, capacidade_frete_kg, contexto_infraestrutura
 from .services.melhorias_fabrica import (
-    ECONOMIA_DOCA_VIAGEM, MELHORIAS, Setor, contexto_melhorias, medicao_publicada, projetos_novos_ativos,
+    CONHECIDOS, ECONOMIA_DOCA_VIAGEM, Setor, contexto_melhorias, medicao_publicada,
+    projetos_novos_ativos,
 )
 from .services.catalogo import montar_catalogo
 from .services.operacao_piloto import (
@@ -133,6 +136,7 @@ from .models import (
     Evento,
     EventoRodada,
     ExecucaoJob,
+    Financiamento,
     GameConfig,
     Grupo,
     IndicadorRodadaGrupo,
@@ -220,19 +224,6 @@ def obter_demanda_cidade_produto(cidade, produto):
 def calcular_fator_marketing(grupo, cidade, rodada_numero):
     """Mc do 14.1.1. Fica em `services.marketing`, unico para view e fechamento."""
     return fator_marketing(grupo, cidade, rodada_numero)
-
-
-def peso_produtos_remetidos(grupo, cidade, rodada_numero):
-    """Peso remetido para a cidade, em kg -- limita o desconto do §7.2.1.
-
-    O desconto e frete de RETORNO: conta quantas viagens levaram produto
-    para la e podem voltar carregadas com a MP. Por isso a medida e peso, e
-    nao unidades -- uma unidade de A pesa 300 kg e uma de C, 650 (6.1).
-    """
-    envios = Distribuicao.objects.filter(
-        grupo=grupo, cidade=cidade, rodada=rodada_numero, estoque_local=False
-    ).select_related("produto")
-    return sum((peso_do_envio(envio.produto, envio.quantidade) for envio in envios), Decimal("0"))
 
 
 def dados_planejamento_compra(grupo, rodada, fichas):
@@ -2054,10 +2045,16 @@ class DecisoesRodadaView(PainelGrupoView):
                     and setor["projeto"].rodada_aquisicao == rodada.numero
                 ]
                 contexto["projetos_setoriais_nesta_rodada"].extend(
-                    grupo.projetos_setoriais.filter(setor__in=MELHORIAS, rodada_aquisicao=rodada.numero)
+                    grupo.projetos_setoriais.filter(setor__in=CONHECIDOS, rodada_aquisicao=rodada.numero)
                     .select_related("linha").order_by("pk")
                 )
                 codigos = {codigo.strip() for codigo in grupo.jogo.config.produtos_habilitados.split(",") if codigo.strip()}
+                # As mesmas pracas que a tela de distribuicao oferece
+                # (`forms.DistribuicaoForm`): o centro regional so faz sentido
+                # onde a equipe pode mandar produto.
+                contexto["pracas_melhorias"] = list(
+                    Cidade.objects.filter(demanda__gt=0).order_by("nome")
+                )
                 contexto["linhas_melhorias"] = [
                     linha["produto"] for linha in contexto["linhas_fabrica"]
                     if not codigos or linha["produto"].codigo in codigos
@@ -2969,3 +2966,56 @@ class RelatorioAvaliacaoView(LoginRequiredMixin, UserPassesTestMixin, TemplateVi
             "escala": ESCALA_LIKERT,
         })
         return context
+
+
+class FinanciamentoView(LoginRequiredMixin, TemplateView):
+    """Emprestimos da equipe: divida, parcelas, juros e reparcelamento.
+
+    REGRA NOVA, DE RAFAEL (07/12/2026), sem ratificacao do Dr. Pio -- ver
+    services/financiamento.py. A tela existe porque a unica decisao que a
+    equipe tem sobre o emprestimo e o parcelamento, e ela precisa ver as duas
+    pontas do trade-off na mesma pagina: parcelar mais alivia a parcela e
+    encarece o total.
+    """
+
+    template_name = "financiamento.html"
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        grupo = obter_grupo_do_usuario(self.request.user)
+        contexto["grupo"] = grupo
+        if not grupo:
+            return contexto
+        rodada = obter_rodada_ativa(grupo)
+        numero = rodada.numero if rodada else 1
+        contexto["rodada_ativa"] = rodada
+        contexto["e_ceo"] = bool(
+            rodada and PainelGrupoView.usuario_pode_submeter(self.request.user, grupo, numero)
+        )
+        contexto.update(contexto_financiamento(grupo, numero))
+        return contexto
+
+    def post(self, request, *args, **kwargs):
+        grupo = obter_grupo_do_usuario(request.user)
+        rodada = obter_rodada_ativa(grupo) if grupo else None
+        if not grupo or not rodada:
+            messages.error(request, "Nao ha rodada aberta para alterar o parcelamento.")
+            return redirect("financiamento")
+        if not PainelGrupoView.usuario_pode_submeter(request.user, grupo, rodada.numero):
+            messages.error(request, "Só o CEO da rodada pode alterar o parcelamento.")
+            return redirect("financiamento")
+
+        emprestimo = get_object_or_404(
+            Financiamento, pk=request.POST.get("financiamento"), grupo=grupo
+        )
+        try:
+            reparcelar(emprestimo, int(request.POST.get("parcelas", 1)))
+        except (ValidationError, ValueError) as erro:
+            messages.error(request, str(getattr(erro, "message", erro)))
+        else:
+            messages.success(
+                request,
+                f"Financiamento da rodada {emprestimo.rodada_contratacao} dividido em "
+                f"{emprestimo.parcelas} rodada(s), a {emprestimo.taxa_rodada * 100:.1f}% por rodada.",
+            )
+        return redirect("financiamento")

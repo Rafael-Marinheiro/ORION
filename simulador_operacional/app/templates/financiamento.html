@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% comment %}
+    Financiamento da equipe.
+
+    REGRA NOVA, DE RAFAEL (07/12/2026), sem ratificação do Dr. Pio. A
+    documentação não define empréstimo: o §11.3.d cita "pagamentos e
+    recebimentos relacionados a financiamentos" sem dizer o que são.
+
+    A tela existe por uma razão só: a única decisão que a equipe tem sobre o
+    empréstimo compulsório é em quantas rodadas pagá-lo, e essa decisão tem
+    duas pontas opostas -- parcelar mais alivia a parcela e encarece o total.
+    As duas ficam na mesma tabela, lado a lado, para a escolha ser informada.
+    Não há aviso dizendo qual escolher: a decisão é do aluno.
+{% endcomment %}
+
+{% block title %}Financiamento — ORION{% endblock %}
+
+{% block content %}
+<div class="o-head">
+    <div class="o-head__row">
+        <div>
+            <h1>Financiamento{% if grupo %} · {{ grupo.nome }}{% endif %}</h1>
+            <p class="o-head__sub">
+                Quando a rodada fecha com caixa negativo, o sistema cobre o rombo com
+                um empréstimo compulsório. Os juros são de 3,5% por rodada para
+                pagamento em uma rodada, e sobem 0,1 ponto percentual a cada rodada
+                a mais de parcelamento, até 5,0%.
+            </p>
+        </div>
+    </div>
+</div>
+
+{% if not grupo %}
+    <section class="o-decision-card">
+        <p class="o-note o-note--info">Você ainda não faz parte de uma equipe.</p>
+    </section>
+{% else %}
+
+<section class="o-decision-card" aria-labelledby="resumo-divida">
+    <h2 id="resumo-divida">Posição</h2>
+    <dl class="o-market-metrics">
+        <div><dt>Dívida em aberto</dt><dd>R$ {{ divida_total|floatformat:"2g" }}</dd></div>
+        <div><dt>A pagar no próximo fechamento</dt><dd>R$ {{ proxima_cobranca|floatformat:"2g" }}</dd></div>
+        <div><dt>Juros já pagos</dt><dd>R$ {{ juros_ja_pagos|floatformat:"2g" }}</dd></div>
+        <div><dt>Contratos ativos</dt><dd>{{ financiamentos_ativos|length }}</dd></div>
+    </dl>
+</section>
+
+{% for item in reparcelaveis %}
+<section class="o-decision-card" aria-labelledby="reparcelar-{{ item.emprestimo.pk }}">
+    <h2 id="reparcelar-{{ item.emprestimo.pk }}">
+        Parcelamento do empréstimo da rodada {{ item.emprestimo.rodada_contratacao }}
+    </h2>
+    <p>
+        Principal de <strong>R$ {{ item.emprestimo.valor_principal|floatformat:"2g" }}</strong>,
+        hoje em {{ item.emprestimo.parcelas }} rodada{{ item.emprestimo.parcelas|pluralize }}.
+        Pode ser alterado até a primeira parcela ser cobrada.
+    </p>
+    <div class="o-tablewrap">
+        <table class="o-table">
+            <caption class="o-sr">Opções de parcelamento, com a taxa, a primeira parcela e o total de juros</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Rodadas</th>
+                    <th scope="col">Juros por rodada</th>
+                    <th scope="col">Primeira parcela</th>
+                    <th scope="col">Total de juros</th>
+                    <th scope="col"><span class="o-sr">Escolher</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for opcao in item.opcoes %}
+                <tr{% if opcao.parcelas == item.emprestimo.parcelas %} aria-current="true"{% endif %}>
+                    <th scope="row">{{ opcao.parcelas }}</th>
+                    <td>{{ opcao.taxa_percentual }}%</td>
+                    <td>R$ {{ opcao.primeira_parcela|floatformat:"2g" }}</td>
+                    <td>R$ {{ opcao.custo_total_juros|floatformat:"2g" }}</td>
+                    <td>
+                        {% if opcao.parcelas == item.emprestimo.parcelas %}
+                            <span class="o-muted">Atual</span>
+                        {% elif e_ceo %}
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="financiamento" value="{{ item.emprestimo.pk }}">
+                            <input type="hidden" name="parcelas" value="{{ opcao.parcelas }}">
+                            <button class="o-btn o-btn--ghost" type="submit">
+                                Dividir em {{ opcao.parcelas }}<span class="o-sr"> rodadas, a {{ opcao.taxa_percentual }}% por rodada</span>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if not e_ceo %}
+        <p class="o-muted">O parcelamento é decidido pelo CEO da rodada.</p>
+    {% endif %}
+</section>
+{% endfor %}
+
+<section class="o-decision-card" aria-labelledby="contratos">
+    <h2 id="contratos">Contratos</h2>
+    {% if financiamentos_ativos or financiamentos_quitados %}
+    <div class="o-tablewrap">
+        <table class="o-table">
+            <caption class="o-sr">Empréstimos da equipe, ativos e quitados</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Rodada</th>
+                    <th scope="col">Principal</th>
+                    <th scope="col">Rodadas</th>
+                    <th scope="col">Juros</th>
+                    <th scope="col">Pagas</th>
+                    <th scope="col">Saldo devedor</th>
+                    <th scope="col">Juros pagos</th>
+                    <th scope="col">Situação</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emprestimo in financiamentos_ativos %}
+                <tr>
+                    <th scope="row">R{{ emprestimo.rodada_contratacao }}</th>
+                    <td>R$ {{ emprestimo.valor_principal|floatformat:"2g" }}</td>
+                    <td>{{ emprestimo.parcelas }}</td>
+                    <td>{{ emprestimo.taxa_rodada|floatformat:4 }}</td>
+                    <td>{{ emprestimo.parcelas_pagas }} de {{ emprestimo.parcelas }}</td>
+                    <td>R$ {{ emprestimo.saldo_devedor|floatformat:"2g" }}</td>
+                    <td>R$ {{ emprestimo.juros_pagos|floatformat:"2g" }}</td>
+                    <td>Em pagamento</td>
+                </tr>
+                {% endfor %}
+                {% for emprestimo in financiamentos_quitados %}
+                <tr>
+                    <th scope="row">R{{ emprestimo.rodada_contratacao }}</th>
+                    <td>R$ {{ emprestimo.valor_principal|floatformat:"2g" }}</td>
+                    <td>{{ emprestimo.parcelas }}</td>
+                    <td>{{ emprestimo.taxa_rodada|floatformat:4 }}</td>
+                    <td>{{ emprestimo.parcelas }} de {{ emprestimo.parcelas }}</td>
+                    <td>R$ 0,00</td>
+                    <td>R$ {{ emprestimo.juros_pagos|floatformat:"2g" }}</td>
+                    <td>Quitado na R{{ emprestimo.rodada_quitacao }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="o-muted">A equipe não tomou nenhum empréstimo.</p>
+    {% endif %}
+</section>
+{% endif %}
+{% endblock %}

@@ -143,3 +143,22 @@ def peso_do_envio(produto, quantidade) -> Decimal:
     if produto is None or not quantidade:
         return Decimal("0")
     return produto.peso_unitario_kg * Decimal(str(quantidade))
+
+
+def peso_produtos_remetidos(grupo, cidade, rodada_numero):
+    """Peso remetido para a cidade, em kg -- limita o desconto do 7.2.1.
+
+    O desconto e frete de RETORNO: conta quantas viagens levaram produto
+    para la e podem voltar carregadas com a MP. Por isso a medida e peso, e
+    nao unidades -- uma unidade de A pesa 300 kg e uma de C, 650 (6.1).
+
+    Morava em views.py ate 07/12/2026. Saiu de la quando o fechamento
+    passou a repetir as compras da rodada anterior (11.2) e precisou da
+    mesma conta: um service nao pode importar a view.
+    """
+    from ..models import Distribuicao
+
+    envios = Distribuicao.objects.filter(
+        grupo=grupo, cidade=cidade, rodada=rodada_numero, estoque_local=False
+    ).select_related("produto")
+    return sum((peso_do_envio(envio.produto, envio.quantidade) for envio in envios), Decimal("0"))

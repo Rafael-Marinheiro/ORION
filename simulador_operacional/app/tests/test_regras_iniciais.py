@@ -22,10 +22,16 @@ class RegrasIniciaisTest(TestCase):
         cls.jogo = Jogo.objects.create(nome="Turma", config=cls.config)
 
     def test_limites_de_rodadas_api(self):
-        for numero in (2, 3, 12, 13):
+        """RN-02 do 5: de 3 a 12.
+
+        O teto do sistema esta em 15 desde 07/12/2026, a pedido e ainda sem
+        ratificacao do Dr. Pio -- ver GameConfig.numero_rodadas. O piso de 3
+        e o do documento.
+        """
+        for numero in (2, 3, 12, 15, 16):
             with self.subTest(numero=numero):
                 form = GameConfigSerializer(data={"numero_rodadas": numero})
-                self.assertEqual(form.is_valid(), numero in (3, 12))
+                self.assertEqual(form.is_valid(), numero in (3, 12, 15))
 
     def test_rodada_usa_limite_do_jogo_escolhido(self):
         outra = Jogo.objects.create(nome="Outra", config=GameConfig.objects.create(numero_rodadas=12))

@@ -166,3 +166,28 @@ RODADAS_CAIXA_NEGATIVO_PARA_RESTRICAO = 2
 # a rodada e um turno unico: o consumo estimado e o que as linhas consomem
 # rodando cheias por uma rodada. Decisao do projeto, ver `limite_de_compra`.
 LIMITE_COMPRA_MP = Decimal("1.5")
+
+
+# --- Financiamento compulsorio ---------------------------------------------
+#
+# REGRA NOVA, DE RAFAEL (07/12/2026). NAO E DO DR. PIO.
+#
+# A documentacao nao tem regra de emprestimo. O que ela tem e o RN-09 do 5 --
+# "saldo negativo (fluxo de caixa negativo) por duas rodadas consecutivas
+# implica na restricao de investimento" -- e, no 11.3.d, a mencao a
+# "pagamentos e recebimentos relacionados a financiamentos", que o documento
+# nunca define. Esta regra ocupa esse espaco; ela precisa de ratificacao.
+#
+# O enunciado: a equipe que fecha a rodada com caixa negativo toma um
+# emprestimo compulsorio. Dividido em UMA rodada, os juros sao de 3,5% por
+# rodada; cada rodada a mais de parcelamento acrescenta 0,1 ponto percentual,
+# ate o teto de 5,0%.
+#
+#   1 parcela  -> 3,5%     6 parcelas  -> 4,0%     16 parcelas -> 5,0%
+#
+# O teto e atingido em 16 parcelas: 3,5 + 0,1 x 15 = 5,0. Como o ciclo vai no
+# maximo a 15 rodadas, o teto so aparece em parcelamento que passa do jogo --
+# por isso o parcelamento tambem e limitado pelas rodadas que restam.
+JUROS_FINANCIAMENTO_BASE = Decimal("0.035")
+JUROS_FINANCIAMENTO_POR_PARCELA_EXTRA = Decimal("0.001")
+JUROS_FINANCIAMENTO_TETO = Decimal("0.05")

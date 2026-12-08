@@ -517,9 +517,11 @@ class ConfigWizardStep1Form(forms.Form):
     maquinas_iniciais = forms.IntegerField(min_value=0, label="Máquinas de largada")
     # 5: o numero de rodadas decide quando a classificacao final libera. O
     # assistente nao perguntava, e a turma nascia com o padrao.
+    # Ver o comentario de GameConfig.numero_rodadas: o RN-02 escreve 12 e o
+    # teto aqui esta em 15 por pedido ainda nao ratificado.
     numero_rodadas = forms.IntegerField(
-        min_value=3, max_value=12, label="Número de rodadas",
-        help_text="Entre 3 e 12 (§5).",
+        min_value=3, max_value=15, label="Número de rodadas",
+        help_text="Entre 3 e 15. O RN-02 do §5 escreve 12.",
     )
 
     def __init__(self, *args, **kwargs):
