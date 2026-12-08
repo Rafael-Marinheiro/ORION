@@ -29,7 +29,7 @@
     <h3>Pedidos registrados</h3>
     <ul class="o-list o-list--metrics">
         {% for c in compras_mp %}
-        <li><strong>{{ c.materia_prima }}</strong> · {{ c.quantidade_kg|floatformat:"-2g" }} kg de {{ c.cidade_fornecedora.nome }} · previsão R{{ c.rodada_recebimento }} · R$ {{ c.valor_total|floatformat:"2g" }}</li>
+        <li><strong>{{ c.materia_prima }}</strong> · {{ c.quantidade_kg|floatformat:"-2g" }} kg de {{ c.cidade_fornecedora.nome }} · previsão para a rodada {{ c.rodada_recebimento }} · R$ {{ c.valor_total|floatformat:"2g" }}</li>
         {% endfor %}
     </ul>
 </section>

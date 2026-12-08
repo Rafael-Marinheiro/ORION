@@ -154,7 +154,7 @@
             <tbody>
                 {% for linha in fluxo %}
                 <tr>
-                    <th scope="row" data-label="Rodada">R{{ linha.rodada }}</th>
+                    <th scope="row" data-label="Rodada">{{ linha.rodada }}</th>
                     <td class="num" data-label="Saldo inicial">{% include 'partials/valor.html' with valor=linha.saldo_inicial %}</td>
                     <td class="num" data-label="Entradas">{{ linha.entradas|floatformat:2 }}</td>
                     <td class="num" data-label="Saídas">-{{ linha.saidas|floatformat:2 }}</td>
@@ -210,7 +210,7 @@
                     <tbody>
                         {% for c in consolidados %}
                         <tr>
-                            <th scope="row" data-label="Rodada">R{{ c.rodada }}</th>
+                            <th scope="row" data-label="Rodada">{{ c.rodada }}</th>
                             <td data-label="Grupo">{{ c.grupo.nome }}</td>
                             <td class="num" data-label="Receita de vendas">{{ c.receita_vendas }}</td>
                             <td class="num" data-label="Custos operacionais">{{ c.custos_operacionais }}</td>
@@ -246,7 +246,7 @@
                     <tbody>
                         {% for r in resultados %}
                         <tr>
-                            <th scope="row" data-label="Rodada">R{{ r.rodada }}</th>
+                            <th scope="row" data-label="Rodada">{{ r.rodada }}</th>
                             <td data-label="Grupo">{{ r.grupo.nome }}</td>
                             <td class="num" data-label="Receita">{{ r.receita }}</td>
                             <td class="num" data-label="Custos">{{ r.custos }}</td>

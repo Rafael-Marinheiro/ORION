@@ -48,7 +48,7 @@
             <h4>Contratações por rodada</h4>
             <ul class="o-list o-pilot-track">
                 {% for item in analise_piloto.historico_pesquisas %}
-                <li><span>R{{ item.rodada }}</span>
+                <li><span>Rodada {{ item.rodada }}</span>
                     <meter min="0" max="{{ analise_piloto.max_pesquisas|unlocalize }}" value="{{ item.total|unlocalize }}" aria-label="Estudos contratados na rodada {{ item.rodada }}"></meter>
                     <strong>{{ item.total }}</strong></li>
                 {% endfor %}

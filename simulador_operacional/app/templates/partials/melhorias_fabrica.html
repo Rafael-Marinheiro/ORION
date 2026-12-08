@@ -13,7 +13,7 @@
                     <p>{{ item.ficha.efeito }}</p>
                     <p class="o-muted">{{ item.ficha.estatistica }}.</p>
                     {% if item.projeto %}
-                    <p><strong>R$ {{ item.projeto.custo_aquisicao|floatformat:"2g" }}</strong> · {% if item.ativo %}Em operação desde{% else %}Ativação prevista na{% endif %} R{{ item.projeto.rodada_ativacao }}{% if item.projeto.linha %} · Linha {{ item.projeto.linha.codigo }}{% endif %}{% if item.praca_nome %} · Praça {{ item.praca_nome }}{% endif %}</p>
+                    <p><strong>R$ {{ item.projeto.custo_aquisicao|floatformat:"2g" }}</strong> · {% if item.ativo %}Em operação desde a rodada{% else %}Ativação prevista na rodada{% endif %} {{ item.projeto.rodada_ativacao }}{% if item.projeto.linha %} · Linha {{ item.projeto.linha.codigo }}{% endif %}{% if item.praca_nome %} · Praça {{ item.praca_nome }}{% endif %}</p>
                     {% if item.aposentado %}<p class="o-muted">Projeto fora do catálogo atual. A equipe mantém o que contratou.</p>{% endif %}
                     {% else %}
                     <p><strong>R$ {{ item.ficha.custo|floatformat:"2g" }}</strong></p>

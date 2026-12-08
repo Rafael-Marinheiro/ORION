@@ -448,7 +448,7 @@
             <ul class="o-list o-list--metrics">
                 {% for e in envios %}
                 <li>
-                    <span class="tag">R{{ e.rodada }}</span> {{ e.cidade.nome }} · {{ e.produto }}
+                    <span class="tag">Rodada {{ e.rodada }}</span> {{ e.cidade.nome }} · {{ e.produto }}
                     {% if e.estoque_local %}· estoque local{% else %}· envio{% endif %}
                     <span class="num">{{ e.quantidade }}</span> un.
                     {% if e.processada %}
@@ -510,7 +510,7 @@
             <ul class="o-list o-list--metrics">
                 {% for i in investimentos %}
                 <li>
-                    <span class="tag">R{{ i.rodada }}</span> {{ i.get_categoria_display }} · <span class="num">{{ i.valor }}</span> · ativa em R{{ i.rodada_ativacao }}
+                    <span class="tag">Rodada {{ i.rodada }}</span> {{ i.get_categoria_display }} · <span class="num">{{ i.valor }}</span> · ativa na rodada {{ i.rodada_ativacao }}
                     {% if i.processado %}
                         <span class="o-badge o-badge--ok">processado</span>
                     {% else %}
@@ -659,7 +659,7 @@
             <h3>Submissões anteriores</h3>
             <ul class="o-list">
                 {% for d in decisoes %}
-                <li><span class="tag">R{{ d.rodada }}</span> {{ d.descricao }} <span class="o-muted">{{ d.data_criacao|date:'d/m H:i' }}</span></li>
+                <li><span class="tag">Rodada {{ d.rodada }}</span> {{ d.descricao }} <span class="o-muted">{{ d.data_criacao|date:'d/m H:i' }}</span></li>
                 {% empty %}
                 <li class="o-empty">Nenhuma submissão registrada.</li>
                 {% endfor %}

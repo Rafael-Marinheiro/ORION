@@ -121,7 +121,7 @@
             <tbody>
                 {% for emprestimo in financiamentos_ativos %}
                 <tr>
-                    <th scope="row">R{{ emprestimo.rodada_contratacao }}</th>
+                    <th scope="row">Rodada {{ emprestimo.rodada_contratacao }}</th>
                     <td>R$ {{ emprestimo.valor_principal|floatformat:"2g" }}</td>
                     <td>{{ emprestimo.parcelas }}</td>
                     <td>{{ emprestimo.taxa_rodada|floatformat:4 }}</td>
@@ -133,14 +133,14 @@
                 {% endfor %}
                 {% for emprestimo in financiamentos_quitados %}
                 <tr>
-                    <th scope="row">R{{ emprestimo.rodada_contratacao }}</th>
+                    <th scope="row">Rodada {{ emprestimo.rodada_contratacao }}</th>
                     <td>R$ {{ emprestimo.valor_principal|floatformat:"2g" }}</td>
                     <td>{{ emprestimo.parcelas }}</td>
                     <td>{{ emprestimo.taxa_rodada|floatformat:4 }}</td>
                     <td>{{ emprestimo.parcelas }} de {{ emprestimo.parcelas }}</td>
                     <td>R$ 0,00</td>
                     <td>R$ {{ emprestimo.juros_pagos|floatformat:"2g" }}</td>
-                    <td>Quitado na R{{ emprestimo.rodada_quitacao }}</td>
+                    <td>Quitado na rodada {{ emprestimo.rodada_quitacao }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
