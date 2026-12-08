@@ -205,9 +205,80 @@ def satisfacao_anterior(grupo, rodada):
     return SATISFACAO_INICIAL if anterior is None else anterior
 
 
+# Faixas do clima. REGRA NOVA, DE RAFAEL (08/12/2026), pendente de
+# ratificacao do Dr. Pio: a satisfacao passa a ter os dois sentidos. Ate
+# aqui ela so sabia punir -- abaixo de 70 a capacidade caia, e acima disso
+# nada acontecia -- e o afastamento vinha so de evento, sem olhar para o
+# clima. Ver o item 12-A de docs/RATIFICACOES_PENDENTES.md.
+#
+#   indice  | capacidade | afastamento do clima
+#   ------- | ---------- | --------------------
+#      100  |   +10%     |   0%
+#       70  |     --     |   0%   <- ponto neutro
+#       40  |   -10%     |   0%   <- piso da perda, inicio das faltas
+#        0  |   -10%     |  20%
+SATISFACAO_NEUTRA = Decimal("70")
+SATISFACAO_CRITICA = Decimal("40")
+VARIACAO_CAPACIDADE = Decimal("0.10")
+AFASTAMENTO_CLIMA_MAX = Decimal("20")
+# Quanto do afastamento de evento a equipe satisfeita absorve: na
+# satisfacao cheia, metade de quem faltaria por causa do evento aparece.
+ALIVIO_AFASTAMENTO_MAX = Decimal("0.50")
+
+
+def _faixa(indice, de, para):
+    """Quanto o indice andou de `de` ate `para`, de 0 a 1."""
+    return max(ZERO, min(UM, (Decimal(indice) - de) / (para - de)))
+
+
 def fator_capacidade_satisfacao(indice):
-    faixa = max(ZERO, min(UM, (Decimal("70") - indice) / Decimal("30")))
-    return UM - Decimal("0.10") * faixa
+    """Multiplicador dos minutos nominais pelo clima da rodada anterior.
+
+    Simetrico em torno de 70: cai ate -10% na satisfacao critica e sobe ate
+    +10% na satisfacao cheia. Equipe desmotivada rende menos; equipe
+    satisfeita rende mais.
+    """
+    indice = Decimal(indice)
+    if indice >= SATISFACAO_NEUTRA:
+        return UM + VARIACAO_CAPACIDADE * _faixa(indice, SATISFACAO_NEUTRA, Decimal("100"))
+    return UM - VARIACAO_CAPACIDADE * _faixa(indice, SATISFACAO_NEUTRA, SATISFACAO_CRITICA)
+
+
+def afastamento_por_clima(indice):
+    """Parcela da equipe, em %, que falta por desmotivacao.
+
+    Zero enquanto o indice estiver em 40 ou acima: faltar ao servico nao e
+    reacao a qualquer queda de humor, e sim ao clima ja deteriorado. Dali
+    para baixo cresce em linha reta ate 20% com o indice zerado.
+    """
+    return (AFASTAMENTO_CLIMA_MAX * _faixa(indice, SATISFACAO_CRITICA, ZERO)).quantize(CENTAVOS)
+
+
+def _fracao_com_clima(fracao_de_eventos, indice):
+    """Parcela da equipe em servico, com evento e clima na mesma conta.
+
+    O afastamento de evento e o do clima se somam -- uma greve nao cancela
+    a desmotivacao --, e a satisfacao acima de 70 desconta parte do
+    afastamento de evento: quem gosta do lugar volta antes.
+    """
+    afastados_evento = (UM - Decimal(str(fracao_de_eventos))) * 100
+    alivio = ALIVIO_AFASTAMENTO_MAX * _faixa(indice, SATISFACAO_NEUTRA, Decimal("100"))
+    afastados = afastados_evento * (UM - alivio) + afastamento_por_clima(indice)
+    return max(ZERO, UM - min(Decimal("100"), afastados) / 100)
+
+
+def fracao_de_operadores_no_posto(grupo, rodada, *, impactos=None):
+    """Quem aparece para trabalhar na rodada: evento mais clima.
+
+    Entra no lugar de `fracao_de_operadores`, que so enxerga evento. Com o
+    modulo de pessoas desligado o clima nao existe e a conta e a antiga.
+    """
+    from app.services.eventos import fracao_de_operadores
+
+    fracao = fracao_de_operadores(grupo, rodada, impactos=impactos)
+    if not modulo_habilitado(grupo, "pessoas"):
+        return fracao
+    return _fracao_com_clima(fracao, satisfacao_anterior(grupo, rodada))
 
 
 def linha_com_expansoes_programadas(linha, rodada):
@@ -353,6 +424,7 @@ def _variacao_satisfacao(
         indice_anterior + ajuste_carga + ajuste_treinamento
         + ajuste_valorizacao + ajuste_eventos
     )
+    limitado = max(ZERO, min(Decimal("100"), indice_final))
     return {
         "indice_anterior": indice_anterior,
         "carga": carga.quantize(Decimal("0.000001")),
@@ -361,7 +433,79 @@ def _variacao_satisfacao(
         "ajuste_valorizacao": ajuste_valorizacao,
         "ajuste_eventos": ajuste_eventos,
         "afastamento_percentual": afastamento,
-        "indice_final": max(ZERO, min(Decimal("100"), indice_final)),
+        "indice_final": limitado,
+        # A carga vai de 0 a 1; a tela fala em %. Converter aqui e nao no
+        # template porque o `floatformat` do Django nao faz porcentagem.
+        "carga_percent": (carga * 100).quantize(CENTAVOS),
+        # Quanto a trava de 0-100 comeu da soma das parcelas. Sem isto a
+        # tela mostra parcelas que nao fecham com o total e o aluno fica
+        # sem saber se a conta esta errada ou se bateu no teto.
+        "pontos_no_limite": (indice_final - limitado).quantize(CENTAVOS),
+    }
+
+
+# Geometria do grafico de pontos da satisfacao. Calculada aqui e nao no
+# template porque a linguagem de template do Django nao faz aritmetica, e
+# nao em JavaScript porque a pagina e renderizada no servidor e o grafico
+# precisa existir para quem le com leitor de tela ou imprime.
+#
+# O desenho e um viewBox fixo que escala junto com a largura do cartao. As
+# bordas deixam espaco para os rotulos do eixo a esquerda e para o numero
+# da rodada embaixo.
+GRAFICO = {
+    "largura": 320, "altura": 112,
+    "x0": 30, "x1": 308,
+    "y_teto": 8, "y_piso": 88,
+}
+
+
+def _y_satisfacao(valor):
+    """Converte um indice de 0 a 100 na coordenada vertical do desenho."""
+    teto, piso = Decimal(GRAFICO["y_teto"]), Decimal(GRAFICO["y_piso"])
+    valor = max(ZERO, min(Decimal("100"), Decimal(valor)))
+    return (piso - (valor / 100) * (piso - teto)).quantize(Decimal("0.01"))
+
+
+def serie_satisfacao(historico, projecao=None):
+    """Pontos do grafico: um por rodada fechada, mais a projecao em aberto.
+
+    Devolve None quando nao ha nada para desenhar. Um ponto so nao vira
+    grafico -- uma trajetoria de um ponto nao e trajetoria --, mas ainda
+    assim sai desenhado, porque a alternativa e a tela mudar de forma
+    entre a primeira e a segunda rodada.
+    """
+    valores = [(ponto.rodada, Decimal(ponto.indice_final), False) for ponto in historico]
+    if projecao:
+        valores.append((None, Decimal(projecao["indice_final"]), True))
+    if not valores:
+        return None
+
+    x0, x1 = Decimal(GRAFICO["x0"]), Decimal(GRAFICO["x1"])
+    passo = (x1 - x0) / (len(valores) - 1) if len(valores) > 1 else ZERO
+    pontos = []
+    for i, (rodada, valor, e_projecao) in enumerate(valores):
+        x = (x0 + passo * i) if len(valores) > 1 else (x0 + x1) / 2
+        pontos.append({
+            "rodada": rodada,
+            "valor": valor,
+            "x": x.quantize(Decimal("0.01")),
+            "y": _y_satisfacao(valor),
+            "projecao": e_projecao,
+        })
+
+    fechados = [p for p in pontos if not p["projecao"]]
+    return {
+        **GRAFICO,
+        "pontos": pontos,
+        # `polyline` so liga as rodadas fechadas: o trecho ate a projecao e
+        # tracejado, porque projecao nao e resultado.
+        "linha": " ".join(f'{p["x"]},{p["y"]}' for p in fechados),
+        "tracejado": (
+            f'{fechados[-1]["x"]},{fechados[-1]["y"]} {pontos[-1]["x"]},{pontos[-1]["y"]}'
+            if projecao and fechados else ""
+        ),
+        "y_50": _y_satisfacao(50),
+        "y_70": _y_satisfacao(70),
     }
 
 
@@ -371,17 +515,23 @@ def apurar_satisfacao(grupo, rodada, *, eventos, fracao_operadores, medicoes=Non
     carga = ZERO
     if not producao_bloqueada(eventos):
         carga = carga_planejada(grupo, rodada, fracao_operadores, somente_linhas_operadas=True)
+    apuracao = _variacao_satisfacao(
+        satisfacao_anterior(grupo, rodada),
+        carga,
+        TreinamentoRodadaGrupo.objects.filter(grupo=grupo, rodada=rodada).exists(),
+        projetos_novos_ativos(grupo, rodada), medicoes,
+        ajuste_eventos=sum((efeito["satisfacao"] for efeito in impactos), ZERO),
+        afastamento=(100 * (UM - Decimal(str(fracao_operadores)))).quantize(CENTAVOS),
+    )
+    # `_variacao_satisfacao` devolve tambem valores derivados para a tela
+    # (`carga_percent`, `pontos_no_limite`), que nao sao campos do modelo.
+    # Filtrar pelos campos concretos em vez de montar duas estruturas: assim
+    # um campo novo no modelo passa a ser gravado sem mexer aqui.
+    campos = {f.name for f in SatisfacaoRodadaGrupo._meta.concrete_fields}
     SatisfacaoRodadaGrupo.objects.update_or_create(
         grupo=grupo,
         rodada=rodada,
-        defaults=_variacao_satisfacao(
-            satisfacao_anterior(grupo, rodada),
-            carga,
-            TreinamentoRodadaGrupo.objects.filter(grupo=grupo, rodada=rodada).exists(),
-            projetos_novos_ativos(grupo, rodada), medicoes,
-            ajuste_eventos=sum((efeito["satisfacao"] for efeito in impactos), ZERO),
-            afastamento=(100 * (UM - Decimal(str(fracao_operadores)))).quantize(CENTAVOS),
-        ),
+        defaults={k: v for k, v in apuracao.items() if k in campos},
     )
 
 
@@ -463,7 +613,7 @@ def efeitos_armazenagem(grupo, rodada, taxa_elegivel, medicoes=None):
 
 
 def contexto_operacao(*, grupo, rodada):
-    from app.services.eventos import fracao_de_operadores, impactos_na_equipe
+    from app.services.eventos import impactos_na_equipe
 
     pessoas = modulo_habilitado(grupo, "pessoas")
     infraestrutura = modulo_habilitado(grupo, "infraestrutura")
@@ -487,7 +637,7 @@ def contexto_operacao(*, grupo, rodada):
             if rodada.fechada and ultimo and ultimo.rodada == rodada.numero:
                 indice_capacidade = ultimo.indice_anterior
             if not rodada.fechada:
-                fracao = fracao_de_operadores(grupo, rodada.numero, impactos=impactos)
+                fracao = fracao_de_operadores_no_posto(grupo, rodada.numero, impactos=impactos)
                 projecao = _variacao_satisfacao(
                     indice, carga_planejada(grupo, rodada.numero, fracao), treinamento,
                     projetos_novos_ativos(grupo, rodada.numero),
@@ -499,9 +649,18 @@ def contexto_operacao(*, grupo, rodada):
             fator_capacidade=fator_capacidade_satisfacao(indice_capacidade),
             historico_satisfacao=historico,
             projecao_satisfacao=projecao,
+            grafico_satisfacao=serie_satisfacao(historico, projecao),
             impactos_na_equipe=impactos,
             treinamento=treinamento,
             custo_treinamento=custo_treinamento(grupo, rodada.numero if rodada else None),
+            # O bonus do treinamento avulso nao e sempre 5: quem tem o centro
+            # de treinamento aposentado leva 7. A tela dizia 5 para todo
+            # mundo, e para esses times o numero estava errado.
+            pontos_treinamento=(
+                PONTOS_TREINAMENTO + PONTOS_CENTRO
+                if rodada and Setor.TREINAMENTO in projetos_novos_ativos(grupo, rodada.numero)
+                else PONTOS_TREINAMENTO
+            ),
         )
     if infraestrutura:
         projetos = InfraestruturaArmazenagemGrupo.objects.filter(grupo=grupo)

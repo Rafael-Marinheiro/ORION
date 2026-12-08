@@ -115,6 +115,16 @@ class SatisfacaoRodadaGrupo(models.Model):
             )
         ]
 
+    @property
+    def carga_percent(self):
+        """A carga em %, que e como a tela fala dela.
+
+        Propriedade e nao campo: o valor ja esta em `carga`, e guardar o
+        mesmo numero em duas escalas criaria a chance de as duas
+        divergirem. O `floatformat` do Django nao multiplica por 100.
+        """
+        return self.carga * 100
+
 
 class Financiamento(models.Model):
     """Emprestimo compulsorio de quem fecha a rodada com caixa negativo.

@@ -348,6 +348,71 @@ negativo. É o mesmo descompasso de escala já registrado no **B12** do
 que a equipe de fato alcança, ou a premissa é que ela só se torne alcançável
 em rodadas adiantadas, depois de o caixa crescer?
 
+## 12-A. A satisfação dos funcionários não está na especificação — ⏳ AGUARDANDO
+
+Levantado em 08/12/2026, a pedido do Rafael, ao auditar a regra.
+
+**O que o documento diz:** nada. A busca por "satisfação" nos 15 capítulos
+devolve só a **Satisfação da Demanda (SD)** do §12, que é um eixo do
+ranking e não tem relação com pessoas. O único lugar onde o tema aparece é
+o **§15.5**, na lista de expansões futuras: "Novo módulo de Recursos
+Humanos, simulando decisões de contratação, desligamento, treinamento e
+impacto no desempenho."
+
+**O que o sistema faz:** um módulo inteiro. Índice de 0 a 100 partindo de
+72, curva de pontos por carga de trabalho, +5 por treinamento avulso,
+ajustes por evento, afastamento, e a influência do índice sobre a
+capacidade produtiva na rodada seguinte. Quatro aprimoramentos tocam
+nele: ergonomia, centro de treinamento (aposentado), capacitação técnica
+e valorização profissional.
+
+**Por que isto está aqui:** o módulo é legítimo e está documentado como
+calibração do piloto no `docs/PILOTO_MODULOS.md`. O ponto é que **nenhum
+dos seus números veio do Dr. Pio** — nem o 72 inicial, nem a curva
+50/65/80/85, nem os 5 pontos do treinamento, nem o teto de 10% de perda de
+capacidade. São todos escolha de projeto, e o §15.5 trata o módulo como
+coisa ainda por fazer.
+
+**Pergunta:** o módulo de pessoas, como está, é a implementação do §15.5
+que o senhor pretendia, e os valores de calibração ficam ratificados?
+
+**Achado de 08/12/2026, na mesma auditoria:** o afastamento por evento
+**não altera a satisfação**. Na rodada 5 do piloto um evento afastou 25%
+dos operadores de todas as equipes e o índice da Equipe Rigel subiu de 92
+para 97, só pelo treinamento. O afastamento corta capacidade produtiva na
+rodada; chegar à satisfação ele só chega por tabela, porque menos
+capacidade com o mesmo plano eleva a carga, e carga acima de 85% tira
+pontos pela curva. No piloto esse caminho nunca abre: a carga fica em
+torno de 1,6%, pelo teto de capital do item 12. A tela deixou de listar o
+afastamento junto das parcelas do índice, porque ali era lido como causa
+do número.
+
+**Decisão do Rafael, 08/12/2026:** o sentido era o inverso — não é o
+afastamento que deve pesar na satisfação, é a satisfação que deve governar
+o afastamento. A regra passou a valer nos dois sentidos:
+
+| índice | capacidade produtiva | afastamento do clima |
+| ------ | -------------------- | -------------------- |
+| 100    | +10%                 | 0%                   |
+| 70     | — (neutro)           | 0%                   |
+| 40     | −10% (piso)          | 0%                   |
+| 0      | −10%                 | 20%                  |
+
+Além disso, satisfação acima de 70 encurta o afastamento causado por
+evento, até metade dele com o índice cheio: quem gosta do lugar volta
+antes. O afastamento de evento e o do clima se somam — uma greve não
+cancela a desmotivação.
+
+**O que mudou de número no piloto:** a capacidade deixou de ser um teto.
+Até aqui o índice só sabia punir abaixo de 70 e acima disso não fazia
+nada, de modo que uma equipe com 100 pontos produzia o mesmo que uma com
+70. Equipes que vinham fechando com 72 passaram a produzir ~0,7% a mais, e
+as medições das melhorias que dependem de volume subiram junto.
+
+**Pergunta:** os valores desta calibração — o neutro em 70, o piso da
+perda em 40, os ±10% de capacidade, os 20% de afastamento com o índice
+zerado e a metade de alívio na satisfação cheia — ficam ratificados?
+
 ## 13. Centro de capacitação técnica — ⏳ AGUARDANDO
 
 **O que o sistema faz:** o treinamento por rodada passa de R$ 12.000 para

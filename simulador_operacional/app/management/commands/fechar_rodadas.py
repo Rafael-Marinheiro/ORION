@@ -25,7 +25,6 @@ from app.services.eventos import (
 )
 from app.services.eventos import (
     evento_de_decisao,
-    fracao_de_operadores,
     impactos_na_equipe,
     resolver_decisao,
 )
@@ -38,6 +37,7 @@ from app.services.producao import executar_producao, garantir_capacidades_grupo
 from app.services.operacao_piloto import (
     DESCONTO_ARMAZENAGEM,
     apurar_satisfacao,
+    fracao_de_operadores_no_posto,
     custo_armazenagem_produtos,
     custos_contratados,
     efeitos_armazenagem,
@@ -589,7 +589,9 @@ class Command(BaseCommand):
                                 grupo, rodada.numero, oferta
                             )
                         impactos = impactos_na_equipe(grupo, rodada.numero)
-                        fracao_operadores = fracao_de_operadores(grupo, rodada.numero, impactos=impactos)
+                        fracao_operadores = fracao_de_operadores_no_posto(
+                            grupo, rodada.numero, impactos=impactos
+                        )
                         executar_producao(
                             grupo=grupo,
                             rodada=rodada.numero,

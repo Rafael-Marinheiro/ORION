@@ -311,3 +311,130 @@ class ArteDosAprimoramentosTest(TestCase):
         esperados = {s.value for s in COM_ARTE}
         orfas = sorted(p.name for p in self.PASTA.glob("*.webp") if p.stem not in esperados)
         self.assertEqual(orfas, [], f"arte sem aprimoramento correspondente: {orfas}")
+
+
+class TelaDeSatisfacaoTest(TestCase):
+    """O que a tela de satisfacao mostra das parcelas do indice.
+
+    Ate 08/12/2026 ela omitia tres coisas: a valorizacao profissional, que
+    nao aparecia em lugar nenhum apesar de custar R$ 7.000; a carga, que e
+    a alavanca que a equipe controla; e o quanto a trava de 0-100 cortou,
+    sem o que as parcelas exibidas nao fecham com o total.
+    """
+
+    def test_a_projecao_traz_a_valorizacao(self):
+        from app.services.operacao_piloto import _variacao_satisfacao
+
+        r = _variacao_satisfacao(
+            Decimal("70"), Decimal("0.70"), False, {Setor.VALORIZACAO: object()},
+        )
+        self.assertEqual(r["ajuste_valorizacao"], 2)
+        self.assertEqual(r["indice_final"], Decimal("74"))
+
+    def test_a_carga_sai_em_percentual(self):
+        from app.services.operacao_piloto import _variacao_satisfacao
+
+        r = _variacao_satisfacao(Decimal("70"), Decimal("0.70"), False)
+        self.assertEqual(r["carga_percent"], Decimal("70.00"))
+
+    def test_o_que_o_teto_corta_fica_registrado(self):
+        """Com 99 e +5 de treinamento, 4 pontos nao cabem."""
+        from app.services.operacao_piloto import _variacao_satisfacao
+
+        r = _variacao_satisfacao(Decimal("99"), Decimal("0"), True)
+        self.assertEqual(r["indice_final"], Decimal("100"))
+        self.assertEqual(r["pontos_no_limite"], Decimal("4.00"))
+
+    def test_sem_corte_o_campo_e_zero(self):
+        from app.services.operacao_piloto import _variacao_satisfacao
+
+        r = _variacao_satisfacao(Decimal("70"), Decimal("0"), True)
+        self.assertEqual(r["indice_final"], Decimal("75"))
+        self.assertEqual(r["pontos_no_limite"], Decimal("0.00"))
+
+    def test_carga_percent_do_historico(self):
+        """O historico sao linhas do banco, nao o dict da projecao."""
+        from app.modelos_operacao import SatisfacaoRodadaGrupo
+
+        linha = SatisfacaoRodadaGrupo(carga=Decimal("0.653333"))
+        self.assertEqual(linha.carga_percent.quantize(Decimal("0.01")), Decimal("65.33"))
+
+
+class ClimaMoveProducaoEAfastamentoTest(TestCase):
+    """A satisfacao nos dois sentidos.
+
+    REGRA NOVA, DE RAFAEL (08/12/2026), pendente de ratificacao: ate aqui o
+    clima so sabia punir -- abaixo de 70 a capacidade caia, acima disso nada
+    acontecia -- e faltar ao servico era consequencia exclusiva de evento.
+    Agora equipe satisfeita produz mais e falta menos; equipe desmotivada
+    produz menos e, abaixo de 40, comeca a faltar.
+    """
+
+    def setUp(self):
+        self.config = GameConfig.objects.create(pessoas=True, numero_rodadas=5)
+        self.jogo = Jogo.objects.create(nome="Clima", config=self.config)
+        self.grupo = Grupo.objects.create(nome="Equipe Clima", jogo=self.jogo, capital=1000000)
+
+    def clima(self, rodada, indice):
+        from app.modelos_operacao import SatisfacaoRodadaGrupo
+
+        SatisfacaoRodadaGrupo.objects.create(
+            grupo=self.grupo, rodada=rodada, indice_anterior=Decimal("72"),
+            carga=Decimal("0"), ajuste_carga=Decimal("0"), ajuste_treinamento=0,
+            indice_final=Decimal(indice),
+        )
+
+    def test_a_capacidade_e_simetrica_em_torno_de_70(self):
+        from app.services.operacao_piloto import fator_capacidade_satisfacao as fator
+
+        self.assertEqual(fator(Decimal("70")), Decimal("1"))
+        self.assertEqual(fator(Decimal("100")), Decimal("1.10"))
+        self.assertEqual(fator(Decimal("40")), Decimal("0.90"))
+
+    def test_a_perda_de_capacidade_tem_piso(self):
+        """Desmotivacao reduz o rendimento, nao fecha a fabrica."""
+        from app.services.operacao_piloto import fator_capacidade_satisfacao as fator
+
+        self.assertEqual(fator(Decimal("0")), Decimal("0.90"))
+
+    def test_so_abaixo_de_40_comeca_a_faltar_gente(self):
+        from app.services.operacao_piloto import afastamento_por_clima
+
+        self.assertEqual(afastamento_por_clima(Decimal("40")), Decimal("0.00"))
+        self.assertEqual(afastamento_por_clima(Decimal("20")), Decimal("10.00"))
+        self.assertEqual(afastamento_por_clima(Decimal("0")), Decimal("20.00"))
+
+    def test_clima_ruim_afasta_sem_evento_nenhum(self):
+        from app.services.operacao_piloto import fracao_de_operadores_no_posto
+
+        self.clima(1, Decimal("10"))
+        self.assertEqual(
+            fracao_de_operadores_no_posto(self.grupo, 2), Decimal("0.85")
+        )
+
+    def test_clima_bom_nao_afasta_ninguem(self):
+        from app.services.operacao_piloto import fracao_de_operadores_no_posto
+
+        self.clima(1, Decimal("90"))
+        self.assertEqual(fracao_de_operadores_no_posto(self.grupo, 2), Decimal("1"))
+
+    def test_equipe_satisfeita_encurta_o_afastamento_do_evento(self):
+        """Com 100 de satisfacao, metade de quem faltaria pelo evento aparece."""
+        from app.services.operacao_piloto import _fracao_com_clima
+
+        self.assertEqual(_fracao_com_clima(0.80, Decimal("100")), Decimal("0.90"))
+        self.assertEqual(_fracao_com_clima(0.80, Decimal("70")), Decimal("0.80"))
+
+    def test_evento_e_clima_se_somam(self):
+        """Uma greve nao cancela a desmotivacao: 20% de evento mais 20% de clima."""
+        from app.services.operacao_piloto import _fracao_com_clima
+
+        self.assertEqual(_fracao_com_clima(0.80, Decimal("0")), Decimal("0.60"))
+
+    def test_sem_o_modulo_de_pessoas_o_clima_nao_existe(self):
+        from app.services.operacao_piloto import fracao_de_operadores_no_posto
+
+        self.config.pessoas = False
+        self.config.save(update_fields=["pessoas"])
+        self.clima(1, Decimal("0"))
+        self.assertEqual(fracao_de_operadores_no_posto(self.grupo, 2), 1.0)

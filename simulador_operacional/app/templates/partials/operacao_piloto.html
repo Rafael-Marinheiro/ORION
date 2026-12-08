@@ -3,27 +3,78 @@
 {% if pessoas %}
 <section id="etapa-investimentos-pessoas" class="o-decision-card" aria-labelledby="pessoas-piloto-titulo">
     <h3 id="pessoas-piloto-titulo">Satisfação dos funcionários</h3>
-    <p><strong>{{ satisfacao_atual|floatformat:1 }}</strong> de 100 · capacidade disponível de {{ capacidade_pessoas_percent|floatformat:0 }}% dos minutos nominais</p>
+
+    <div class="o-satisfacao">
+        <p class="o-satisfacao__agora">
+            <strong>{{ satisfacao_atual|floatformat:1 }}</strong>
+            <span>de 100 pontos hoje</span>
+            <span class="o-muted">Capacidade disponível de {{ capacidade_pessoas_percent|floatformat:0 }}% dos minutos nominais</span>
+        </p>
+
+        {% if grafico_satisfacao %}
+        {% comment %}
+        Grafico de pontos: um ponto por rodada fechada, ligados em linha, e
+        a projecao da rodada aberta como ponto vazado no fim de um trecho
+        tracejado -- projecao nao e resultado e nao pode ter o mesmo peso.
+        A geometria vem pronta de `serie_satisfacao`.
+
+        O SVG e `aria-hidden`: a leitura acessivel e a lista abaixo, que
+        tem os mesmos numeros e ainda as parcelas de cada rodada.
+        {% endcomment %}
+        <svg class="o-satisfacao__grafico" viewBox="0 0 {{ grafico_satisfacao.largura }} {{ grafico_satisfacao.altura }}"
+             aria-hidden="true" focusable="false">
+            <line x1="{{ grafico_satisfacao.x0 }}" y1="{{ grafico_satisfacao.y_teto|unlocalize }}" x2="{{ grafico_satisfacao.x1 }}" y2="{{ grafico_satisfacao.y_teto|unlocalize }}" class="o-satisfacao__grade"/>
+            <line x1="{{ grafico_satisfacao.x0 }}" y1="{{ grafico_satisfacao.y_70|unlocalize }}" x2="{{ grafico_satisfacao.x1 }}" y2="{{ grafico_satisfacao.y_70|unlocalize }}" class="o-satisfacao__grade"/>
+            <line x1="{{ grafico_satisfacao.x0 }}" y1="{{ grafico_satisfacao.y_piso|unlocalize }}" x2="{{ grafico_satisfacao.x1 }}" y2="{{ grafico_satisfacao.y_piso|unlocalize }}" class="o-satisfacao__grade"/>
+            <text x="0" y="{{ grafico_satisfacao.y_teto|unlocalize }}" dy="3" class="o-satisfacao__eixo">100</text>
+            <text x="0" y="{{ grafico_satisfacao.y_70|unlocalize }}" dy="3" class="o-satisfacao__eixo">70</text>
+            <text x="0" y="{{ grafico_satisfacao.y_piso|unlocalize }}" dy="3" class="o-satisfacao__eixo">0</text>
+            {% if grafico_satisfacao.tracejado %}<polyline points="{{ grafico_satisfacao.tracejado }}" class="o-satisfacao__linha o-satisfacao__linha--prevista"/>{% endif %}
+            <polyline points="{{ grafico_satisfacao.linha }}" class="o-satisfacao__linha"/>
+            {% for ponto in grafico_satisfacao.pontos %}
+            <circle cx="{{ ponto.x|unlocalize }}" cy="{{ ponto.y|unlocalize }}" r="4"
+                    class="o-satisfacao__ponto{% if ponto.projecao %} is-prevista{% endif %}"/>
+            <text x="{{ ponto.x|unlocalize }}" y="104" class="o-satisfacao__rodada">{% if ponto.projecao %}agora{% else %}{{ ponto.rodada }}{% endif %}</text>
+            {% endfor %}
+        </svg>
+        {% endif %}
+    </div>
+
     {% if historico_satisfacao %}
-    <ul class="o-list o-pilot-track" aria-label="Satisfação ao fim de cada rodada">
+    <h4 class="o-satisfacao__titulo-detalhe">Como o índice se moveu</h4>
+    <ul class="o-list o-satisfacao__detalhe">
         {% for ponto in historico_satisfacao %}
-        <li><span>R{{ ponto.rodada }}</span>
-            <meter min="0" max="100" low="40" high="70" optimum="100" value="{{ ponto.indice_final|unlocalize }}" aria-label="Satisfação na rodada {{ ponto.rodada }}"></meter>
+        <li>
+            <span class="o-satisfacao__detalhe-rodada">Rodada {{ ponto.rodada }}</span>
             <strong>{{ ponto.indice_final|floatformat:1 }}</strong>
-            {% if ponto.ajuste_eventos or ponto.afastamento_percentual %}
-            <small class="o-muted">Eventos {{ ponto.ajuste_eventos|floatformat:"-2g" }} pontos · {{ ponto.afastamento_percentual|floatformat:"-2g" }}% de afastamento</small>
-            {% endif %}
+            {% comment %}
+            A carga e a alavanca que a equipe controla. Sem ela aqui, o
+            historico mostra o indice subindo ou caindo sem dizer por que.
+            {% endcomment %}
+            <small class="o-muted">Carga {{ ponto.carga_percent|floatformat:"-1g" }}%{% if ponto.ajuste_carga %} ({{ ponto.ajuste_carga|floatformat:"-2g" }} pts){% endif %}{% if ponto.ajuste_treinamento %} · Treinamento +{{ ponto.ajuste_treinamento }}{% endif %}{% if ponto.ajuste_valorizacao %} · Valorização +{{ ponto.ajuste_valorizacao }}{% endif %}{% if ponto.ajuste_eventos %} · Eventos {{ ponto.ajuste_eventos|floatformat:"-2g" }}{% endif %}</small>
+            {% comment %}
+            Fora da lista de parcelas de proposito: o afastamento e efeito
+            do indice, nao parcela dele. Na mesma lista pontilhada que
+            "Carga" e "Treinamento" ele era lido como causa do numero.
+            {% endcomment %}
+            {% if ponto.afastamento_percentual %}<small class="o-satisfacao__afastamento">Equipe reduzida: {{ ponto.afastamento_percentual|floatformat:"-2g" }}% fora do posto</small>{% endif %}
         </li>
         {% endfor %}
     </ul>
     {% endif %}
+
     {% if projecao_satisfacao and not revisao_historica %}
-    <p class="o-muted">Projeção de fechamento <strong>{{ projecao_satisfacao.indice_final|floatformat:1 }}/100</strong>. Carga {{ projecao_satisfacao.ajuste_carga|floatformat:"-2g" }}, treinamento {{ projecao_satisfacao.ajuste_treinamento|floatformat:"-2g" }} e eventos {{ projecao_satisfacao.ajuste_eventos|floatformat:"-2g" }} pontos.</p>
+    <p class="o-muted">Projeção de fechamento <strong>{{ projecao_satisfacao.indice_final|floatformat:1 }}/100</strong>,
+        a partir de {{ projecao_satisfacao.indice_anterior|floatformat:1 }}.
+        Carga planejada de {{ projecao_satisfacao.carga_percent|floatformat:"-1g" }}%:
+        {{ projecao_satisfacao.ajuste_carga|floatformat:"-2g" }} pontos.
+        Treinamento {{ projecao_satisfacao.ajuste_treinamento|floatformat:"-2g" }}{% if projecao_satisfacao.ajuste_valorizacao %}, valorização +{{ projecao_satisfacao.ajuste_valorizacao }}{% endif %} e eventos {{ projecao_satisfacao.ajuste_eventos|floatformat:"-2g" }} pontos.{% if projecao_satisfacao.pontos_no_limite %}
+        A escala vai de 0 a 100, e o excedente de {{ projecao_satisfacao.pontos_no_limite|floatformat:"-2g" }} não entra.{% endif %}</p>
     {% endif %}
     {% if treinamento %}
     <p class="o-note o-note--info">Treinamento registrado por R$ {{ treinamento.custo|floatformat:2 }} nesta rodada.</p>
     {% elif permite_edicao %}
-    <p class="o-muted">Treinamento soma 5 pontos ao fechar a rodada. O caixa é debitado no registro.</p>
+    <p class="o-muted">Treinamento soma {{ pontos_treinamento }} pontos ao fechar a rodada. O caixa é debitado no registro.</p>
     <form method="post" action="{% url 'contratar_treinamento' rodada_exibida.pk %}">
         {% csrf_token %}
         <button class="o-btn" type="submit">Contratar treinamento por R$ {{ custo_treinamento|floatformat:2 }}</button>
@@ -69,7 +120,7 @@
     <h4>Saldo acumulado do projeto</h4>
     <ul class="o-list o-pilot-track" aria-label="Evolução do saldo do projeto por rodada">
         {% for ponto in saldo_armazenagem %}
-        <li><span>R{{ ponto.rodada }}</span>
+        <li><span>Rodada {{ ponto.rodada }}</span>
             <span class="o-pilot-balance" aria-hidden="true"><span class="{% if ponto.saldo < 0 %}is-loss{% endif %}" style="width:{{ ponto.largura|default:0|unlocalize }}%"></span></span>
             <strong>R$ {{ ponto.saldo|floatformat:2 }}</strong>
         </li>

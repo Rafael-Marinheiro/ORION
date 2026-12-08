@@ -136,7 +136,10 @@ class MelhoriasFabricaTest(TestCase):
         # baixa o custo do treinamento: nenhum deles acrescenta minuto de
         # linha. Menos producao com o mesmo parque e o efeito esperado da
         # troca, nao uma perda de capacidade.
-        self.assertEqual(Producao.objects.get(grupo=self.grupo, rodada=2).quantidade_produzida, 349)
+        # Eram 349 ate 08/12/2026, quando o clima passou a somar capacidade
+        # acima de 70 e nao so a tirar abaixo dela. A rodada 1 fechou com 72,
+        # que rende +0,67% de minutos nominais nas duas linhas.
+        self.assertEqual(Producao.objects.get(grupo=self.grupo, rodada=2).quantidade_produzida, 352)
         self.assertEqual(SatisfacaoRodadaGrupo.objects.get(grupo=self.grupo, rodada=2).indice_final, 73)
         envios = Distribuicao.objects.filter(grupo=self.grupo, rodada=2)
         self.assertEqual(sum(envios.values_list("custo_transporte", flat=True)), 3035)
@@ -154,15 +157,21 @@ class MelhoriasFabricaTest(TestCase):
         sem_ganho = {Setor.ARMAZENAGEM_REGIONAL, Setor.VALORIZACAO, Setor.CAPACITACAO}
         self.assertEqual(set(medicao), set(MELHORIAS) - sem_ganho)
         self.assertEqual(Decimal(medicao[Setor.TROCA_RAPIDA]["min equivalentes disponíveis"]), 288)
-        self.assertEqual(Decimal(medicao[Setor.MANUTENCAO]["min recuperados"]), Decimal("388.8"))
-        # 349 unidades x 300 kg x 5% de reducao na linha A.
-        self.assertEqual(Decimal(medicao[Setor.DOSAGEM]["kg de insumo economizados"]), 5235)
+        # Eram 388,8: os minutos recuperados pela manutencao andam junto
+        # com os nominais, que o clima de 72 na rodada 1 aumentou 0,67%.
+        self.assertEqual(Decimal(medicao[Setor.MANUTENCAO]["min recuperados"]), Decimal("391.39"))
+        # 352 unidades x 300 kg x 5% de reducao na linha A. Eram 5.235 para
+        # as 349 de antes de o clima somar capacidade.
+        self.assertEqual(Decimal(medicao[Setor.DOSAGEM]["kg de insumo economizados"]), 5280)
         self.assertEqual(Decimal(medicao[Setor.BAIA_MP]["R$ de armazenagem evitada"]), 1080)
         self.assertEqual(Decimal(medicao[Setor.CONSOLIDACAO]["R$ de frete evitado"]), 3135)
         self.assertEqual(Decimal(medicao[Setor.DOCAS]["R$ de frete evitado"]), 100)
         self.assertEqual(Decimal(medicao[Setor.ROTAS]["un. entregues no prazo"]), 2)
         self.assertEqual(Decimal(medicao[Setor.ROTAS]["kg de insumos entregues no prazo"]), 60)
-        self.assertEqual(Decimal(medicao[Setor.INVENTARIO]["un. preservadas"]), 64)
+        # 63 e nao 64 desde que a producao subiu para 352: as unidades
+        # preservadas sao a diferenca entre dois arredondamentos, 10% e 7%
+        # do lote, e um lote maior nao move os dois no mesmo passo.
+        self.assertEqual(Decimal(medicao[Setor.INVENTARIO]["un. preservadas"]), 63)
         self.assertEqual(Decimal(medicao[Setor.ERGONOMIA]["pontos de satisfação"]), 2)
         # O centro de capacitacao tecnica em operacao: R$ 9.000 no lugar dos
         # R$ 12.000 do 14, com os mesmos 5 pontos de satisfacao.
@@ -236,7 +245,14 @@ class MelhoriasFabricaTest(TestCase):
         linha.save(update_fields=["maquinas", "operadores"])
         EstoqueMateriaPrima.objects.create(grupo=self.grupo, materia_prima=self.mp, quantidade_kg=600000)
         acidente = Evento.objects.create(nome="Acidente de trabalho", **dict(dados_eventos_clima())["Acidente de trabalho"])
-        for numero, pontos, afastamento, produzidas in [(2, -6, 10, 720), (3, -3, 5, 760)]:
+        # Os afastamentos eram 10 e 5, e a producao 720 e 760, ate 08/12/2026.
+        # A equipe entra na rodada 2 com 85 de satisfacao: um quarto de quem
+        # faltaria pelo acidente aparece (10 -> 7,5) e os minutos nominais
+        # sobem 5%. Na rodada 3 ela ja caiu para 73, e o alivio encolhe junto
+        # (5 -> 4,75), com 1% de capacidade.
+        for numero, pontos, afastamento, produzidas in [
+            (2, -6, Decimal("7.50"), 756), (3, -3, Decimal("4.75"), 767),
+        ]:
             rodada = self.rodada(numero)
             if numero == 2:
                 EventoRodada.objects.create(jogo=self.jogo, rodada=2, evento=acidente)

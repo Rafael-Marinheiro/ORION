@@ -16,7 +16,14 @@ O relatório traz uma faixa para A, B e C e o histórico mais recente com pelo m
 
 Em **Investimentos**, a equipe consulta a capacidade disponível e a trajetória de satisfação. O índice de partida é 72. A rodada avalia a linha mais carregada entre as que operaram. O tempo planejado é comparado com os minutos de máquinas e operadores disponíveis, antes do efeito do índice. Carga moderada pode elevar a satisfação em 2 pontos. Acima de 85%, a perda cresce até 6 pontos a 100%. Sem produção, a carga é neutra.
 
-O CEO pode contratar um treinamento por R$ 12.000 em cada rodada. Ele eleva o índice em 5 pontos no fechamento. Na rodada seguinte, abaixo de 70, o índice reduz a capacidade proporcionalmente, limitado a 10%. O índice fica entre 0 e 100. O ranking continua usando os eixos do §12. A satisfação dos funcionários afeta o resultado por meio da capacidade.
+A tela de satisfação mostra, por rodada fechada, a carga medida e cada
+parcela que moveu o índice — carga, treinamento, valorização, eventos e
+afastamento. A projeção da rodada aberta traz a carga planejada e, quando a
+soma das parcelas passa de 100, o excedente que não entra. Até 08/12/2026
+a tela omitia a carga e a valorização, e o aluno via o índice mudar sem a
+conta que o produziu.
+
+O CEO pode contratar um treinamento por R$ 12.000 em cada rodada. Ele eleva o índice em 5 pontos no fechamento. Na rodada seguinte o índice move a capacidade nos dois sentidos, a partir do neutro em 70: cai até 10% com o índice em 40 e sobe até 10% com o índice em 100. Abaixo de 40 começam as faltas, que crescem em linha reta até 20% da equipe com o índice zerado; acima de 70 o índice encurta o afastamento causado por evento, até metade dele na satisfação cheia. Os afastamentos de evento e de clima se somam. O índice fica entre 0 e 100. O ranking continua usando os eixos do §12. A satisfação dos funcionários afeta o resultado por meio da capacidade e da presença.
 
 ## Infraestrutura por setor
 
