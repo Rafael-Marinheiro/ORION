@@ -449,14 +449,19 @@ def _variacao_satisfacao(
 # nao em JavaScript porque a pagina e renderizada no servidor e o grafico
 # precisa existir para quem le com leitor de tela ou imprime.
 #
-# O desenho e um viewBox fixo que escala junto com a largura do cartao. As
-# bordas deixam espaco para os rotulos do eixo a esquerda e para o numero
-# da rodada embaixo.
+# O SVG carrega so o desenho -- grade, linha e pontos. Todo texto (os
+# numeros do eixo, o rotulo de cada rodada e a dica que aparece no ponto)
+# e HTML posicionado em cima dele, pelos percentuais que esta funcao
+# devolve. Dentro do SVG o texto encolhe junto com o desenho: a 254px de
+# largura, que e o que o cartao da, uma fonte de 7 unidades virava 5,5px.
 GRAFICO = {
-    "largura": 320, "altura": 112,
-    "x0": 30, "x1": 308,
-    "y_teto": 8, "y_piso": 88,
+    "largura": 320, "altura": 100,
+    "x0": 6, "x1": 314,
+    "y_teto": 6, "y_piso": 94,
 }
+# Os numeros do eixo. De 25 em 25 em vez do 0/70/100 anterior, que dava
+# tres marcas mal distribuidas e nao deixava estimar valor nenhum.
+ESCALA_SATISFACAO = (100, 75, 50, 25, 0)
 
 
 def _y_satisfacao(valor):
@@ -464,6 +469,14 @@ def _y_satisfacao(valor):
     teto, piso = Decimal(GRAFICO["y_teto"]), Decimal(GRAFICO["y_piso"])
     valor = max(ZERO, min(Decimal("100"), Decimal(valor)))
     return (piso - (valor / 100) * (piso - teto)).quantize(Decimal("0.01"))
+
+
+def _percent(valor, total):
+    return (Decimal(valor) * 100 / Decimal(total)).quantize(CENTAVOS)
+
+
+def _topo_percent(indice):
+    return _percent(_y_satisfacao(indice), GRAFICO["altura"])
 
 
 def serie_satisfacao(historico, projecao=None):
@@ -474,7 +487,7 @@ def serie_satisfacao(historico, projecao=None):
     assim sai desenhado, porque a alternativa e a tela mudar de forma
     entre a primeira e a segunda rodada.
     """
-    valores = [(ponto.rodada, Decimal(ponto.indice_final), False) for ponto in historico]
+    valores = [(ponto, Decimal(ponto.indice_final), False) for ponto in historico]
     if projecao:
         valores.append((None, Decimal(projecao["indice_final"]), True))
     if not valores:
@@ -483,14 +496,21 @@ def serie_satisfacao(historico, projecao=None):
     x0, x1 = Decimal(GRAFICO["x0"]), Decimal(GRAFICO["x1"])
     passo = (x1 - x0) / (len(valores) - 1) if len(valores) > 1 else ZERO
     pontos = []
-    for i, (rodada, valor, e_projecao) in enumerate(valores):
+    for i, (origem, valor, e_projecao) in enumerate(valores):
         x = (x0 + passo * i) if len(valores) > 1 else (x0 + x1) / 2
+        y = _y_satisfacao(valor)
         pontos.append({
-            "rodada": rodada,
+            "rodada": None if e_projecao else origem.rodada,
             "valor": valor,
-            "x": x.quantize(Decimal("0.01")),
-            "y": _y_satisfacao(valor),
+            "x": x.quantize(CENTAVOS),
+            "y": y,
             "projecao": e_projecao,
+            # Para o HTML que fica por cima do desenho.
+            "esquerda_percent": _percent(x, GRAFICO["largura"]),
+            "topo_percent": _percent(y, GRAFICO["altura"]),
+            # As parcelas da rodada, que saiam numa lista abaixo do grafico
+            # e agora aparecem na dica do proprio ponto.
+            "detalhe": None if e_projecao else origem,
         })
 
     fechados = [p for p in pontos if not p["projecao"]]
@@ -504,8 +524,27 @@ def serie_satisfacao(historico, projecao=None):
             f'{fechados[-1]["x"]},{fechados[-1]["y"]} {pontos[-1]["x"]},{pontos[-1]["y"]}'
             if projecao and fechados else ""
         ),
-        "y_50": _y_satisfacao(50),
-        "y_70": _y_satisfacao(70),
+        "escala": [
+            {"valor": v, "y": _y_satisfacao(v), "topo_percent": _topo_percent(v)}
+            for v in ESCALA_SATISFACAO
+        ],
+    }
+
+
+def efeito_da_satisfacao(indice):
+    """O que o indice de hoje faz com a fabrica da rodada que vem.
+
+    A tela dizia so "capacidade disponivel de X%", que e o efeito sem a
+    causa e nao menciona a presenca.
+    """
+    capacidade = ((fator_capacidade_satisfacao(indice) - UM) * 100).quantize(CENTAVOS)
+    return {
+        "indice": Decimal(indice),
+        "capacidade_percent": capacidade,
+        "afastamento_percent": afastamento_por_clima(indice),
+        "alivio_percent": (
+            ALIVIO_AFASTAMENTO_MAX * _faixa(indice, SATISFACAO_NEUTRA, Decimal("100")) * 100
+        ).quantize(CENTAVOS),
     }
 
 
@@ -647,6 +686,7 @@ def contexto_operacao(*, grupo, rodada):
         contexto.update(
             satisfacao_atual=indice,
             fator_capacidade=fator_capacidade_satisfacao(indice_capacidade),
+            efeito_satisfacao=efeito_da_satisfacao(indice_capacidade),
             historico_satisfacao=historico,
             projecao_satisfacao=projecao,
             grafico_satisfacao=serie_satisfacao(historico, projecao),

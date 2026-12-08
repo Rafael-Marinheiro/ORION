@@ -8,60 +8,82 @@
         <p class="o-satisfacao__agora">
             <strong>{{ satisfacao_atual|floatformat:1 }}</strong>
             <span>de 100 pontos hoje</span>
-            <span class="o-muted">Capacidade disponível de {{ capacidade_pessoas_percent|floatformat:0 }}% dos minutos nominais</span>
         </p>
+
+        {% comment %}
+        O campo dizia so "Capacidade disponivel de X% dos minutos nominais":
+        efeito sem causa, e sem palavra sobre presenca, que e a outra metade
+        da regra desde 08/12/2026.
+        {% endcomment %}
+        {% with e=efeito_satisfacao %}
+        <p class="o-satisfacao__efeito">
+            <span class="o-satisfacao__efeito-titulo">O que isso faz na próxima rodada</span>
+            <span class="o-satisfacao__efeito-item{% if e.capacidade_percent < 0 %} is-perda{% elif e.capacidade_percent > 0 %} is-ganho{% endif %}">
+                {% if e.capacidade_percent > 0 %}+{% endif %}{{ e.capacidade_percent|floatformat:"-1g" }}% de capacidade produtiva
+            </span>
+            {% if e.afastamento_percent %}
+            <span class="o-satisfacao__efeito-item is-perda">{{ e.afastamento_percent|floatformat:"-1g" }}% da equipe faltando por desmotivação</span>
+            {% elif e.alivio_percent %}
+            <span class="o-satisfacao__efeito-item is-ganho">Afastamento por evento {{ e.alivio_percent|floatformat:"-1g" }}% menor</span>
+            {% else %}
+            <span class="o-satisfacao__efeito-item">Ninguém falta por desmotivação acima de 40 pontos</span>
+            {% endif %}
+        </p>
+        {% endwith %}
 
         {% if grafico_satisfacao %}
         {% comment %}
-        Grafico de pontos: um ponto por rodada fechada, ligados em linha, e
-        a projecao da rodada aberta como ponto vazado no fim de um trecho
+        Grafico de pontos: um por rodada fechada, ligados em linha, e a
+        projecao da rodada aberta como ponto vazado no fim de um trecho
         tracejado -- projecao nao e resultado e nao pode ter o mesmo peso.
-        A geometria vem pronta de `serie_satisfacao`.
 
-        O SVG e `aria-hidden`: a leitura acessivel e a lista abaixo, que
-        tem os mesmos numeros e ainda as parcelas de cada rodada.
+        O SVG leva so o desenho; os numeros do eixo, o rotulo da rodada e a
+        dica de cada ponto sao HTML posicionado por cima, pelos percentuais
+        que `serie_satisfacao` calcula. Dentro do SVG o texto encolheria
+        junto com o desenho. O SVG e `aria-hidden` porque a leitura
+        acessivel sao esses mesmos elementos HTML.
         {% endcomment %}
-        <svg class="o-satisfacao__grafico" viewBox="0 0 {{ grafico_satisfacao.largura }} {{ grafico_satisfacao.altura }}"
-             aria-hidden="true" focusable="false">
-            <line x1="{{ grafico_satisfacao.x0 }}" y1="{{ grafico_satisfacao.y_teto|unlocalize }}" x2="{{ grafico_satisfacao.x1 }}" y2="{{ grafico_satisfacao.y_teto|unlocalize }}" class="o-satisfacao__grade"/>
-            <line x1="{{ grafico_satisfacao.x0 }}" y1="{{ grafico_satisfacao.y_70|unlocalize }}" x2="{{ grafico_satisfacao.x1 }}" y2="{{ grafico_satisfacao.y_70|unlocalize }}" class="o-satisfacao__grade"/>
-            <line x1="{{ grafico_satisfacao.x0 }}" y1="{{ grafico_satisfacao.y_piso|unlocalize }}" x2="{{ grafico_satisfacao.x1 }}" y2="{{ grafico_satisfacao.y_piso|unlocalize }}" class="o-satisfacao__grade"/>
-            <text x="0" y="{{ grafico_satisfacao.y_teto|unlocalize }}" dy="3" class="o-satisfacao__eixo">100</text>
-            <text x="0" y="{{ grafico_satisfacao.y_70|unlocalize }}" dy="3" class="o-satisfacao__eixo">70</text>
-            <text x="0" y="{{ grafico_satisfacao.y_piso|unlocalize }}" dy="3" class="o-satisfacao__eixo">0</text>
-            {% if grafico_satisfacao.tracejado %}<polyline points="{{ grafico_satisfacao.tracejado }}" class="o-satisfacao__linha o-satisfacao__linha--prevista"/>{% endif %}
-            <polyline points="{{ grafico_satisfacao.linha }}" class="o-satisfacao__linha"/>
-            {% for ponto in grafico_satisfacao.pontos %}
-            <circle cx="{{ ponto.x|unlocalize }}" cy="{{ ponto.y|unlocalize }}" r="4"
-                    class="o-satisfacao__ponto{% if ponto.projecao %} is-prevista{% endif %}"/>
-            <text x="{{ ponto.x|unlocalize }}" y="104" class="o-satisfacao__rodada">{% if ponto.projecao %}agora{% else %}{{ ponto.rodada }}{% endif %}</text>
-            {% endfor %}
-        </svg>
-        {% endif %}
-    </div>
+        <div class="o-satisfacao__plot">
+            <svg class="o-satisfacao__grafico" viewBox="0 0 {{ grafico_satisfacao.largura }} {{ grafico_satisfacao.altura }}"
+                 preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                {% for marca in grafico_satisfacao.escala %}
+                <line x1="{{ grafico_satisfacao.x0 }}" y1="{{ marca.y|unlocalize }}" x2="{{ grafico_satisfacao.x1 }}" y2="{{ marca.y|unlocalize }}" class="o-satisfacao__grade"/>
+                {% endfor %}
+                {% if grafico_satisfacao.tracejado %}<polyline points="{{ grafico_satisfacao.tracejado }}" class="o-satisfacao__linha o-satisfacao__linha--prevista" vector-effect="non-scaling-stroke"/>{% endif %}
+                <polyline points="{{ grafico_satisfacao.linha }}" class="o-satisfacao__linha" vector-effect="non-scaling-stroke"/>
+            </svg>
 
-    {% if historico_satisfacao %}
-    <h4 class="o-satisfacao__titulo-detalhe">Como o índice se moveu</h4>
-    <ul class="o-list o-satisfacao__detalhe">
-        {% for ponto in historico_satisfacao %}
-        <li>
-            <span class="o-satisfacao__detalhe-rodada">Rodada {{ ponto.rodada }}</span>
-            <strong>{{ ponto.indice_final|floatformat:1 }}</strong>
-            {% comment %}
-            A carga e a alavanca que a equipe controla. Sem ela aqui, o
-            historico mostra o indice subindo ou caindo sem dizer por que.
-            {% endcomment %}
-            <small class="o-muted">Carga {{ ponto.carga_percent|floatformat:"-1g" }}%{% if ponto.ajuste_carga %} ({{ ponto.ajuste_carga|floatformat:"-2g" }} pts){% endif %}{% if ponto.ajuste_treinamento %} · Treinamento +{{ ponto.ajuste_treinamento }}{% endif %}{% if ponto.ajuste_valorizacao %} · Valorização +{{ ponto.ajuste_valorizacao }}{% endif %}{% if ponto.ajuste_eventos %} · Eventos {{ ponto.ajuste_eventos|floatformat:"-2g" }}{% endif %}</small>
-            {% comment %}
-            Fora da lista de parcelas de proposito: o afastamento e efeito
-            do indice, nao parcela dele. Na mesma lista pontilhada que
-            "Carga" e "Treinamento" ele era lido como causa do numero.
-            {% endcomment %}
-            {% if ponto.afastamento_percentual %}<small class="o-satisfacao__afastamento">Equipe reduzida: {{ ponto.afastamento_percentual|floatformat:"-2g" }}% fora do posto</small>{% endif %}
-        </li>
-        {% endfor %}
-    </ul>
-    {% endif %}
+            <ul class="o-satisfacao__eixo">
+                {% for marca in grafico_satisfacao.escala %}
+                <li style="top: {{ marca.topo_percent|unlocalize }}%">{{ marca.valor }}</li>
+                {% endfor %}
+            </ul>
+
+            <ul class="o-satisfacao__pontos">
+                {% for ponto in grafico_satisfacao.pontos %}
+                <li style="left: {{ ponto.esquerda_percent|unlocalize }}%">
+                    <span class="o-satisfacao__ponto{% if ponto.projecao %} is-prevista{% endif %}" style="top: {{ ponto.topo_percent|unlocalize }}%" tabindex="0">
+                        <span class="o-satisfacao__dica">
+                            <strong>{% if ponto.projecao %}Projeção da rodada aberta{% else %}Rodada {{ ponto.rodada }}{% endif %} · {{ ponto.valor|floatformat:1 }}</strong>
+                            {% with d=ponto.detalhe %}
+                            {% if d %}
+                            <span>Carga {{ d.carga_percent|floatformat:"-1g" }}%{% if d.ajuste_carga %} ({{ d.ajuste_carga|floatformat:"-2g" }} pts){% endif %}</span>
+                            {% if d.ajuste_treinamento %}<span>Treinamento +{{ d.ajuste_treinamento }}</span>{% endif %}
+                            {% if d.ajuste_valorizacao %}<span>Valorização +{{ d.ajuste_valorizacao }}</span>{% endif %}
+                            {% if d.ajuste_eventos %}<span>Eventos {{ d.ajuste_eventos|floatformat:"-2g" }}</span>{% endif %}
+                            {% if d.afastamento_percentual %}<span class="o-satisfacao__dica-alerta">{{ d.afastamento_percentual|floatformat:"-2g" }}% fora do posto</span>{% endif %}
+                            {% endif %}
+                            {% endwith %}
+                        </span>
+                    </span>
+                    <span class="o-satisfacao__rodada">{% if ponto.projecao %}agora{% else %}{{ ponto.rodada }}{% endif %}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+    </div>
 
     {% if projecao_satisfacao and not revisao_historica %}
     <p class="o-muted">Projeção de fechamento <strong>{{ projecao_satisfacao.indice_final|floatformat:1 }}/100</strong>,

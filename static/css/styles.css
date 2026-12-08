@@ -1765,15 +1765,16 @@ html { scroll-behavior: smooth; }
 
 /* Satisfacao dos funcionarios: valor de agora + grafico de pontos.
    Substituiu seis <meter> empilhados, que mostravam seis valores e
-   nenhuma trajetoria. Espacamento pela escala --o-N, com mais ar acima
-   de cada titulo do que abaixo. */
+   nenhuma trajetoria, e depois a lista "Como o indice se moveu", cujas
+   parcelas passaram para a dica de cada ponto. Espacamento pela escala
+   --o-N, com mais ar acima de cada titulo do que abaixo. */
 .o-satisfacao {
     display: grid;
-    /* Teto na primeira coluna: com `auto` a frase da capacidade esticava
-       ela para 338px e sobravam 76px para o grafico. */
+    /* Teto na primeira coluna: com `auto` a frase do efeito esticava ela
+       para 338px e sobrava quase nada para o resto. */
     grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr);
-    align-items: center;
-    gap: var(--o-3) var(--o-5);
+    align-items: start;
+    gap: var(--o-4) var(--o-5);
     margin-bottom: var(--o-5);
 }
 .o-satisfacao__agora { display: grid; gap: var(--o-1); margin: 0; }
@@ -1782,38 +1783,92 @@ html { scroll-behavior: smooth; }
     letter-spacing: -0.02em;
 }
 .o-satisfacao__agora span { font-size: .875rem; line-height: 1.4; }
-.o-satisfacao__grafico { width: 100%; height: auto; overflow: visible; }
-.o-satisfacao__grade { stroke: var(--o-line); stroke-width: 1; }
-.o-satisfacao__eixo,
-.o-satisfacao__rodada {
-    fill: var(--o-ink-dim); font-size: 9px; font-variant-numeric: tabular-nums;
+
+/* O efeito do indice, ao lado do numero: o que ele faz na rodada que vem.
+   Antes era uma frase solta so sobre capacidade. */
+.o-satisfacao__efeito { display: grid; gap: var(--o-1); margin: 0; }
+.o-satisfacao__efeito-titulo {
+    font-size: .8125rem; line-height: 1.4; color: var(--o-ink-dim);
+    text-transform: uppercase; letter-spacing: .06em;
 }
-.o-satisfacao__rodada { text-anchor: middle; }
+.o-satisfacao__efeito-item { font-size: .9375rem; line-height: 1.45; }
+.o-satisfacao__efeito-item.is-ganho { color: var(--o-star); }
+.o-satisfacao__efeito-item.is-perda { color: var(--o-warn); }
+
+/* O grafico ocupa a largura inteira do cartao: o eixo e os rotulos sao
+   HTML posicionado por cima do SVG, e a caixa que os posiciona precisa
+   coincidir com a caixa do desenho -- dai o padding aqui e o `inset` com
+   os mesmos valores nas duas listas sobrepostas. */
+.o-satisfacao__plot {
+    grid-column: 1 / -1;
+    position: relative;
+    padding: 0 0 1.5rem 2.5rem;
+}
+.o-satisfacao__grafico { display: block; width: 100%; height: 8rem; overflow: visible; }
+.o-satisfacao__grade { stroke: var(--o-line); stroke-width: 1; }
 .o-satisfacao__linha { fill: none; stroke: var(--o-star); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .o-satisfacao__linha--prevista { stroke-dasharray: 4 3; opacity: .7; }
-.o-satisfacao__ponto { fill: var(--o-star); stroke: var(--o-panel-2); stroke-width: 2; }
-/* Projecao vazada: nao e resultado, nao pode ter o peso de um. */
-.o-satisfacao__ponto.is-prevista { fill: var(--o-panel-2); stroke: var(--o-star); }
-/* Atravessa as duas colunas: presa a coluna do grafico, ela comia a
-   altura dele num cartao estreito. */
-.o-satisfacao__titulo-detalhe { margin: var(--o-5) 0 var(--o-2); font-size: .9375rem; }
-.o-satisfacao__detalhe { display: grid; gap: var(--o-2); margin: 0 0 var(--o-4); padding: 0; list-style: none; }
-.o-satisfacao__detalhe li {
-    display: grid;
-    grid-template-columns: 5.5rem auto minmax(0, 1fr);
-    align-items: baseline;
-    gap: var(--o-1) var(--o-3);
+
+.o-satisfacao__eixo,
+.o-satisfacao__pontos {
+    position: absolute;
+    inset: 0 0 1.5rem 2.5rem;
+    margin: 0; padding: 0; list-style: none;
+    pointer-events: none;
 }
-.o-satisfacao__detalhe strong { font-variant-numeric: tabular-nums; }
-.o-satisfacao__detalhe small { grid-column: 3; }
-/* Condicao da rodada, nao parcela do indice: cor propria para nao ser lido
-   como mais um termo da soma que vem na linha de cima. */
-.o-satisfacao__afastamento { grid-column: 3; color: var(--o-warn); }
+.o-satisfacao__eixo li {
+    position: absolute; right: 100%; margin-right: .4rem;
+    transform: translateY(-50%);
+    font-size: .75rem; line-height: 1; color: var(--o-ink-dim);
+    font-variant-numeric: tabular-nums;
+}
+/* O <li> cobre a altura toda do grafico: o ponto recebe a coordenada
+   vertical e o rotulo da rodada fica na faixa de baixo, fora do
+   desenho. Presos ao ponto, os rotulos cruzavam a linha. */
+.o-satisfacao__pontos li { position: absolute; top: 0; bottom: 0; }
+.o-satisfacao__rodada {
+    position: absolute; top: 100%; left: 50%;
+    transform: translateX(-50%); margin-top: .45rem;
+    font-size: .75rem; line-height: 1; color: var(--o-ink-dim);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.o-satisfacao__ponto {
+    position: absolute; left: 0;
+    width: .625rem; height: .625rem; margin: -.3125rem 0 0 -.3125rem;
+    border-radius: 50%;
+    background: var(--o-star); border: 2px solid var(--o-panel-2);
+    pointer-events: auto; cursor: default;
+}
+/* Projecao vazada: nao e resultado, nao pode ter o peso de um. */
+.o-satisfacao__ponto.is-prevista { background: var(--o-panel-2); border-color: var(--o-star); }
+.o-satisfacao__ponto:hover,
+.o-satisfacao__ponto:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--o-star-bg); }
+
+/* A dica substitui a lista de parcelas que ficava abaixo do grafico. */
+.o-satisfacao__dica {
+    position: absolute; bottom: calc(100% + .5rem); left: 50%;
+    transform: translateX(-50%);
+    display: grid; gap: .15rem;
+    width: max-content; max-width: 12rem;
+    padding: var(--o-2) var(--o-3);
+    background: var(--o-panel-2); border: 1px solid var(--o-line);
+    border-radius: var(--o-radius, 8px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .28);
+    font-size: .8125rem; line-height: 1.4; color: var(--o-ink);
+    text-align: left; white-space: nowrap;
+    opacity: 0; visibility: hidden; transition: opacity .12s ease;
+    z-index: 3;
+}
+.o-satisfacao__ponto:hover .o-satisfacao__dica,
+.o-satisfacao__ponto:focus-visible .o-satisfacao__dica { opacity: 1; visibility: visible; }
+.o-satisfacao__dica strong { font-variant-numeric: tabular-nums; }
+.o-satisfacao__dica-alerta { color: var(--o-warn); }
+/* Nas pontas a dica centralizada sairia do cartao. */
+.o-satisfacao__pontos li:first-child .o-satisfacao__dica { left: -.5rem; transform: none; }
+.o-satisfacao__pontos li:last-child .o-satisfacao__dica { left: auto; right: -.5rem; transform: none; }
+
 @media (max-width: 640px) {
     .o-satisfacao { grid-template-columns: 1fr; gap: var(--o-4); }
-    .o-satisfacao__detalhe li { grid-template-columns: 5.5rem auto; }
-    .o-satisfacao__detalhe small,
-    .o-satisfacao__afastamento { grid-column: 1 / -1; }
 }
 
 /* Titulo logo abaixo da arte do cartao: sem isto ele fica com 0px acima e
