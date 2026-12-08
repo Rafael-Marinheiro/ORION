@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.core.management.base import BaseCommand
+from django.db import connection
 
 from app.models import (
     Cidade,
@@ -87,6 +88,19 @@ class Command(BaseCommand):
         if not config.ranking_pesos:
             config.ranking_pesos = default_ranking_pesos()
             config.save(update_fields=["ranking_pesos"])
+
+        # O `id=1` acima e um insert com id explicito, e um insert assim nao
+        # avanca a sequencia do Postgres: ela continua apontando para 1. A
+        # proxima `GameConfig.objects.create()` -- a primeira turma criada no
+        # servidor -- pede o proximo valor, recebe 1 e colide com esta linha.
+        # Aconteceu de verdade em 08/12/2026, no primeiro seed de producao.
+        # O SQLite dos testes nao tem sequencia, por isso o bug so aparece la.
+        if connection.vendor == "postgresql":
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT setval(pg_get_serial_sequence('\"CONFIG\"', 'id'), "
+                    "(SELECT MAX(id) FROM \"CONFIG\"))"
+                )
 
         Jogo.objects.get_or_create(
             nome="Jogo Principal",
