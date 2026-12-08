@@ -184,6 +184,10 @@
             canvas: 'gmChart',
             fallback: 'gmFallback',
             type: 'bar',
+            // Contagem de equipes é inteira. Sem isto, uma turma sem submissão
+            // ainda ganha o eixo cheio em 0,1 / 0,2 / ... / 1 -- escala que não
+            // existe no dado.
+            integerY: true,
             labels: dados.labels,
             series: [{ label: 'Submissões recebidas', data: dados.submetidas }]
         });

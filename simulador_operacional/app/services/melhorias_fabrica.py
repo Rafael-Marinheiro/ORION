@@ -21,6 +21,18 @@ PONTOS_CENTRO = 2
 PROTECAO_ERGONOMIA = Decimal("2")
 LIMITE_OPERADORES_RESERVA = 4
 
+# --- Catalogo v2, revisao de 07/12/2026 ------------------------------------
+#
+# REGRAS NOVAS, DE RAFAEL. NAO SAO DO DR. PIO -- o 14 nao conhece nenhum dos
+# quatro projetos abaixo, e os numeros vem do catalogo revisado
+# (docs/prototipo-evolucao/aprimoramentos/data/catalogo.json). Dependem de
+# ratificacao; ver docs/MIGRACAO_APRIMORAMENTOS_V2.md.
+REDUCAO_DOSAGEM = Decimal("0.05")
+DESCONTO_ARMAZENAGEM_REGIONAL = Decimal("0.25")
+PONTOS_VALORIZACAO = 2
+CARGA_VALORIZACAO = (Decimal("0.65"), Decimal("0.80"))
+CUSTO_TREINAMENTO_CAPACITADO = Decimal("9000")
+
 
 @dataclass(frozen=True)
 class Melhoria:
@@ -28,29 +40,55 @@ class Melhoria:
     custo: Decimal
     efeito: str
     estatistica: str
-    posicao: tuple[float, float, float]
     precisa_linha: bool = False
     modulo_extra: str = ""
+    precisa_praca: bool = False
 
 
 MELHORIAS = {
-    Setor.TROCA_RAPIDA: Melhoria("Produção", Decimal("9000"), "+8 pontos percentuais de capacidade nominal na linha escolhida.", "Minutos equivalentes acrescentados", (31, 30.6, 7.5), True),
-    Setor.CELULA: Melhoria("Produção", 2 * CUSTO_MAQUINA, "Dois equipamentos acrescentam até 800 min nominais por rodada na linha escolhida. Precisam de quatro operadores disponíveis (R$ 7.200 de folha por rodada se forem novas contratações).", "Minutos nominais da célula em operação", (41.3, 30.6, 8.1), True),
-    Setor.MANUTENCAO: Melhoria("Produção", Decimal("8000"), "Recupera metade dos minutos perdidos em falhas parciais na linha escolhida. Com perda de 20%, a linha opera a 90% da capacidade disponível.", "Minutos recuperados em falha parcial", (51.1, 30.6, 7.2), True, "eventos_estendidos"),
-    Setor.ESTANTES: Melhoria("Armazém", Decimal("8500"), "+120 t de espaço interno. As unidades de A e C nas novas posições têm 15% de desconto na taxa de armazenagem de 2%.", "kg internos adicionais e economia de armazenagem", (64.7, 39.1, 8)),
-    Setor.BAIA_MP: Melhoria("Armazém", Decimal("6000"), "15% de desconto sobre a taxa de armazenagem de insumos para até 120 t ocupadas na baia.", "Economia de armazenagem de insumos", (75.7, 39.1, 7.4)),
-    Setor.INVENTARIO: Melhoria("Armazém", Decimal("7000"), "Reduz em 30% a parcela perdida por quebra de estoque na fábrica. Um evento de 10% passa a 7%.", "Unidades preservadas e valor da perda evitada", (86.6, 39.1, 7.3)),
-    Setor.CONSOLIDACAO: Melhoria("Expedição", Decimal("12000"), "Agrupa envios da equipe para a mesma praça. Duas cargas de 6 t podem ocupar uma viagem de 12 t.", "Viagens evitadas e economia de frete", (64.9, 72.4, 7.3)),
-    Setor.ROTAS: Melhoria("Expedição", Decimal("8000"), "Reduz a retenção em 20% do percentual do evento. Greve de 30% passa a 24% e enchentes de 20% passam a 16%.", "Unidades de produtos e kg de insumos que chegam no prazo", (82.6, 72.4, 7.3)),
-    Setor.DOCAS: Melhoria("Expedição", Decimal("4000"), "Reduz de R$ 500 para R$ 400 o custo fixo de carga e descarga de cada viagem de produtos.", "Economia de carga e descarga", (76.7, 63.5, 7.6)),
-    Setor.TREINAMENTO: Melhoria("Equipe", Decimal("7000"), "Treinamento contratado rende 7 pontos de satisfação em vez de 5. O treinamento continua a R$ 12.000 por rodada.", "Pontos adicionais de satisfação", (23.4, 76.5, 7.6), modulo_extra="pessoas"),
-    Setor.ERGONOMIA: Melhoria("Equipe", Decimal("8000"), "Recupera até 2 pontos de satisfação perdidos por sobrecarga. Uma perda de 6 passa a 4.", "Pontos de satisfação preservados", (35.5, 76.5, 7.5), modulo_extra="pessoas"),
-    Setor.RESERVA: Melhoria("Equipe", Decimal("7000"), "Realoca até quatro operadores disponíveis de linhas sem uso para cobrir ausências. A realocação mantém dois operadores por máquina.", "Operadores realocados e minutos recuperados", (47.7, 76.5, 7.2), modulo_extra="pessoas"),
+    Setor.TROCA_RAPIDA: Melhoria("Produção", Decimal("9000"), "+8 pontos percentuais de capacidade nominal na linha escolhida.", "Minutos equivalentes acrescentados", True),
+    Setor.DOSAGEM: Melhoria("Produção", Decimal("16000"), "Reduz em 5% o consumo de insumos da linha escolhida. A receita e o peso do produto não mudam: o que cai é o quanto a linha retira do estoque para produzir a mesma unidade.", "kg de insumo economizados", True),
+    Setor.MANUTENCAO: Melhoria("Produção", Decimal("8000"), "Recupera metade dos minutos perdidos em falhas parciais na linha escolhida. Com perda de 20%, a linha opera a 90% da capacidade disponível.", "Minutos recuperados em falha parcial", True, "eventos_estendidos"),
+    Setor.ARMAZENAGEM_REGIONAL: Melhoria("Armazém", Decimal("8500"), "A taxa de armazenagem do estoque de A e C parado na praça escolhida cai de 2% para 1,5%.", "R$ de armazenagem evitada na praça", precisa_praca=True),
+    Setor.BAIA_MP: Melhoria("Armazém", Decimal("6000"), "15% de desconto sobre a taxa de armazenagem de insumos para até 120 t ocupadas na baia.", "Economia de armazenagem de insumos"),
+    Setor.INVENTARIO: Melhoria("Armazém", Decimal("7000"), "Reduz em 30% a parcela perdida por quebra de estoque na fábrica. Um evento de 10% passa a 7%.", "Unidades preservadas e valor da perda evitada"),
+    Setor.CONSOLIDACAO: Melhoria("Expedição", Decimal("12000"), "Agrupa envios da equipe para a mesma praça. Duas cargas de 6 t podem ocupar uma viagem de 12 t.", "Viagens evitadas e economia de frete"),
+    Setor.ROTAS: Melhoria("Expedição", Decimal("8000"), "Reduz a retenção em 20% do percentual do evento. Greve de 30% passa a 24% e enchentes de 20% passam a 16%.", "Unidades de produtos e kg de insumos que chegam no prazo"),
+    Setor.DOCAS: Melhoria("Expedição", Decimal("4000"), "Reduz de R$ 500 para R$ 400 o custo fixo de carga e descarga de cada viagem de produtos.", "Economia de carga e descarga"),
+    Setor.CAPACITACAO: Melhoria("Equipe", Decimal("7000"), "O treinamento por rodada passa a custar R$ 9.000 em vez de R$ 12.000, rendendo os mesmos 5 pontos de satisfação.", "R$ economizados em treinamento", modulo_extra="pessoas"),
+    Setor.ERGONOMIA: Melhoria("Equipe", Decimal("8000"), "Recupera até 2 pontos de satisfação perdidos por sobrecarga. Uma perda de 6 passa a 4.", "Pontos de satisfação preservados", modulo_extra="pessoas"),
+    Setor.VALORIZACAO: Melhoria("Equipe", Decimal("7000"), "Acrescenta 2 pontos de satisfação nas rodadas em que a equipe produziu de fato e a carga de trabalho ficou entre 65% e 80%.", "Pontos de satisfação acrescentados", modulo_extra="pessoas"),
 }
 
+# Projetos que SAIRAM da oferta, e que o codigo continua conhecendo.
+#
+# Uma turma em andamento pode ter pago por qualquer um dos quatro. Tirar a ficha
+# daqui nao devolveria o dinheiro: faria `projetos_novos_ativos` deixar de
+# retornar o projeto (o filtro e `setor__in`), e a equipe perderia em silencio
+# o efeito que comprou, no meio do jogo. `medicao_publicada` tambem some com o
+# que nao reconhece, e relatorio de rodada passada ficaria sem o ganho.
+#
+# O que o catalogo v2 decide e o que esta A VENDA. O que o jogo SABE ler e
+# maior que isso, e tem de continuar sendo.
+LEGADO = {
+    Setor.CELULA: Melhoria("Produção", 2 * CUSTO_MAQUINA, "Dois equipamentos acrescentam até 800 min nominais por rodada na linha escolhida. Precisam de quatro operadores disponíveis (R$ 7.200 de folha por rodada se forem novas contratações).", "Minutos nominais da célula em operação", True),
+    Setor.ESTANTES: Melhoria("Armazém", Decimal("8500"), "+120 t de espaço interno. As unidades de A e C nas novas posições têm 15% de desconto na taxa de armazenagem de 2%.", "kg internos adicionais e economia de armazenagem"),
+    Setor.TREINAMENTO: Melhoria("Equipe", Decimal("7000"), "Treinamento contratado rende 7 pontos de satisfação em vez de 5. O treinamento continua a R$ 12.000 por rodada.", "Pontos adicionais de satisfação", modulo_extra="pessoas"),
+    Setor.RESERVA: Melhoria("Equipe", Decimal("7000"), "Realoca até quatro operadores disponíveis de linhas sem uso para cobrir ausências. A realocação mantém dois operadores por máquina.", "Operadores realocados e minutos recuperados", modulo_extra="pessoas"),
+}
+
+# Tudo que o jogo sabe ler. A oferta e `MELHORIAS`; a leitura e esta.
+CONHECIDOS = {**MELHORIAS, **LEGADO}
+
 AREAS = ("Produção", "Armazém", "Expedição", "Equipe")
-# Posição dos pés das peças na imagem orion-fabrica-setorial.png.
-LINHAS_Y = {"A": 30.6, "B": 42.8, "C": 54.7}
+
+# Quais aprimoramentos tem cena propria em static/img/melhorias/.
+#
+# Os doze do catalogo v2 tem. Os quatro de LEGADO nao: as cenas novas retratam
+# os SUBSTITUTOS, e a do centro de treinamento retrata o centro de capacitacao.
+# Dar a cena nova ao projeto antigo mostraria ao aluno a arte de um
+# aprimoramento com a regra de outro.
+COM_ARTE = frozenset(MELHORIAS)
 
 
 def projetos_novos_ativos(grupo, rodada):
@@ -58,10 +96,10 @@ def projetos_novos_ativos(grupo, rodada):
         return {}
     return {
         projeto.setor: projeto for projeto in grupo.projetos_setoriais.filter(
-            setor__in=MELHORIAS, rodada_aquisicao__lt=rodada,
+            setor__in=CONHECIDOS, rodada_aquisicao__lt=rodada,
         )
-        if not MELHORIAS[projeto.setor].modulo_extra
-        or getattr(grupo.jogo.config, MELHORIAS[projeto.setor].modulo_extra)
+        if not CONHECIDOS[projeto.setor].modulo_extra
+        or getattr(grupo.jogo.config, CONHECIDOS[projeto.setor].modulo_extra)
     }
 
 
@@ -76,7 +114,7 @@ def ganho(medicoes, setor, unidade, valor):
 def medicao_publicada(dados):
     return [
         {"nome": Setor(codigo).label, "valores": [(unidade, Decimal(valor)) for unidade, valor in itens.items()]}
-        for codigo, itens in dados.get("ganhos", {}).items() if codigo in MELHORIAS
+        for codigo, itens in dados.get("ganhos", {}).items() if codigo in CONHECIDOS
     ]
 
 
@@ -86,25 +124,27 @@ def contexto_melhorias(grupo, rodada):
     projetos = {
         projeto.setor: projeto
         for projeto in grupo.projetos_setoriais.filter(
-            setor__in=MELHORIAS, rodada_aquisicao__lte=rodada
-        ).select_related("linha")
+            setor__in=CONHECIDOS, rodada_aquisicao__lte=rodada
+        ).select_related("linha", "praca")
     }
+    # A oferta e o catalogo v2. Um projeto de LEGADO so aparece se a equipe o
+    # tem: quem comprou continua vendo o que paga, sem poder comprar de novo.
+    catalogo = dict(MELHORIAS)
+    for codigo in LEGADO:
+        if codigo in projetos:
+            catalogo[codigo] = LEGADO[codigo]
     areas = {area: [] for area in AREAS}
-    for i, (codigo, ficha) in enumerate(MELHORIAS.items()):
+    for codigo, ficha in catalogo.items():
         ligado = not ficha.modulo_extra or getattr(grupo.jogo.config, ficha.modulo_extra)
         projeto = projetos.get(codigo)
-        x, y, largura = ficha.posicao
         linha = projeto.linha.codigo if projeto and projeto.linha else ""
-        locais_por_linha = (
-            {codigo: {"x": x, "y": piso, "largura": largura} for codigo, piso in LINHAS_Y.items()}
-            if ficha.precisa_linha else {}
-        )
-        local = locais_por_linha.get(linha) if ficha.precisa_linha else {"x": x, "y": y, "largura": largura}
         areas[ficha.area].append({
             "codigo": codigo, "nome": codigo.label, "ficha": ficha, "projeto": projeto,
             "ativo": ligado and projeto is not None and projeto.rodada_ativacao <= rodada,
-            "habilitado": ligado, "coluna": (i % 3) * 50, "linha_atlas": (i // 3) * 100 / 3,
-            "local": local, "linha_codigo": linha, "locais_por_linha": locais_por_linha,
+            "habilitado": ligado, "tem_arte": codigo in COM_ARTE,
+            "linha_codigo": linha,
+            "praca_nome": projeto.praca.nome if projeto and projeto.praca else "",
+            "aposentado": codigo in LEGADO,
         })
     return areas
 

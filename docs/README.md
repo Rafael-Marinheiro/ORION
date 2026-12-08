@@ -8,6 +8,10 @@ Este diretorio concentra toda a documentacao funcional, tecnica e operacional do
 - Versao corrente de release: `VERSION`
 - Procedimentos operacionais: `RUNBOOK_OPERACAO.md`
 - Validacao rapida pos-deploy: `SMOKE_TEST_CHECKLIST.md`
+- Regras que divergem ou faltam na especificacao, para levar ao autor: `RATIFICACOES_PENDENTES.md`
+- Decisoes nao informadas (§11.2), teto de rodadas e financiamento: `REGRAS_11-2_E_RODADAS.md`
+- Catalogo v2 dos aprimoramentos e preservacao do historico: `MIGRACAO_APRIMORAMENTOS_V2.md`
+- Publicacao na VPS, ao lado do ARPI-IMOB: `../deploy/vps/PROVISIONAMENTO.md`
 - Registro de sessao de usabilidade: `USABILITY_SESSION_TEMPLATE.md`
 - Processo de release: `RELEASE_CHECKLIST.md`
 - Backup e restauracao: `BACKUP_RESTORE_CHECKLIST.md`

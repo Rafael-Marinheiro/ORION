@@ -1,5 +1,37 @@
 ﻿# Changelog
 
+## Não publicado — 2026-12-07
+
+**Seis regras novas, nenhuma do Dr. Pio.** Estão em
+`docs/RATIFICACOES_PENDENTES.md`, itens 8 a 13, com a pergunta de cada uma e
+o custo de reverter.
+
+- **Decisões não informadas (§11.2) completas.** A equipe que não decide tem a
+  decisão da última rodada válida repetida — produção, distribuição e compra
+  de insumos —, além da multa de 10%, que passou a ser gravada no campo
+  `penalidades`. Até aqui os dois relatórios que leem esse campo mostravam
+  zero.
+- **Empréstimo compulsório.** Quem fecha a rodada com caixa negativo toma um
+  empréstimo do tamanho do rombo, a 3,5% por rodada em uma parcela e +0,1 p.p.
+  por rodada de parcelamento, até 5,0%. Tela própria em `/financiamento/`,
+  onde a equipe pode reparcelar enquanto nenhuma parcela foi cobrada. A
+  parcela tem linha própria no DRE.
+- **O RN-09 continua valendo.** A rodada socorrida por empréstimo conta como
+  rodada de caixa negativo para a restrição de investimento.
+- **Rodadas até 15.** O professor escolhe de 3 a 15; o RN-02 escreve 12, que
+  continua disponível.
+- **Catálogo v2 dos aprimoramentos.** Três projetos substituídos e um
+  reformulado: sistema de dosagem inteligente (−5% de insumo na linha), centro
+  de armazenagem regional (taxa de 2% para 1,5% na praça), programa de
+  valorização profissional (+2 pontos com produção efetiva e carga de 65% a
+  80%) e centro de capacitação técnica (treinamento de R$ 12.000 para
+  R$ 9.000).
+- **Nada de histórico foi reescrito.** Os quatro projetos aposentados saíram da
+  oferta e continuam valendo, medindo e aparecendo para quem os comprou.
+  Nenhum código foi renomeado ou reaproveitado.
+- **A planta da fábrica voltou a ser só a planta.** Os aprimoramentos têm tela
+  própria, com uma cena por cartão; nenhuma peça é desenhada sobre a planta.
+
 ## Piloto de pesquisa, pessoas e infraestrutura
 
 - Professor habilita os módulos por turma antes da primeira rodada.

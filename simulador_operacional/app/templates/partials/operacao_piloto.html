@@ -1,3 +1,4 @@
+{% load static %}
 {% load l10n %}
 {% if pessoas %}
 <section id="etapa-investimentos-pessoas" class="o-decision-card" aria-labelledby="pessoas-piloto-titulo">
@@ -33,6 +34,8 @@
 
 {% if infraestrutura %}
 <section id="etapa-investimentos-infraestrutura" class="o-decision-card" aria-labelledby="infra-piloto-titulo">
+    <img class="o-infra-arte" src="{% static 'img/infraestrutura/armazenagem.webp' %}"
+         alt="" width="560" height="315" loading="lazy" decoding="async">
     <h3 id="infra-piloto-titulo">Armazenagem eficiente</h3>
     <dl class="o-market-metrics">
         <div><dt>Capacidade interna atual</dt><dd>{{ infraestrutura_fabrica.armazenagem.capacidade|floatformat:"0g" }} kg</dd></div>

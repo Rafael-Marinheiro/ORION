@@ -1448,6 +1448,14 @@ Ficam registradas aqui para ninguém as confundir com divergência acidental.
 | D9.6 | Sigilo da rodada aberta | não previsto | **resultado só aparece após o fechamento** | é um jogo de competição; desempenho alheio antes da submissão muda a decisão de quem ainda não decidiu |
 | D11 | Variedade de eventos | §8.2: "probabilidade **constante** de ocorrência" | **peso reduzido do evento recente** (×0,05 / ×0,30 / ×0,65), nunca bloqueio | bloquear achata os pesos: com 3 eventos de 60/30/10, cooldown duro os transforma em 33/33/33 |
 | D10 | Unidade do frete de MP | §7.2: R$ 1,50 por km **por kg** | **R$ 1,50 por km por VIAGEM de caminhão**; os valores do §7.2 ficam intactos | `RESTAURADO` em 24/09/2026 — ao pé da letra o jogo é injogável; ver abaixo |
+| D13 | Teto de rodadas | RN-02: "mínimo de 3 e máximo de **12**" | **3 a 15**, com 12 disponível | pedido de Rafael em 07/12/2026, para turmas com mais aulas |
+| D14 | Caixa negativo | sem regra; §11.3.d cita "financiamentos" sem definir | **empréstimo compulsório** do tamanho do rombo, 3,5% a 5,0% por rodada | o §11.2 ao pé da letra produz caixa negativo e o documento não diz o que vem depois |
+| D15 | Catálogo de aprimoramentos | §14 não conhece nenhum dos quatro | **catálogo v2**: dosagem inteligente, armazenagem regional, valorização profissional e capacitação técnica | revisão estratégica de 07/12/2026; os quatro projetos substituídos continuam valendo para quem os comprou |
+
+**D13, D14 e D15 aguardam ratificação** — itens 8 a 13 de
+`RATIFICACOES_PENDENTES.md`, cada um com a pergunta e o custo de reverter.
+Estão no sistema porque o piloto precisa rodar, não porque a regra foi aceita.
+
 
 **Reversão de D9.1–D9.4 em 24/09/2026.** A pedido do dono do projeto, a base
 voltou a ser a do documento: fábrica em Natal, as dez praças do §9.1 com a

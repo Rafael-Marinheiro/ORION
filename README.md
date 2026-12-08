@@ -164,7 +164,8 @@ Sistema de simulação operacional para fins pedagógicos, permitindo que grupos
    ```bash
    python main.py runserver
    ```
-3. Acesse `/register/` para criar uma nova conta ou `/login/` para entrar.
+3. Acesse `/login/` para entrar. As contas são criadas pelo professor em
+   `/register/`, que exige perfil de gamemaster.
    Administradores podem configurar o jogo em `/config/`.
    Usuários autenticados acessam o painel do grupo em `/painel/`.
    No painel informe a quantidade produzida em cada decisão para atualizar o estoque automaticamente.

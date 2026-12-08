@@ -6,6 +6,11 @@
 >
 > Entrou um **item 7**: a política de sorteio igualitário, que diverge
 > da tabela de probabilidades do §8.4.
+>
+> **Situação em 07/12/2026:** entraram os **itens 8 a 13** — teto de 15
+> rodadas, empréstimo compulsório por caixa negativo e as quatro regras do
+> catálogo v2 de aprimoramentos. Todas são de Rafael, todas implementadas e
+> testadas, e **nenhuma é do documento**.
 
 Documento para levar ao Prof. Dr. Pio Marinheiro. Cada item descreve **o que
 o documento diz**, **o que o sistema faz** e **por que divergem**. Nenhum
@@ -16,7 +21,7 @@ Para cada item há uma decisão possível em uma linha. Se a resposta for
 "não", a coluna *Como reverter* diz o custo — em todos os casos ele é baixo,
 porque nenhuma dessas decisões foi embutida no motor.
 
-Atualizado em 14/10/2026.
+Atualizado em 07/12/2026.
 
 ---
 
@@ -234,3 +239,106 @@ do §8.4 e trate todos os eventos por igual?
 
 **Como reverter:** um parâmetro em `app/parametros.py`. Nenhum dado precisa
 ser migrado, porque as probabilidades do documento nunca foram apagadas.
+
+---
+
+# Itens abertos em 07/12/2026
+
+Seis regras novas entraram no sistema nesta data. **Nenhuma delas é do Dr.
+Pio**, e nenhuma corrige o documento: todas ocupam espaço que o documento
+deixa vazio ou divergem dele abertamente. Estão implementadas e testadas
+porque o produto precisa rodar o piloto, e estão todas marcadas no código com
+o aviso de que são regras de Rafael.
+
+## 8. Rodadas até 15 — ⏳ AGUARDANDO
+
+**O documento (RN-02, §5):** *"12 rodadas"*.
+
+**O que o sistema faz:** o professor configura de 3 a 15. Pode escolher 12.
+
+**Por que:** pedido de Rafael em 07/12/2026, para turmas com mais aulas.
+
+**Pergunta:** o teto pode ser 15, com 12 continuando disponível?
+
+**Como reverter:** quatro pontos, todos listados em `REGRAS_11-2_E_RODADAS.md`
+— o validador em `models.py`, o formulário, e dois testes. Nenhum dado migra.
+
+## 9. Empréstimo compulsório por caixa negativo — ⏳ AGUARDANDO
+
+**O documento:** não tem regra de empréstimo. O §11.3.d cita *"pagamentos e
+recebimentos relacionados a financiamentos"* sem definir o que são, e o RN-09
+trata caixa negativo **restringindo investimento**, não emprestando.
+
+**O que o sistema faz:** a equipe que fecha a rodada com caixa negativo toma
+um empréstimo do tamanho exato do rombo. Juros de 3,5% por rodada em uma
+parcela; cada rodada a mais de parcelamento acrescenta 0,1 ponto percentual,
+até 5,0%. A equipe pode reparcelar na tela de financiamento enquanto nenhuma
+parcela foi cobrada.
+
+**Por que:** a aplicação do §11.2 ao pé da letra produz caixa negativo — a
+multa de 10% mais os custos repetidos derrubam o saldo —, e o documento não
+diz o que acontece depois. Sem regra, o jogo simplesmente seguia com saldo
+negativo e sem consequência contábil.
+
+**O que NÃO mudou:** o RN-09 continua valendo. A rodada socorrida por
+empréstimo **conta como rodada de caixa negativo** para a restrição de
+investimento; é o empréstimo que prova que o caixa fechou negativo, já que o
+saldo gravado está em zero.
+
+**Pergunta:** o senhor aceita a regra, e com estes juros?
+
+**Como reverter:** três constantes em `app/parametros.py` para a taxa; para
+remover a regra, o bloco de financiamento em `fechar_rodadas.py`. O modelo
+`Financiamento` pode ficar: sem o bloco, nenhum registro nasce.
+
+## 10. Sistema de dosagem inteligente — ⏳ AGUARDANDO
+
+**O documento (§6.1):** a composição de cada produto, em kg por unidade.
+
+**O que o sistema faz:** com o projeto comprado, a linha escolhida consome 5%
+menos insumo por unidade. A composição em si **não é alterada** — é dela que
+sai o peso do produto para o frete, e mexer nela faria a dosagem baratear o
+transporte, o que o catálogo não promete.
+
+**Pergunta:** a redução vale sobre o consumo e não sobre a composição?
+
+**Pendência adicional:** a interação com a troca rápida e com a automação não
+está definida no catálogo. Hoje são independentes — a dosagem reduz insumo, as
+outras duas aumentam minutos — e não se multiplicam.
+
+## 11. Centro de armazenagem regional — ⏳ AGUARDANDO
+
+**O documento (§6.4):** *"custo de 2% sobre o valor de produção unitário de
+cada unidade estocada"*.
+
+**O que o sistema faz:** sobre o estoque de A e C parado na praça escolhida, a
+taxa cai para 1,5%. Uma praça por projeto.
+
+**Pergunta:** o escopo é uma praça só, escolhida na compra e fixa dali em
+diante?
+
+## 12. Programa de valorização profissional — ⏳ AGUARDANDO
+
+**O que o sistema faz:** +2 pontos de satisfação nas rodadas em que houve
+produção efetiva e a carga de trabalho ficou entre 65% e 80%.
+
+**Como "produção efetiva" é lida:** a carga apurada no fechamento já ignora as
+linhas que produziram zero, então uma carga de 65% prova que a fábrica rodou.
+Não há teste separado.
+
+**Pergunta:** essa leitura de "produção efetiva" é a pretendida? E a faixa de
+65% a 80% — que é exatamente a faixa de bônus máximo da curva de carga —
+premia a mesma coisa duas vezes de propósito?
+
+## 13. Centro de capacitação técnica — ⏳ AGUARDANDO
+
+**O que o sistema faz:** o treinamento por rodada passa de R$ 12.000 para
+R$ 9.000, mantendo os +5 pontos.
+
+**O que NÃO mudou:** o centro de treinamento antigo continua como era, +2
+pontos e R$ 12.000, para quem o comprou. São dois projetos distintos, e não um
+renomeado — trocar a regra no meio do jogo mudaria o que a equipe pagou para
+ter.
+
+**Pergunta:** a turma em andamento pode conviver com os dois catálogos, ou o
+senhor prefere que a reformulação alcance quem já tinha o centro antigo?

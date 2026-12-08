@@ -681,7 +681,6 @@
 
 {% block scripts %}
 <script src="{% static 'js/rascunho.js' %}?v=20261014a" defer></script>
-{% if somente_decisoes and melhorias_da_fabrica %}<script src="{% static 'js/planta_fabrica.js' %}" defer></script>{% endif %}
 {% if planejamento_compra %}<script src="{% static 'js/planejamento_compra.js' %}" defer></script>{% endif %}
 {% if guia_distribuicao.cidades %}<script src="{% static 'js/mapa_distribuicao.js' %}?v=piloto-3" defer></script>{% endif %}
 {% if grafico_desempenho.labels and not somente_decisoes %}

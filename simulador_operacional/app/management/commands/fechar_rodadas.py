@@ -12,6 +12,7 @@ from django.utils import timezone
 from app.parametros import (
     CUSTO_ARMAZENAGEM_PERCENT,
     CUSTO_OPERADOR_POR_RODADA,
+    PERCENTUAL_PENALIDADE_SEM_SUBMISSAO,
     PESOS_EIXOS,
 )
 from app.services.eventos import (
@@ -28,6 +29,8 @@ from app.services.eventos import (
     impactos_na_equipe,
     resolver_decisao,
 )
+from app.services.decisoes_omitidas import repetir_decisoes
+from app.services.financiamento import cobrar_parcelas, contratar_compulsorio
 from app.services.penalidade_service import registrou_decisao
 from app.services.suprimentos import processar_recebimentos_materia_prima
 from app.services.distribuicao_service import executar_expedicao
@@ -46,7 +49,7 @@ from app.services.retencao import aplicar_retencao_de_entregas
 from app.services.estoque_praca import registrar_sobras_da_praca
 from app.services.infraestrutura import ARMAZEM_AMPLIADO_KG, ARMAZEM_BASE_KG
 from app.services.melhorias_fabrica import (
-    CAPACIDADE_BAIA_KG, CAPACIDADE_ESTANTES_KG, DESCONTO_BAIA, MELHORIAS,
+    CAPACIDADE_BAIA_KG, CAPACIDADE_ESTANTES_KG, CONHECIDOS, DESCONTO_BAIA,
     PROTECAO_AVARIA, Setor, ganho, projetos_novos_ativos,
 )
 from app.models import (
@@ -539,10 +542,30 @@ class Command(BaseCommand):
                     # "perde validade apos 1 rodada".
                     folhas_por_grupo = {}
                     medicao = defaultdict(dict)
+
+                    # 11.2: quem nao informou decisao leva o tratamento de
+                    # decisoes nao informadas. A marca tem de ser tirada
+                    # AGORA, antes de `repetir_decisoes` gravar as linhas da
+                    # rodada anterior: depois da copia o grupo passa a ter
+                    # decisoes, e a multa do 11.2 deixaria de disparar.
+                    omissos = {
+                        grupo.pk: (
+                            not grupo.decisoes.filter(rodada=rodada.numero).exists()
+                            or not registrou_decisao(grupo, rodada.numero)
+                        )
+                        for grupo in grupos
+                    }
+                    repeticoes = {}
+
                     for grupo in grupos:
                         # 13.4/RN-02: o parque de largada existe mesmo para o
                         # grupo cujo CEO nunca abriu o painel.
                         garantir_capacidades_grupo(grupo)
+                        # 11.2: "todas as variaveis decisorias do grupo sao
+                        # mantidas nos mesmos valores da rodada anterior".
+                        # Antes da producao, senao nao ha o que produzir.
+                        if omissos[grupo.pk]:
+                            repeticoes[grupo.pk] = repetir_decisoes(grupo, rodada.numero)
                         folhas_por_grupo[grupo.pk] = self.processar_investimentos_pendentes(
                             grupo, rodada.numero,
                         )
@@ -652,18 +675,23 @@ class Command(BaseCommand):
                         # por formulario nao enviado. Submeter vazio dava o
                         # tratamento do 11.2 -- repeticao dos valores da
                         # rodada anterior -- sem a multa que vem junto.
-                        submeteu = grupo.decisoes.filter(
-                            rodada=rodada.numero
-                        ).exists()
-                        decidiu = registrou_decisao(grupo, rodada.numero)
-                        if not submeteu or not decidiu:
+                        #
+                        # `omissos` foi medido antes da copia das decisoes da
+                        # rodada anterior; reconsultar aqui acharia as linhas
+                        # copiadas e isentaria justamente quem a multa visa.
+                        if omissos[grupo.pk]:
                             caixa_base = self.caixa_base_para_penalidade(grupo, rodada.numero)
-                            penalidade_sem_submissao = caixa_base * Decimal("0.10")
+                            penalidade_sem_submissao = (
+                                caixa_base * PERCENTUAL_PENALIDADE_SEM_SUBMISSAO
+                            )
                             custos_extras += penalidade_sem_submissao
+                            copia = repeticoes.get(grupo.pk) or {}
                             motivos.append(
-                                "penalidade por falta de submissao"
-                                if not submeteu
-                                else "penalidade por submissao sem decisoes"
+                                "11.2: decisoes nao informadas -- multa de 10%% do caixa anterior"
+                                + (
+                                    f" e repeticao das decisoes da rodada {copia['base']}"
+                                    if copia.get("base") else ""
+                                )
                             )
 
                         perda_pereciveis = (
@@ -698,7 +726,7 @@ class Command(BaseCommand):
 
                         armazenagem_produtos, armazenagem_elegivel = custo_armazenagem_produtos(grupo)
                         manutencao_armazenagem, economia_armazenagem = efeitos_armazenagem(
-                            grupo, rodada.numero, armazenagem_elegivel
+                            grupo, rodada.numero, armazenagem_elegivel, medicoes=ganhos
                         )
                         if Setor.ESTANTES in projetos:
                             capacidade_anterior = ARMAZEM_AMPLIADO_KG if manutencao_armazenagem else ARMAZEM_BASE_KG
@@ -724,8 +752,34 @@ class Command(BaseCommand):
                             custos_extras += custo_rh_recorrente
                             motivos.append("custo recorrente de RH")
 
+                        # 11.3.d: "pagamentos e recebimentos relacionados a
+                        # financiamentos". A parcela e custo da rodada como a
+                        # folha: entra em `custos_extras` e e debitada junto,
+                        # uma vez so. `cobrar_parcelas` nao mexe no caixa.
+                        parcela = cobrar_parcelas(grupo, rodada.numero)
+                        if parcela["total"] > 0:
+                            custos_extras += parcela["total"]
+                            motivos.append("parcela de financiamento")
+
                         if custos_extras > 0:
                             grupo.capital -= custos_extras
+
+                        # REGRA NOVA (Rafael, 07/12/2026), sem ratificacao:
+                        # quem fecha negativo toma emprestimo compulsorio do
+                        # tamanho exato do rombo. Vem DEPOIS de todo debito da
+                        # rodada, senao cobriria um rombo que ainda ia crescer.
+                        #
+                        # O RN-09 continua valendo: `caixa_negativo_consecutivo`
+                        # conta esta rodada como negativa pela existencia do
+                        # emprestimo, nao pelo saldo -- que o emprestimo acabou
+                        # de zerar.
+                        emprestimo = None
+                        if grupo.capital < 0:
+                            emprestimo = contratar_compulsorio(
+                                grupo, rodada.numero, -grupo.capital
+                            )
+                            if emprestimo:
+                                motivos.append("emprestimo compulsorio por caixa negativo")
 
                         self.atualizar_estoque_total(grupo)
                         grupo.save(update_fields=["capital", "estoque"])
@@ -741,7 +795,11 @@ class Command(BaseCommand):
                         compras_melhorias = [
                             {"nome": projeto.get_setor_display(), "custo": str(projeto.custo_aquisicao)}
                             for projeto in grupo.projetos_setoriais.filter(
-                                setor__in=MELHORIAS, rodada_aquisicao=rodada.numero,
+                                # CONHECIDOS, nao MELHORIAS: um projeto comprado
+                                # na rodada anterior a uma revisao de catalogo
+                                # sairia da linha de melhorias do DRE com o
+                                # dinheiro ja debitado do caixa.
+                                setor__in=CONHECIDOS, rodada_aquisicao=rodada.numero,
                             )
                         ]
                         custo_melhorias_fabrica = sum(
@@ -754,6 +812,13 @@ class Command(BaseCommand):
                         custo_pesquisa = pesquisas_por_grupo.get(grupo.id, Decimal("0"))
                         rf.receita += receita_vendas + receita_financeira
                         rf.custos += custos_extras + custo_pesquisa
+                        # A multa do 11.2 ja entrou em `custos_extras`. O
+                        # campo `penalidades` existe para separa-la do resto
+                        # -- e dele que saem o `total_penalidades` da API e a
+                        # coluna de penalidades da exportacao do fechamento.
+                        # Ate 07/12/2026 so o caminho antigo o preenchia, e
+                        # os dois relatorios mostravam zero.
+                        rf.penalidades += penalidade_sem_submissao
                         rf.saldo_caixa = grupo.capital
                         rf.lucro = rf.receita - rf.custos
                         rf.save()
@@ -801,6 +866,7 @@ class Command(BaseCommand):
                             "penalidade_sem_submissao": penalidade_sem_submissao,
                             "perda_pereciveis": perda_pereciveis + perda_quebra_estoque + perda_retencao,
                             "custo_armazenagem_mp": custo_armazenagem_mp,
+                            "custo_financiamento": parcela["total"],
                             "custo_armazenagem_produtos": armazenagem_produtos + custo_rh_recorrente,
                             "custo_treinamento": custo_treinamento,
                             "custo_aquisicao_armazenagem": custo_aquisicao_armazenagem,
@@ -880,6 +946,7 @@ class Command(BaseCommand):
                                     "penalidade_sem_submissao": dados["penalidade_sem_submissao"],
                                     "perda_pereciveis": dados["perda_pereciveis"],
                                     "custo_armazenagem_mp": dados["custo_armazenagem_mp"],
+                                    "custo_financiamento": dados["custo_financiamento"],
                                     "custo_armazenagem_produtos": dados["custo_armazenagem_produtos"],
                                     "custo_treinamento": dados["custo_treinamento"],
                                     "custo_aquisicao_armazenagem": dados["custo_aquisicao_armazenagem"],

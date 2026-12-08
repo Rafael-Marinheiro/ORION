@@ -1,29 +1,30 @@
 {% load static %}
-<div class="o-factory__canvas"{% if previa %} data-previa-planta{% endif %}>
-    <img src="{% static 'img/orion-fabrica-setorial.png' %}"
-         alt="{% if principal %}Planta aberta com as linhas A, B e C, armazém, expedição e área de equipe{% elif previa %}Planta com a instalação pré-visualizada{% else %}Planta antes da instalação{% endif %}"
-         width="1672" height="941" loading="lazy">
+{% comment %}
+    A planta é o retrato da fábrica em operação, não o tabuleiro das melhorias.
+
+    Até 07/12/2026 esta tela usava `orion-fabrica-setorial.png` -- uma planta
+    vazia, com baias demarcadas -- porque cada melhoria contratada precisava
+    pousar numa posição conhecida. Essa exigência foi revogada: os
+    aprimoramentos passaram a ter tela própria, com representação de cada peça.
+    Sem ela, a planta limpa só informava o que a fábrica NÃO tem, e uma fábrica
+    de verdade não fica vazia.
+{% endcomment %}
+<div class="o-factory__canvas">
+    <img src="{% static 'img/orion-fabrica.webp' %}"
+         alt="Fábrica em operação, vista de cima: salão de produção com as linhas A, B e C, armazém com porta-paletes, pátio de expedição com as docas e o bloco administrativo da equipe"
+         width="1672" height="941" loading="lazy" decoding="async">
     {% if principal %}
         <div class="o-factory__legenda" aria-hidden="true">
-            <span class="o-factory__rotulo" style="--x:39%;--y:17%">Produção</span>
-            <span class="o-factory__rotulo" style="--x:76%;--y:12.4%">Armazém</span>
-            <span class="o-factory__rotulo" style="--x:76%;--y:46.2%">Expedição</span>
-            <span class="o-factory__rotulo" style="--x:33%;--y:62.6%">Equipe</span>
-            <span class="o-factory__linha-legenda" style="--y:27.9%">A</span>
-            <span class="o-factory__linha-legenda" style="--y:40.1%">B</span>
-            <span class="o-factory__linha-legenda" style="--y:51.9%">C</span>
+            <span class="o-factory__rotulo" style="--x:27%;--y:24%">Produção</span>
+            <span class="o-factory__rotulo" style="--x:61%;--y:25%">Armazém</span>
+            <span class="o-factory__rotulo" style="--x:80%;--y:36%">Expedição</span>
+            <span class="o-factory__rotulo" style="--x:30%;--y:65%">Equipe</span>
+            <span class="o-factory__linha-legenda" style="--y:33%">A</span>
+            <span class="o-factory__linha-legenda" style="--y:43%">B</span>
+            <span class="o-factory__linha-legenda" style="--y:52%">C</span>
         </div>
         {% if infraestrutura.producao.ativo %}<span class="o-factory__ampliacao o-factory__ampliacao--producao" aria-hidden="true"></span>{% endif %}
         {% if infraestrutura.armazenagem.ativo %}<span class="o-factory__ampliacao o-factory__ampliacao--armazenagem" aria-hidden="true"></span>{% endif %}
         {% if infraestrutura.frete.ativo %}<span class="o-factory__ampliacao o-factory__ampliacao--frete" aria-hidden="true"></span>{% endif %}
-        {% for area, projetos in melhorias.items %}
-            {% for item in projetos %}
-                {% if item.ativo and item.local %}
-                    {% include 'partials/arte_melhoria_fabrica.html' with item=item mapa=True only %}
-                {% endif %}
-            {% endfor %}
-        {% endfor %}
-    {% elif previa %}
-        {% include 'partials/arte_melhoria_fabrica.html' with item=item mapa=True only %}
     {% endif %}
 </div>

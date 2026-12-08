@@ -150,6 +150,13 @@ p { margin: 0 0 var(--o-3); }
 a { color: var(--o-star); text-decoration-thickness: 1px; text-underline-offset: 2px; }
 a:hover { text-decoration-thickness: 2px; }
 
+/* O `[hidden] { display: none }` do navegador vem da folha do agente e perde
+   para QUALQUER `display` declarado aqui. `.o-note { display: block }` fazia o
+   aviso "Sem conexão" ficar na tela do aluno com a rede funcionando, porque o
+   `hidden` do template e o `aviso.hidden = false` do rascunho.js não surtiam
+   efeito. Vale para todo elemento escondido por atributo, não só esse. */
+[hidden] { display: none !important; }
+
 :focus-visible {
     outline: 2px solid var(--o-star);
     outline-offset: 2px;
@@ -613,7 +620,9 @@ body:has(.o-review-cta) main { padding-bottom: calc(var(--o-6) + 4rem); }
 }
 .o-kpi__value--text { font-family: var(--o-sans); font-size: 1.0625rem; }
 .o-kpi__foot { font-size: 0.8125rem; color: var(--o-ink-dim); margin-top: var(--o-1); }
-.o-kpi__unit { font-size: 0.75em; font-weight: 400; color: var(--o-ink-dim); }
+/* Era 0.75em. Dentro do cabecalho da tabela, ja a 0.75rem, isso dava 9px --
+   abaixo do piso de legibilidade para texto funcional. */
+.o-kpi__unit { font-size: max(0.6875rem, 0.85em); font-weight: 400; color: var(--o-ink-dim); }
 
 /* Dinheiro negativo. O menos permanece no texto: a cor reforca, nao
    substitui. `tabular-nums` alinha as colunas numericas sem fonte mono. */

@@ -1,5 +1,16 @@
-{% load l10n %}
-<span class="o-melhoria-arte{% if mapa %} o-melhoria-arte--planta{% endif %}"
-      {% if mapa %}data-peca="{{ item.codigo }}" data-linha="{{ item.linha_codigo }}" {% if not item.local %}hidden{% endif %}{% endif %}
-      style="--coluna:{{ item.coluna|unlocalize }}%;--linha:{{ item.linha_atlas|unlocalize }}%;{% if item.local %}--x:{{ item.local.x|unlocalize }}%;--y:{{ item.local.y|unlocalize }}%;--largura:{{ item.local.largura|unlocalize }}%;{% endif %}"
-      aria-hidden="true"></span>
+{% load static %}
+{% comment %}
+    Cena do aprimoramento, uma imagem por setor em static/img/melhorias/.
+
+    Até 07/12/2026 isto era um recorte de 68px de um atlas 3x4. As cenas que
+    substituíram o atlas são panorâmicas da fábrica -- um recorte quadrado de
+    68px delas não mostra nada --, então a arte passou a ocupar a largura do
+    cartão como faixa 16:9. O nome do arquivo é o código do setor.
+
+    Nem todo aprimoramento tem cena: ver COM_ARTE em services/melhorias_fabrica.py.
+{% endcomment %}
+{% if item.tem_arte %}
+<img class="o-melhoria-arte"
+     src="{% static 'img/melhorias/'|add:item.codigo|add:'.webp' %}"
+     alt="" width="560" height="315" loading="lazy" decoding="async">
+{% endif %}

@@ -1,6 +1,6 @@
 <section id="melhorias-fabrica" class="o-decision-card">
     <h3>Melhorias da fábrica</h3>
-    <p class="o-panel__hint">Projetos independentes com ativação na rodada seguinte. As peças instaladas aparecem no setor correspondente da planta.</p>
+    <p class="o-panel__hint">Projetos independentes com ativação na rodada seguinte.</p>
     {% for area, projetos in melhorias_da_fabrica.items %}
     <details class="o-melhorias-area" {% if forloop.first %}open{% endif %}>
         <summary>{{ area }}</summary>
@@ -12,21 +12,9 @@
                     <h4>{{ item.nome }}</h4>
                     <p>{{ item.ficha.efeito }}</p>
                     <p class="o-muted">{{ item.ficha.estatistica }}.</p>
-                    <details class="o-melhoria-previa">
-                        <summary>Ver antes e depois na planta</summary>
-                        <div class="o-melhoria-comparacao">
-                            <figure>
-                                {% include 'partials/planta_fabrica.html' only %}
-                                <figcaption>Antes</figcaption>
-                            </figure>
-                            <figure>
-                                {% include 'partials/planta_fabrica.html' with previa=True item=item only %}
-                                <figcaption>Com {{ item.nome }}{% if item.ficha.precisa_linha %} · <span data-legenda-linha aria-live="polite">{% if item.linha_codigo %}Linha {{ item.linha_codigo }}{% if not item.local %} · sem posição na planta{% endif %}{% else %}Selecione a linha{% endif %}</span>{% endif %}</figcaption>
-                            </figure>
-                        </div>
-                    </details>
                     {% if item.projeto %}
-                    <p><strong>R$ {{ item.projeto.custo_aquisicao|floatformat:"2g" }}</strong> · {% if item.ativo %}Em operação desde{% else %}Ativação prevista na{% endif %} R{{ item.projeto.rodada_ativacao }}{% if item.projeto.linha %} · Linha {{ item.projeto.linha.codigo }}{% endif %}</p>
+                    <p><strong>R$ {{ item.projeto.custo_aquisicao|floatformat:"2g" }}</strong> · {% if item.ativo %}Em operação desde{% else %}Ativação prevista na{% endif %} R{{ item.projeto.rodada_ativacao }}{% if item.projeto.linha %} · Linha {{ item.projeto.linha.codigo }}{% endif %}{% if item.praca_nome %} · Praça {{ item.praca_nome }}{% endif %}</p>
+                    {% if item.aposentado %}<p class="o-muted">Projeto fora do catálogo atual. A equipe mantém o que contratou.</p>{% endif %}
                     {% else %}
                     <p><strong>R$ {{ item.ficha.custo|floatformat:"2g" }}</strong></p>
                     {% if item.habilitado and permite_nova_melhoria %}
@@ -38,9 +26,13 @@
                             <option value="">Escolha a linha</option>
                             {% for linha in linhas_melhorias %}<option value="{{ linha.pk }}" data-codigo-linha="{{ linha.codigo }}">{{ linha.codigo }} · {{ linha.nome }}</option>{% endfor %}
                         </select>
-                        {% with mapa_id="posicoes-"|add:item.codigo %}
-                            {{ item.locais_por_linha|json_script:mapa_id }}
-                        {% endwith %}
+                        {% endif %}
+                        {% if item.ficha.precisa_praca %}
+                        <label for="praca-{{ item.codigo }}">Praça de destino</label>
+                        <select id="praca-{{ item.codigo }}" name="praca" required>
+                            <option value="">Escolha a praça</option>
+                            {% for praca in pracas_melhorias %}<option value="{{ praca.pk }}">{{ praca.nome }}</option>{% endfor %}
+                        </select>
                         {% endif %}
                         <button class="o-btn" type="submit">Contratar <span class="o-sr">{{ item.nome }}</span></button>
                     </form>

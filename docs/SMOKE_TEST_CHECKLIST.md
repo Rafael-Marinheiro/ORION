@@ -42,11 +42,21 @@ Saida:
 - marketing (cidade);
 - máquinas/RH (produto);
 - financeiro (aplicar/resgatar).
-7. Enviar submissão oficial.
-8. Validar bloqueio de edição após submissão.
+7. Contratar um aprimoramento que pede escopo: um de linha (dosagem
+   inteligente) e o de praça (centro de armazenagem regional). Sem escopo
+   escolhido a compra tem de ser recusada.
+8. Enviar submissão oficial.
+9. Validar bloqueio de edição após submissão.
+10. Acessar `/financiamento/`. Sem dívida, a tela abre vazia sem erro.
+11. Acessar `/ajuda/` e conferir a seção "Caixa negativo e financiamento".
 
 ## Validações de Resultado
 1. Em rodada seguinte, validar ativação D+1 de máquinas/RH.
+1b. Deixar um grupo sem decisão e fechar a rodada: conferir a multa de 10% no
+   campo de penalidades do relatório, as decisões repetidas da rodada anterior
+   e, se o caixa tiver fechado negativo, o empréstimo em `/financiamento/` com
+   o caixa em zero. O DRE da rodada tem de continuar fechando — a parcela do
+   financiamento tem linha própria.
 2. Confirmar saldo aplicado com rendimento financeiro.
 3. Confirmar demanda por cidade+produto respeitando teto.
 4. Confirmar evento de estado (quando ocorrer) impactando o fluxo.

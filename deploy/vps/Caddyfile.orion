@@ -1,0 +1,58 @@
+# Bloco de site do ORION, para acrescentar ao Caddyfile que já roda na VPS
+# (/opt/arpi-imob/ops/vps/Caddyfile). Não substitui aquele arquivo: o bloco de
+# api.arpi-imob.com.br continua como está, e este entra ao lado.
+#
+# POR QUE NÃO É LET'S ENCRYPT
+# A mesma razão do bloco do ARPI: a topologia prevê o firewall da VPS restrito
+# aos IPs da Cloudflare, e os validadores do Let's Encrypt não estão nessa
+# lista -- o desafio HTTP-01 chega de um IP bloqueado e a emissão falha. O
+# certificado é de origem da Cloudflare, emitido por ela e aceito só por ela.
+#
+# O certificado do ARPI cobre *.arpi-imob.com.br e arpi-imob.com.br, e NÃO
+# serve para este domínio. É preciso emitir um certificado de origem novo para
+# orionsimulador.com.br e *.orionsimulador.com.br no painel da Cloudflare
+# (SSL/TLS > Origin Server > Create Certificate) e gravar os dois arquivos em
+# /opt/arpi-imob/certs/ (que o contêiner do Caddy já monta em /etc/caddy/certs).
+#
+# No painel, SSL/TLS > Overview tem de ficar em "Full (strict)". Em "Flexible"
+# a Cloudflare falaria HTTP com a origem e o trecho Cloudflare->VPS passaria em
+# claro pela internet, carregando cookie de sessão de aluno junto.
+#
+# Conferir a sintaxe antes de recarregar:
+#   docker exec vps-caddy-1 caddy validate --config /etc/caddy/Caddyfile
+# Recarregar sem derrubar o ARPI:
+#   docker exec vps-caddy-1 caddy reload --config /etc/caddy/Caddyfile
+
+orionsimulador.com.br, www.orionsimulador.com.br {
+	tls /etc/caddy/certs/orion-origin.pem /etc/caddy/certs/orion-origin.key
+
+	encode gzip zstd
+
+	# O Django já devolve os estáticos pelo WhiteNoise, com compressão feita no
+	# collectstatic. Mandar o Caddy recomprimir o que já veio comprimido só
+	# gasta CPU que o ARPI também usa.
+	@estaticos path /static/*
+	handle @estaticos {
+		header Cache-Control "public, max-age=604800"
+		reverse_proxy web:8000
+	}
+
+	handle {
+		# Sem X-Forwarded-Proto o Django vê http em toda requisição, e o
+		# SECURE_SSL_REDIRECT do settings.py redireciona para https sem parar.
+		# O reverse_proxy do Caddy já define este cabeçalho; está escrito aqui
+		# porque é dele que a aplicação depende para abrir.
+		reverse_proxy web:8000 {
+			transport http {
+				# Fechamento de rodada e exportação de relatório em PDF passam
+				# dos 5s padrão do Caddy.
+				response_header_timeout 120s
+			}
+		}
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

@@ -21,7 +21,6 @@ var CASCA = [
     "/static/js/charts.js",
     "/static/js/rascunho.js",
     "/static/js/chart.umd.min.js",
-    "/static/img/orion-emblem.png",
     "/offline/",
 ];
 

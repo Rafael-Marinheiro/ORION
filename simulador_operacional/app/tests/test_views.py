@@ -9,6 +9,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from app.modelos_operacao import Financiamento
 from app.models import (
     AplicacaoFinanceiraGrupo,
     AuditoriaSubmissaoRodada,
@@ -694,7 +695,15 @@ class MateriaPrimaFlowTest(TestCase):
         # o estoque foi semeado no setUp, nao decidido pela equipe --,
         # entao entra a multa de 10% sobre o caixa de 1.000.
         multa = Decimal("100.00")
-        self.assertEqual(self.grupo.capital, Decimal("934.00") - folha - multa)
+        # Desde 07/12/2026 o caixa nao fecha negativo: o emprestimo
+        # compulsorio cobre o rombo e o saldo para em zero. O rombo nao
+        # desaparece -- vira divida, e e nela que a conta se confere.
+        rombo = -(Decimal("934.00") - folha - multa)
+        self.assertEqual(self.grupo.capital, Decimal("0.00"))
+        self.assertEqual(
+            Financiamento.objects.get(grupo=self.grupo, rodada_contratacao=2).valor_principal,
+            rombo,
+        )
         rf = ResultadoFinanceiro.objects.get(grupo=self.grupo, rodada=2)
         self.assertEqual(rf.custos, Decimal("66.00") + folha + multa)
         consolidado = ConsolidadoRodadaGrupo.objects.get(grupo=self.grupo, rodada=2)
@@ -864,9 +873,15 @@ class MateriaPrimaFlowTest(TestCase):
             self.grupo.capital,
             Decimal("500670.00") - self.folha(self.grupo) - envio1.custo_transporte - Decimal("7.59"),
         )
+        # O grupo 2 fecha no vermelho e e socorrido pelo emprestimo
+        # compulsorio: caixa em zero, rombo convertido em divida.
+        rombo2 = -(
+            Decimal("396.00") - self.folha(grupo2) - envio2.custo_transporte - Decimal("15.41")
+        )
+        self.assertEqual(grupo2.capital, Decimal("0.00"))
         self.assertEqual(
-            grupo2.capital,
-            Decimal("396.00") - self.folha(grupo2) - envio2.custo_transporte - Decimal("15.41"),
+            Financiamento.objects.get(grupo=grupo2, rodada_contratacao=3).valor_principal,
+            rombo2,
         )
 
         rf1 = ResultadoFinanceiro.objects.get(grupo=self.grupo, rodada=3)

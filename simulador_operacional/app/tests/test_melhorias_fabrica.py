@@ -15,7 +15,7 @@ from app.models import (
 )
 from app.services.dre import conferir_dre
 from app.services.investimentos import limite_de_expansao
-from app.services.melhorias_fabrica import MELHORIAS, Setor
+from app.services.melhorias_fabrica import COM_ARTE, MELHORIAS, Setor
 
 
 class MelhoriasFabricaTest(TestCase):
@@ -52,9 +52,16 @@ class MelhoriasFabricaTest(TestCase):
         call_command("fechar_rodadas", stdout=StringIO())
         return ConsolidadoRodadaGrupo.objects.get(grupo=self.grupo, rodada=rodada.numero)
 
-    def comprar(self, rodada, setor, linha=None):
+    def comprar(self, rodada, setor, linha=None, praca=None):
         url = reverse("contratar_projeto_setorial", args=(rodada.pk, setor))
-        return self.client.post(url, {"linha": linha.pk} if linha else {}, secure=True)
+        dados = {}
+        if linha:
+            dados["linha"] = linha.pk
+        if MELHORIAS.get(setor) and MELHORIAS[setor].precisa_praca:
+            dados["praca"] = (praca or Cidade.objects.get_or_create(
+                nome="Recife", defaults={"distancia_km": 290, "demanda": 100},
+            )[0]).pk
+        return self.client.post(url, dados, secure=True)
 
     def evento(self, rodada, nome, *, modo="estado", efeito="", tipo="custo_producao", impacto=0, retencao=0):
         evento = Evento.objects.create(
@@ -74,7 +81,10 @@ class MelhoriasFabricaTest(TestCase):
         self.comprar(primeira, Setor.DOCAS)
         self.grupo.refresh_from_db()
         self.assertEqual(self.grupo.capital, Decimal("1899500"))
-        self.assertEqual(limite_de_expansao(self.grupo)["compradas"], 2)
+        # Nenhuma maquina: o unico projeto que comprava equipamento era a
+        # celula de producao, que saiu do catalogo v2. O sistema de dosagem
+        # inteligente que a substituiu nao expande o parque -- reduz consumo.
+        self.assertEqual(limite_de_expansao(self.grupo)["compradas"], 0)
         self.assertEqual(self.grupo.projetos_setoriais.count(), 12)
         Investimento.objects.create(
             grupo=self.grupo, rodada=1, rodada_ativacao=2, categoria="rh",
@@ -111,73 +121,104 @@ class MelhoriasFabricaTest(TestCase):
             )
 
         previsao = self.client.get(reverse("painel_grupo"), secure=True)
-        self.assertContains(previsao, "o-melhoria-arte--planta", count=12)
-        self.assertContains(previsao, "Célula de produção adicional")
+        self.assertNotContains(previsao, "o-melhoria-arte--planta")
+        self.assertContains(previsao, "Sistema de dosagem inteligente")
 
         rs2 = self.fechar(segunda)
         self.assertEqual(conferir_dre(rs2), 0)
         self.assertEqual(rs2.custo_melhorias_fabrica, 0)
-        self.assertEqual(Producao.objects.get(grupo=self.grupo, rodada=2).quantidade_produzida, 427)
-        self.assertEqual(SatisfacaoRodadaGrupo.objects.get(grupo=self.grupo, rodada=2).indice_final, 75)
+        # Eram 427 unidades e 75 pontos com o catalogo anterior. A revisao
+        # v2 retirou os tres projetos que produziam essa diferenca:
+        #   celula   -- somava 400 min nominais na linha A;
+        #   reserva  -- realocava operadores e recuperava 800 min;
+        #   centro_treino -- somava 2 pontos ao treinamento contratado.
+        # O que entrou no lugar poupa insumo, desconta armazenagem de praca e
+        # baixa o custo do treinamento: nenhum deles acrescenta minuto de
+        # linha. Menos producao com o mesmo parque e o efeito esperado da
+        # troca, nao uma perda de capacidade.
+        self.assertEqual(Producao.objects.get(grupo=self.grupo, rodada=2).quantidade_produzida, 349)
+        self.assertEqual(SatisfacaoRodadaGrupo.objects.get(grupo=self.grupo, rodada=2).indice_final, 73)
         envios = Distribuicao.objects.filter(grupo=self.grupo, rodada=2)
         self.assertEqual(sum(envios.values_list("custo_transporte", flat=True)), 3035)
         self.assertEqual(set(envios.values_list("preco_unitario", flat=True)), {1500, 1600})
         self.assertEqual(rs2.total_vendido, 30)
         medicao = rs2.melhorias_fabrica["ganhos"]
-        self.assertEqual(set(medicao), set(MELHORIAS))
-        self.assertEqual(Decimal(medicao[Setor.CELULA]["min nominais disponíveis"]), 400)
-        self.assertEqual(Decimal(medicao[Setor.TROCA_RAPIDA]["min equivalentes disponíveis"]), 352)
-        self.assertEqual(Decimal(medicao[Setor.MANUTENCAO]["min recuperados"]), Decimal("475.20"))
+        # Tres projetos do catalogo nao tem ganho a publicar nesta rodada, e
+        # por motivos diferentes:
+        #   armazenagem_regional -- nao ha estoque de A ou C parado em Recife,
+        #     a praca escolhida. Sem estoque na praca nao ha taxa a descontar.
+        #   valorizacao -- a carga da rodada nao caiu entre 65% e 80%.
+        #   capacitacao_tecnica -- o beneficio dele e um custo menor, nao um
+        #     ganho: aparece em `custo_treinamento`, logo abaixo.
+        # Os tres estao cobertos um a um em test_aprimoramentos_v2.py.
+        sem_ganho = {Setor.ARMAZENAGEM_REGIONAL, Setor.VALORIZACAO, Setor.CAPACITACAO}
+        self.assertEqual(set(medicao), set(MELHORIAS) - sem_ganho)
+        self.assertEqual(Decimal(medicao[Setor.TROCA_RAPIDA]["min equivalentes disponíveis"]), 288)
+        self.assertEqual(Decimal(medicao[Setor.MANUTENCAO]["min recuperados"]), Decimal("388.8"))
+        # 349 unidades x 300 kg x 5% de reducao na linha A.
+        self.assertEqual(Decimal(medicao[Setor.DOSAGEM]["kg de insumo economizados"]), 5235)
         self.assertEqual(Decimal(medicao[Setor.BAIA_MP]["R$ de armazenagem evitada"]), 1080)
-        self.assertEqual(Decimal(medicao[Setor.ESTANTES]["R$ de armazenagem evitada"]), 1080)
         self.assertEqual(Decimal(medicao[Setor.CONSOLIDACAO]["R$ de frete evitado"]), 3135)
         self.assertEqual(Decimal(medicao[Setor.DOCAS]["R$ de frete evitado"]), 100)
         self.assertEqual(Decimal(medicao[Setor.ROTAS]["un. entregues no prazo"]), 2)
         self.assertEqual(Decimal(medicao[Setor.ROTAS]["kg de insumos entregues no prazo"]), 60)
-        self.assertEqual(Decimal(medicao[Setor.RESERVA]["min recuperados"]), 800)
+        self.assertEqual(Decimal(medicao[Setor.INVENTARIO]["un. preservadas"]), 64)
+        self.assertEqual(Decimal(medicao[Setor.ERGONOMIA]["pontos de satisfação"]), 2)
+        # O centro de capacitacao tecnica em operacao: R$ 9.000 no lugar dos
+        # R$ 12.000 do 14, com os mesmos 5 pontos de satisfacao.
+        self.assertEqual(rs2.custo_treinamento, Decimal("9000"))
         relatorio = self.client.get(reverse("relatorios"), {"rodada": 2, "grupo": self.grupo.pk}, secure=True)
         self.assertContains(relatorio, "Ganhos das melhorias na rodada")
         self.assertContains(relatorio, "kg de insumos entregues no prazo")
 
-    def test_mapa_posiciona_pecas_na_linha_comprada_e_nas_baias_do_setor(self):
+    def test_tela_de_aprimoramentos_mostra_os_doze_cartoes_e_o_escopo_escolhido(self):
+        """A planta deixou de ser o tabuleiro das melhorias em 07/12/2026.
+
+        Antes cada projeto tinha uma posicao sobre a planta da fabrica, e o
+        teste media coordenadas. A planta voltou a ser so a planta: os
+        aprimoramentos tem tela propria, com uma cena por cartao. O que
+        importa aqui e o escopo -- linha para quem escolhe linha, praca para
+        quem escolhe praca -- e que nenhuma peca volte para a planta.
+        """
         c = Produto.objects.create(codigo="C", nome="Conjunto C", tempo_producao_min=10)
+        recife = Cidade.objects.create(nome="Recife", distancia_km=290, demanda=100)
         primeira = self.rodada(1)
         linhas_escolhidas = {
-            Setor.TROCA_RAPIDA: self.a, Setor.CELULA: self.b, Setor.MANUTENCAO: c,
+            Setor.TROCA_RAPIDA: self.a, Setor.DOSAGEM: self.b, Setor.MANUTENCAO: c,
         }
         tela_inicial = self.client.get(reverse("decisoes_rodada"), secure=True)
-        self.assertContains(tela_inicial, 'id="posicoes-celula"')
         self.assertContains(tela_inicial, 'data-codigo-linha="C"')
+        self.assertContains(tela_inicial, 'id="linha-dosagem_inteligente"')
+        # O centro de armazenagem regional escolhe praca, nao linha.
+        self.assertContains(tela_inicial, 'id="praca-armazenagem_regional"')
+        self.assertContains(tela_inicial, f'<option value="{recife.pk}">Recife</option>')
+        # Uma cena por cartao do catalogo, nenhuma sobre a planta.
+        self.assertEqual(COM_ARTE, frozenset(MELHORIAS))
+        self.assertContains(tela_inicial, "o-melhoria-arte", count=len(COM_ARTE))
+        self.assertNotContains(tela_inicial, "o-melhoria-arte--planta")
+        self.assertNotContains(tela_inicial, "data-peca=")
+
         for setor in MELHORIAS:
-            self.comprar(primeira, setor, linhas_escolhidas.get(setor))
+            self.comprar(primeira, setor, linhas_escolhidas.get(setor), praca=recife)
+        self.assertEqual(self.grupo.projetos_setoriais.count(), 12)
         self.fechar(primeira)
         self.rodada(2)
-        painelfabrica = self.client.get(reverse("painel_grupo"), secure=True)
-        self.assertEqual(painelfabrica.status_code, 200)
-        self.assertContains(painelfabrica, "orion-fabrica-setorial.png", count=1)
-        self.assertContains(painelfabrica, "o-melhoria-arte--planta", count=12)
-        for setor, linha in linhas_escolhidas.items():
-            self.assertContains(painelfabrica, f'data-peca="{setor}" data-linha="{linha.codigo}"')
-        areas = painelfabrica.context["melhorias_da_fabrica"]
-        limites = {
-            "Produção": (23, 55, 23, 56.6),
-            "Armazém": (60, 91, 29.9, 40.6),
-            "Expedição": (61, 87, 56, 74),
-            "Equipe": (13, 57, 64.5, 79),
+
+        tela = self.client.get(reverse("decisoes_rodada"), secure=True)
+        self.assertNotContains(tela, "data-peca=")
+        areas = tela.context["melhorias_da_fabrica"]
+        self.assertEqual({area: len(itens) for area, itens in areas.items()},
+                         {"Produção": 3, "Armazém": 3, "Expedição": 3, "Equipe": 3})
+        escolhido = {
+            item["codigo"]: item["linha_codigo"]
+            for itens in areas.values() for item in itens if item["linha_codigo"]
         }
-        for area, itens in areas.items():
-            xmin, xmax, ymin, ymax = limites[area]
-            self.assertEqual(len(itens), 3)
-            for item in itens:
-                local = item["local"]
-                self.assertGreaterEqual(local["x"] - local["largura"] / 2, xmin)
-                self.assertLessEqual(local["x"] + local["largura"] / 2, xmax)
-                self.assertGreaterEqual(local["y"], ymin)
-                self.assertLessEqual(local["y"], ymax)
-        alvos = {item["linha_codigo"]: item["local"]["y"] for item in areas["Produção"]}
-        self.assertEqual(set(alvos), {"A", "B", "C"})
-        self.assertLess(alvos["A"], alvos["B"])
-        self.assertLess(alvos["B"], alvos["C"])
+        self.assertEqual(escolhido, {codigo: linha.codigo for codigo, linha in linhas_escolhidas.items()})
+        pracas = {
+            item["codigo"]: item["praca_nome"]
+            for itens in areas.values() for item in itens if item["praca_nome"]
+        }
+        self.assertEqual(pracas, {Setor.ARMAZENAGEM_REGIONAL: "Recife"})
 
     def test_acidente_afasta_e_reduz_satisfacao_por_duas_rodadas(self):
         from app.services.catalogo_clima import dados_eventos_clima

@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from app.modelos_operacao import (
+    Financiamento,
     InfraestruturaArmazenagemGrupo,
     SatisfacaoRodadaGrupo,
     TreinamentoRodadaGrupo,
@@ -233,7 +234,14 @@ class OperacaoPilotoTest(TestCase):
         self.assertEqual(segunda.custo_manutencao_armazenagem, 1000)
         self.assertEqual(segunda.economia_armazenagem, 12)
         self.assertEqual(conferir_dre(segunda), 0)
-        self.assertEqual(segunda.saldo_caixa, primeira.saldo_caixa - segunda.custos_totais)
+        # O caixa fecharia negativo; o emprestimo compulsorio o zera e o
+        # rombo passa a ser divida. Ver docs/REGRAS_11-2_E_RODADAS.md.
+        rombo = -(primeira.saldo_caixa - segunda.custos_totais)
+        self.assertEqual(segunda.saldo_caixa, 0)
+        self.assertEqual(
+            Financiamento.objects.get(grupo=self.grupo, rodada_contratacao=2).valor_principal,
+            rombo,
+        )
 
         call_command("fechar_rodadas", stdout=StringIO())
         self.grupo.refresh_from_db()

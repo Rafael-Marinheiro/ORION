@@ -244,3 +244,106 @@ class QuantidadeZeroNaoEDecisaoTest(TestCase):
         )
 
         self.assertTrue(registrou_decisao(self.grupo, 1))
+
+
+@override_settings(MIGRATION_MODULES={"app": None}, SECURE_SSL_REDIRECT=False)
+class RepeticaoDasDecisoesTest(TestCase):
+    """11.2 -- a multa e so metade do tratamento.
+
+    "Todas as variaveis decisorias do grupo (producao, compras, vendas,
+    investimentos, precos etc.) sao mantidas nos mesmos valores da rodada
+    anterior."
+
+    Ate 07/12/2026 o fechamento aplicava a multa e nao repetia nada. Quem
+    sumia nao produzia, nao comprava e nao vendia -- e ECONOMIZAVA: numa
+    turma semeada de oito equipes, a que perdeu uma rodada de proposito
+    terminou em primeiro, com o maior caixa.
+    """
+
+    def setUp(self):
+        call_command("seed_dados_base")
+        self.jogo = Jogo.objects.create(
+            nome="Turma A", config=GameConfig.objects.create(numero_rodadas=3)
+        )
+        self.produto = Produto.objects.get(codigo="A")
+        self.grupo = Grupo.objects.create(
+            nome="Equipe Some", jogo=self.jogo, capital=Decimal("1000000"),
+            maquinas=40, maquinas_a=15, maquinas_b=15, maquinas_c=10,
+            trabalhadores=80,
+        )
+
+    def _fechar(self, numero):
+        Rodada.objects.create(
+            jogo=self.jogo, numero=numero,
+            fim=timezone.now() - timedelta(seconds=1),
+        )
+        call_command("fechar_rodadas")
+
+    def _decidir(self, rodada, quantidade=5):
+        Decisao.objects.create(
+            grupo=self.grupo, rodada=rodada, descricao=f"Rodada {rodada}"
+        )
+        Producao.objects.create(
+            grupo=self.grupo, produto=self.produto, rodada=rodada,
+            quantidade_planejada=quantidade,
+        )
+
+    def test_a_producao_da_rodada_anterior_e_mantida(self):
+        self._decidir(1, quantidade=7)
+        self._fechar(1)
+
+        self._fechar(2)  # rodada 2 sem nenhuma decisao
+
+        ordem = Producao.objects.get(grupo=self.grupo, rodada=2)
+        self.assertEqual(ordem.quantidade_planejada, 7)
+
+    def test_a_repeticao_nao_isenta_da_multa(self):
+        """A copia cria decisoes na rodada; a multa nao pode sumir por isso."""
+        self._decidir(1)
+        self._fechar(1)
+
+        self._fechar(2)
+
+        consolidado = ConsolidadoRodadaGrupo.objects.get(grupo=self.grupo, rodada=2)
+        self.assertGreater(consolidado.penalidade_sem_submissao, 0)
+
+    def test_a_multa_aparece_no_campo_penalidades(self):
+        """E dele que saem o total_penalidades da API e a exportacao."""
+        from app.models import ResultadoFinanceiro
+
+        self._decidir(1)
+        self._fechar(1)
+
+        self._fechar(2)
+
+        rf = ResultadoFinanceiro.objects.get(grupo=self.grupo, rodada=2)
+        consolidado = ConsolidadoRodadaGrupo.objects.get(grupo=self.grupo, rodada=2)
+        self.assertEqual(rf.penalidades, consolidado.penalidade_sem_submissao)
+
+    def test_quem_nunca_decidiu_nao_ganha_decisao_do_nada(self):
+        """Sem rodada anterior com decisao nao ha valor a manter."""
+        self._fechar(1)
+
+        self.assertFalse(Producao.objects.filter(grupo=self.grupo, rodada=1).exists())
+
+    def test_duas_omissoes_seguidas_copiam_a_ultima_rodada_decidida(self):
+        self._decidir(1, quantidade=9)
+        self._fechar(1)
+
+        self._fechar(2)
+        self._fechar(3)
+
+        self.assertEqual(
+            Producao.objects.get(grupo=self.grupo, rodada=3).quantidade_planejada, 9
+        )
+
+    def test_quem_decidiu_nao_tem_a_decisao_substituida(self):
+        self._decidir(1, quantidade=7)
+        self._fechar(1)
+        self._decidir(2, quantidade=2)
+
+        self._fechar(2)
+
+        self.assertEqual(
+            Producao.objects.get(grupo=self.grupo, rodada=2).quantidade_planejada, 2
+        )

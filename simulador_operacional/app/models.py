@@ -110,9 +110,17 @@ class GameConfig(models.Model):
     maquinas_iniciais_b = models.PositiveIntegerField(default=15)
     maquinas_iniciais_c = models.PositiveIntegerField(default=10)
     trabalhadores_iniciais = models.PositiveIntegerField(default=80)
+    # RN-02 do 5: "o administrador do jogo determina o numero de rodadas
+    # (minimo de 3 e maximo de 12)".
+    #
+    # DIVERGENCIA DA DOCUMENTACAO -- pedida por Rafael em 07/12/2026 e ainda
+    # NAO ratificada pelo Dr. Pio: o teto passou de 12 para 15, para caber o
+    # ciclo longo que a turma de demonstracao usa. O piso de 3 e a redacao do
+    # RN-02 seguem intactos. Se o RN-02 for mantido como esta, basta voltar o
+    # 15 para 12 aqui e em forms.py -- nenhuma outra regra le este teto.
     numero_rodadas = models.PositiveIntegerField(
         default=3,
-        validators=[MinValueValidator(3), MaxValueValidator(12)],
+        validators=[MinValueValidator(3), MaxValueValidator(15)],
     )
     # O 8.4 e a tabela fechada do documento, e continua sendo o padrao. Com
     # isto ligado, a turma sorteia tambem o pool estendido -- eventos que
@@ -580,6 +588,10 @@ class ConsolidadoRodadaGrupo(models.Model):
     receita_vendas = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     custos_operacionais = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     penalidade_sem_submissao = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    # Parcela de financiamento cobrada no fechamento (11.3.d). Precisa de
+    # campo proprio: sem ele a parcela entra em `custos_totais` sem linha no
+    # DRE, e o relatorio deixa de fechar -- `conferir_dre` acusa a diferenca.
+    custo_financiamento = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     perda_pereciveis = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     custo_armazenagem_mp = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     custo_armazenagem_produtos = models.DecimalField(max_digits=12, decimal_places=2, default=0)
@@ -1091,6 +1103,7 @@ class ExecucaoJob(models.Model):
 
 
 from .modelos_operacao import (  # noqa: E402,F401
+    Financiamento,
     InfraestruturaArmazenagemGrupo,
     ProjetoSetorialGrupo,
     SatisfacaoRodadaGrupo,

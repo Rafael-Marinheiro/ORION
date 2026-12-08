@@ -133,7 +133,7 @@ def executar_producao(*, grupo, rodada, evento=None, eventos=None,
                 linha, rodada, fracao_operadores, fator=fator_satisfacao, projetos=projetos,
                 reserva=reserva.get(produto.pk, 0), eventos=ativos, medicoes=medicoes,
             )
-        teto_insumo = maximo_produzivel_por_insumo(grupo, produto)
+        teto_insumo = maximo_produzivel_por_insumo(grupo, produto, rodada)
 
         # 4: producao parcial, limitada pelo menor dos tres.
         produzida = min(int(ordem.quantidade_planejada), teto_tempo, teto_insumo)
@@ -163,7 +163,8 @@ def executar_producao(*, grupo, rodada, evento=None, eventos=None,
 
         if produzida > 0:
             consumir_materia_prima_para_producao(
-                grupo=grupo, produto=produto, quantidade_planejada=produzida
+                grupo=grupo, produto=produto, quantidade_planejada=produzida,
+                rodada=rodada, medicoes=medicoes,
             )
             # 13.9: custo e o valor da MP consumida, sobre o que saiu.
             custo_unitario = produto.custo_unitario_estimado

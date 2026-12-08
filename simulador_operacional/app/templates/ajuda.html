@@ -26,6 +26,7 @@
     <a href="#materias-primas">Matérias-primas</a>
     <a href="#pracas">Praças</a>
     <a href="#logistica">Frete</a>
+    <a href="#financiamento">Financiamento</a>
     <a href="#classificacao">Classificação</a>
     <a href="#faq">Dúvidas</a>
 </nav>
@@ -219,6 +220,30 @@
     </section>
 
     {% comment %}
+        Regra nova, de Rafael (07/12/2026), pendente de ratificacao: ver
+        o item 9 de docs/RATIFICACOES_PENDENTES.md. A tela de ajuda descreve
+        o mecanismo porque o aluno precisa saber a conta que vai pagar; a
+        tela de DECISAO continua sem aviso, que e onde o aviso tutelaria.
+    {% endcomment %}
+    <section class="o-panel o-prose">
+        <h2 class="o-panel__title" id="financiamento">Caixa negativo e financiamento</h2>
+        <p class="o-muted">
+            A rodada nunca fecha com caixa negativo. Se os custos do fechamento
+            passarem do saldo, a equipe recebe um <strong>empréstimo
+            compulsório</strong> do tamanho exato da diferença, e o caixa fecha
+            em zero. O rombo não desaparece: vira dívida.
+        </p>
+        <ul class="o-list">
+            <li>Os juros são de <strong>3,5% por rodada</strong> quando a dívida é paga em uma parcela.</li>
+            <li>Cada rodada a mais de parcelamento acrescenta <strong>0,1 ponto percentual</strong> à taxa, até o limite de 5,0%.</li>
+            <li>A amortização é constante: cada parcela paga a mesma fatia do principal, mais os juros sobre o saldo devedor daquela rodada.</li>
+            <li>O reparcelamento é feito em <a href="{% url 'financiamento' %}">Financiamento</a>, e vale enquanto nenhuma parcela tiver sido cobrada.</li>
+            <li>A parcela é um custo da rodada, com linha própria no DRE.</li>
+            <li>Fechar a rodada com caixa negativo conta para a restrição de investimento por dois fechamentos negativos consecutivos, mesmo com o empréstimo zerando o saldo.</li>
+        </ul>
+    </section>
+
+    {% comment %}
         12.2 e 12.4 -- a tela dizia apenas onde ver a posicao, nunca como a
         nota e formada. Sustentabilidade, que o 12.1 e o 12.7 apontam como o
         diferencial pedagogico do modelo, nao aparecia em tela nenhuma: o
@@ -272,11 +297,17 @@
 
         <h3>O que acontece se a rodada fechar sem submissão?</h3>
         <p class="o-muted">
-            A equipe recebe penalidade de 10% sobre o caixa no resultado daquela
-            rodada, mantém os valores da rodada anterior e assume os custos
-            normalmente. <strong>Enviar a submissão sem registrar nenhuma decisão
-            tem o mesmo efeito</strong>: o que conta é a decisão informada, não o
-            clique no botão.
+            A equipe recebe penalidade de 10% sobre o caixa da rodada anterior e
+            <strong>as decisões da última rodada válida são repetidas</strong> —
+            produção, distribuição e compra de insumos —, com os custos
+            correspondentes. <strong>Enviar a submissão sem registrar nenhuma
+            decisão tem o mesmo efeito</strong>: o que conta é a decisão
+            informada, não o clique no botão.
+        </p>
+        <p class="o-muted">
+            Investimentos não são repetidos: são compras de uma vez, não uma
+            política em curso. Uma compra de insumos que não couber no caixa do
+            fechamento é descartada em vez de encolhida.
         </p>
 
         <h3>Comprei matéria-prima e o saldo não mudou. É erro?</h3>

@@ -10,17 +10,27 @@ acadêmico em Django. Responda sempre em português do Brasil.
 
 ## Onde está o trabalho
 
-O código vive em `C:\Projetos\ORION`, mas o trabalho recente está na branch
-`claude/recursing-pascal-f25acd`, nos commits `01338cd`, `643804e` e
-`21f4716`. Confira
-que está nela antes de qualquer coisa — se abrir na `main`, você não verá nada
-do que foi feito.
+O código vive em `C:\Projetos\ORION`. O trabalho recente está na `main`; o
+último marco é a integração das evoluções de UI do v0 (PR #73).
 
 ## Estado verificado
 
-Em 2026-09-19 a suíte inteira rodou: **232 testes, todos OK**. Os gates de
-cobertura passaram — núcleo acima de 85%, periférico em 79%. O trabalho dos
-commits `01338cd`, `643804e` e `21f4716` está verificado.
+Em 2026-12-07 a suíte inteira rodou: **638 testes**. Nessa data entraram seis
+regras novas, **todas de Rafael e nenhuma do Dr. Pio** — teto de 15 rodadas,
+empréstimo compulsório por caixa negativo e as quatro do catálogo v2 de
+aprimoramentos. Antes de mexer em qualquer uma delas, leia:
+
+- `docs/RATIFICACOES_PENDENTES.md`, itens 8 a 13 — a pergunta de cada regra e
+  o custo de reverter;
+- `docs/REGRAS_11-2_E_RODADAS.md` — §11.2, teto de rodadas e financiamento;
+- `docs/MIGRACAO_APRIMORAMENTOS_V2.md` — catálogo v2 e por que os códigos
+  antigos **continuam no enum**.
+
+A regra que mais importa aqui: **o que sai do catálogo é a oferta, não o
+conhecimento do código**. `MELHORIAS` é o que está à venda, `CONHECIDOS` é o
+que o jogo sabe ler. Toda consulta que lê o que a equipe comprou usa
+`CONHECIDOS` — trocar por `MELHORIAS` faz uma turma em andamento perder, sem
+erro algum, o aprimoramento que pagou.
 
 Uma pegadinha do ambiente: `coverage` **não está na imagem do Docker**. Para
 rodar os gates localmente, instale antes:
@@ -157,12 +167,26 @@ Dois pontos de análise que estão registrados no guia e continuam abertos:
   a ordem entre as equipes e cabe em 0–100. **Ainda não apresentada ao
   Dr. Pio.**
 
-## Pergunta em aberto para o Rafael
+## Perguntas em aberto para o Rafael
 
 Um grupo que não opera na rodada tira DS = 80 e EO = 20, porque "não teve
 perdas" e "não comprou longe" são verdade quando não houve operação. É a
 fórmula do §12.3 ao pé da letra. Se ele considerar isso exploração indevida,
 o caminho é zerar os eixos quando não há atividade. Pergunte antes de mudar.
+
+Da revisão de 07/12/2026, três pontos que o catálogo v2 não resolve e que
+estão registrados como pendência, não como suposição:
+
+- **Interação da dosagem inteligente** com a troca rápida e a automação. Hoje
+  são independentes — uma reduz insumo, as outras somam minutos — e não se
+  multiplicam.
+- **Faixa da valorização profissional.** 65% a 80% é exatamente a faixa de
+  bônus máximo da curva de carga; a regra premia duas vezes a mesma coisa.
+  Pode ser de propósito.
+- **Turma em andamento e catálogo v2.** Hoje os dois catálogos convivem: quem
+  comprou o antigo mantém a regra antiga. Se o Dr. Pio quiser que a
+  reformulação do treinamento alcance quem já tinha o centro antigo, é
+  migração de dados — e aí o histórico muda.
 
 ## Como trabalhar
 
