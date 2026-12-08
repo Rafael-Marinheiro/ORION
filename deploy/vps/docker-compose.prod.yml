@@ -1,0 +1,87 @@
+# Pilha do ORION na VPS, ao lado da pilha do ARPI-IMOB.
+#
+# DIVISÃO DO SERVIDOR
+# A VPS já roda o ARPI-IMOB (Caddy na borda, backend Spring, Postgres 16). O
+# ORION não traz um segundo proxy: quem atende 80/443 continua sendo o Caddy
+# do ARPI, que ganha um bloco de site para orionsimulador.com.br. Por isso a
+# rede `borda` abaixo é externa -- é a rede do Compose do ARPI, e é por ela
+# que o Caddy alcança o contêiner `orion`.
+#
+# LIMITES, E POR QUE ELES EXISTEM
+# São 4 vCPU e 7,8 GB para os dois sistemas. O ORION tem um pico previsível e
+# agudo: a turma inteira submete nos minutos antes do prazo da rodada. Sem
+# teto, esse pico compete com o ARPI pela mesma CPU e derruba um sistema de
+# produção por causa de uma aula. Os limites abaixo reservam no máximo metade
+# da máquina para o ORION.
+#
+# Subir:
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod -p orion up -d --build
+
+name: orion
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?defina no .env.prod}
+      POSTGRES_USER: ${POSTGRES_USER:?defina no .env.prod}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no .env.prod}
+    volumes:
+      - orion_postgres_data:/var/lib/postgresql/data
+    # Sem `ports`: o banco não é publicado no host. Só a aplicação fala com
+    # ele, pela rede interna desta pilha.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 1g }
+
+  web:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DJANGO_DEBUG: "False"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?defina no .env.prod}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-orionsimulador.com.br,www.orionsimulador.com.br}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-https://orionsimulador.com.br,https://www.orionsimulador.com.br}
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - orion_media:/app/simulador_operacional/media
+      - orion_backups:/app/simulador_operacional/backups
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/login/', timeout=5).status==200 else 1)\""]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    networks:
+      - default
+      - borda
+    deploy:
+      resources:
+        limits: { cpus: "2.0", memory: 2g }
+
+volumes:
+  orion_postgres_data:
+  orion_media:
+  orion_backups:
+
+networks:
+  default:
+  borda:
+    external: true
+    # Confirmar o nome real antes de subir:
+    #   docker inspect vps-caddy-1 -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}'
+    name: vps_default

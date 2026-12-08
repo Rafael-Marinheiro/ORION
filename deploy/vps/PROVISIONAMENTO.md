@@ -1,0 +1,135 @@
+# Publicar o ORION na VPS, ao lado do ARPI-IMOB
+
+Estado verificado do servidor em 07/12/2026, antes de qualquer mudança.
+
+## O que já existe na máquina
+
+| | |
+|---|---|
+| Host | `129.121.37.0`, SSH na porta **22022** (não na 22) |
+| Sistema | Ubuntu 22.04.5 LTS |
+| Recursos | 4 vCPU · 7,8 GB RAM (≈1 GB em uso) · 196 GB (159 GB livres) · 2 GB de swap |
+| Borda | **Caddy** (`vps-caddy-1`), dono das portas 80 e 443 |
+| ARPI-IMOB | `vps-backend-1` (Spring, 8080 interno) e `vps-postgres-1` (Postgres 16, interno) |
+| Projeto | `/opt/arpi-imob`, pilha de produção em `ops/vps/` |
+| Proteções | fail2ban ativo, auditd, endurecimento do histórico de root |
+| Backup | cron diário às 03:00 para S3 via rclone — **cobre só o ARPI** |
+
+O ORION **não** sobe um segundo proxy. O Caddy que já está lá ganha um bloco
+de site, e a pilha do ORION entra na mesma rede para que ele a alcance.
+
+## Duas armadilhas que só aparecem no dia do deploy
+
+**1. O TLS não é Let's Encrypt.** A topologia prevê o firewall da VPS restrito
+aos IPs da Cloudflare, e os validadores do Let's Encrypt não estão nessa lista:
+o desafio HTTP-01 chega de um IP bloqueado e a emissão falha em laço. O ARPI usa
+certificado de origem da Cloudflare, e o dele cobre apenas `*.arpi-imob.com.br`
+— **não serve para o orionsimulador.com.br**. É preciso emitir um certificado
+de origem novo.
+
+**2. O firewall descrito na documentação não está aplicado hoje.** `ufw` está
+inativo e a cadeia `DOCKER-USER` está vazia: na prática o servidor aceita 80 e
+443 de qualquer origem. Isso não impede a publicação, mas significa que a
+restrição à Cloudflare, que a documentação do ARPI trata como existente, ainda
+precisa ser ligada. Decidir isso antes de abrir o ORION ao público.
+
+## Passos
+
+### 1. Domínio para a Cloudflare
+
+O `orionsimulador.com.br` está hoje nos nameservers padrão do registro.br
+(`a.auto.dns.br`, `b.auto.dns.br`) e sem registro A.
+
+1. Adicionar o domínio na Cloudflare; ela devolve dois nameservers.
+2. No registro.br, trocar para "utilizar outros servidores DNS" e informar os
+   dois nomes da Cloudflare. A propagação costuma levar de minutos a horas.
+3. Na Cloudflare, criar os registros com o **proxy ligado** (nuvem laranja):
+   - `A` `orionsimulador.com.br` → `129.121.37.0`
+   - `CNAME` `www` → `orionsimulador.com.br`
+4. SSL/TLS > Overview: **Full (strict)**. Em "Flexible" a Cloudflare falaria
+   HTTP com a origem e o trecho Cloudflare→VPS passaria em claro pela internet,
+   carregando cookie de sessão de aluno junto.
+
+### 2. Certificado de origem
+
+Cloudflare > SSL/TLS > Origin Server > Create Certificate, cobrindo
+`orionsimulador.com.br` e `*.orionsimulador.com.br`. Gravar na VPS:
+
+```
+/opt/arpi-imob/certs/orion-origin.pem
+/opt/arpi-imob/certs/orion-origin.key
+```
+
+(É a pasta que o contêiner do Caddy já monta em `/etc/caddy/certs`.)
+Permissão da chave: `chmod 600`.
+
+### 3. Código e configuração
+
+```
+mkdir -p /opt/orion && cd /opt/orion
+git clone https://github.com/Rafael-Marinheiro/ORION.git .
+cp deploy/vps/.env.prod.example deploy/vps/.env.prod
+chmod 600 deploy/vps/.env.prod
+```
+
+Preencher `DJANGO_SECRET_KEY` e `POSTGRES_PASSWORD` no `.env.prod`.
+
+### 4. Conferir o nome da rede do Caddy
+
+O `docker-compose.prod.yml` assume que a rede externa se chama `vps_default`.
+Confirmar antes de subir:
+
+```
+docker inspect vps-caddy-1 -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}'
+```
+
+Se o nome for outro, corrigir o campo `name:` da rede `borda` no compose.
+
+### 5. Subir a pilha
+
+```
+cd /opt/orion/deploy/vps
+docker compose -f docker-compose.prod.yml --env-file .env.prod -p orion up -d --build
+docker compose -p orion ps
+docker compose -p orion logs -f web
+```
+
+O `deploy/start.sh` roda `migrate`, `seed_dados_base` e `collectstatic` na
+subida, e só então entrega ao Gunicorn.
+
+### 6. Caddy
+
+Acrescentar o conteúdo de `deploy/vps/Caddyfile.orion` ao final de
+`/opt/arpi-imob/ops/vps/Caddyfile`, sem tocar no bloco do ARPI. Validar e
+recarregar — o `reload` não derruba o ARPI:
+
+```
+docker exec vps-caddy-1 caddy validate --config /etc/caddy/Caddyfile
+docker exec vps-caddy-1 caddy reload --config /etc/caddy/Caddyfile
+```
+
+### 7. Contas e turma de demonstração
+
+```
+docker compose -p orion exec web python manage.py createsuperuser
+docker compose -p orion exec web python manage.py seed_jogo_simulado
+```
+
+### 8. Backup — não esquecer
+
+O cron das 03:00 só faz backup do ARPI. O RNF-06 do ORION pede backup diário.
+Acrescentar o dump do Postgres do ORION ao mesmo script, ou criar um cron
+próprio, e **conferir o objeto mais recente no destino**, não apenas a
+existência do cron.
+
+## Verificação depois de publicar
+
+- [ ] `https://orionsimulador.com.br` abre com CSS, JS e imagens (sem isso, o
+      `collectstatic` ou o WhiteNoise falharam).
+- [ ] O login funciona — se der 403, falta o domínio em `DJANGO_CSRF_TRUSTED_ORIGINS`.
+- [ ] Não há laço de redirecionamento — se houver, o `X-Forwarded-Proto` não
+      está chegando ao Django.
+- [ ] `https://api.arpi-imob.com.br/actuator/health` continua respondendo: a
+      mudança no Caddy não pode ter afetado o ARPI.
+- [ ] `docker stats` com a turma simulada carregada mostra o ORION dentro dos
+      limites (2 CPU / 2 GB) e o ARPI sem degradação.

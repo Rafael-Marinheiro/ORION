@@ -38,6 +38,9 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # Logo apos o SecurityMiddleware, como a documentacao do WhiteNoise pede:
+    # assim o redirecionamento para https acontece antes de servir arquivo.
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -67,12 +70,34 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'simulador_operacional.wsgi.application'
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+# O padrao continua SQLite: clone novo, `migrate`, `runserver` -- sem servico
+# externo para quem so quer rodar o simulador na propria maquina.
+#
+# Em producao o SQLite nao serve. O RNF-02 pede 100 usuarios simultaneos, e o
+# envio das decisoes se concentra nos minutos antes do prazo: o SQLite
+# serializa escrita no arquivo inteiro e devolve "database is locked" a quem
+# chegar junto. Com POSTGRES_HOST definido a aplicacao usa Postgres.
+if os.getenv('POSTGRES_HOST'):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.getenv('POSTGRES_DB', 'orion'),
+            'USER': os.getenv('POSTGRES_USER', 'orion'),
+            'PASSWORD': os.getenv('POSTGRES_PASSWORD', ''),
+            'HOST': os.getenv('POSTGRES_HOST'),
+            'PORT': os.getenv('POSTGRES_PORT', '5432'),
+            # Reaproveita a conexao entre requisicoes: abrir conexao nova a cada
+            # requisicao e caro quando a turma inteira submete ao mesmo tempo.
+            'CONN_MAX_AGE': 60,
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 # A trilha histórica em app/migrations contém ramificações que recriam tabelas.
 # Para bancos novos, a aplicação usa a sequência consolidada e verificada.
@@ -107,6 +132,19 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [Path(__file__).resolve().parent.parent.parent / 'static']
+# Sem STATIC_ROOT o collectstatic nem roda, e com DEBUG desligado o Django nao
+# serve estatico (urls.py so monta a rota em debug): a aplicacao subia em
+# producao sem CSS, sem JS e sem imagem. O WhiteNoise serve do proprio Gunicorn,
+# sem depender de o proxy da frente estar configurado para isso.
+STATIC_ROOT = Path(__file__).resolve().parent.parent / 'staticfiles'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    # Comprime (gzip + brotli) sem manifesto de hash. O projeto ja versiona o
+    # cache pela query `?v=` nos links do base.html, e a variante com manifesto
+    # derruba toda pagina com erro 500 se o collectstatic nao tiver rodado --
+    # risco operacional maior do que o ganho de nome com hash.
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage'},
+}
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -118,6 +156,17 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
 SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
+# Atras do Caddy quem termina o TLS e o proxy, entao toda requisicao chega em
+# http. Sem este cabecalho o SECURE_SSL_REDIRECT acima redireciona para https
+# indefinidamente e a aplicacao nao abre.
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+# Django 4 exige a origem declarada para aceitar POST com cookie seguro. Sem
+# isto, login e envio de decisoes respondem 403 em producao.
+CSRF_TRUSTED_ORIGINS = [
+    origem.strip()
+    for origem in os.getenv('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',')
+    if origem.strip()
+]
 
 CACHES = {
     'default': {

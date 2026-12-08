@@ -113,3 +113,6 @@ simulador_operacional/relatorios/
 # Material de divulgacao, fora do projeto
 ORION-carrossel.pdf
 carrossel.py
+
+# Arquivo de trava do Word, criado ao abrir um .docx do _documentação/.
+~$*
