@@ -1,4 +1,12 @@
+{% load static %}
 <section class="o-decision-card" aria-label="{{ titulo }}">
+    {% comment %}
+        A arte entra pela mesma chave que identifica a obra (frete, producao),
+        como nos cartoes de melhoria. Acrescentar uma ampliacao pede a imagem
+        com o nome da chave em static/img/infraestrutura/.
+    {% endcomment %}
+    <img class="o-infra-arte" src="{% static 'img/infraestrutura/'|add:chave|add:'.webp' %}"
+         alt="" width="560" height="315" loading="lazy" decoding="async">
     <h3>{{ titulo }}</h3>
     <p class="o-muted">{{ descricao }}</p>
     <dl class="o-market-metrics">

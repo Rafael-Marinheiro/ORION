@@ -36,7 +36,7 @@
     line-height: 1.3;
     white-space: nowrap;
 }
-.o-factory__linha-legenda { left: 8.8%; border-color: #cba970; }
+.o-factory__linha-legenda { left: 11%; border-color: #cba970; }
 .o-factory__zones {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -160,25 +160,24 @@
     background: #31c9f00e;
     border-radius: .6rem;
 }
-.o-factory__ampliacao--producao { inset: 23% 44.5% 43.4% 8%; }
-.o-factory__ampliacao--armazenagem { inset: 29.9% 9% 59.3% 60.2%; }
-.o-factory__ampliacao--frete { inset: 59.9% 13.9% 26.2% 61.3%; }
+/* Medidos sobre orion-fabrica.webp: salão de produção, hall do armazém e pátio
+   das docas. Trocar a arte da planta obriga a refazer estes três retângulos. */
+.o-factory__ampliacao--producao { inset: 28% 55% 42% 9%; }
+.o-factory__ampliacao--armazenagem { inset: 24% 30% 42% 50%; }
+.o-factory__ampliacao--frete { inset: 38% 4% 35% 71%; }
 
-.o-melhoria-arte {
+/* `o-infra-arte` e a mesma faixa nas ampliacoes de infraestrutura. Classe
+   separada de proposito: as ampliacoes nao sao melhorias da fabrica, e o
+   teste que conta os doze cartoes procura `o-melhoria-arte`. */
+.o-melhoria-arte,
+.o-infra-arte {
     display: block;
-    width: 4.25rem;
-    aspect-ratio: 1;
-    background: url("../img/orion-melhorias-atlas.png") var(--coluna) var(--linha) / 300% 400% no-repeat;
-}
-.o-melhoria-arte--planta {
-    position: absolute;
-    left: var(--x);
-    top: var(--y);
-    width: var(--largura);
-    transform: translate(-50%, -90%);
-    z-index: 1;
-    pointer-events: none;
-    filter: drop-shadow(0 .15rem .2rem #051427b0);
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: calc(var(--o-radius) - 2px);
+    background: var(--o-line);
 }
 .o-factory__equipamentos {
     display: grid;
@@ -197,26 +196,25 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
     gap: var(--o-3);
 }
+/* A arte deixou de ser um ícone de 68px ao lado do texto e virou a faixa do
+   topo do cartão, então o cartão passou de duas colunas para uma. */
 .o-melhoria-cartao {
     padding: var(--o-3);
     border: 1px solid var(--o-line);
     border-radius: var(--o-radius);
     background: var(--o-panel);
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--o-2);
 }
 .o-melhoria-cartao h4 { margin-block: .15rem .45rem; }
 .o-melhoria-cartao select { width: 100%; min-width: 0; }
 .o-melhoria-cartao button { min-height: 44px; }
 
-.o-melhoria-previa summary { font-size: .875rem; font-weight: 550; }
-.o-melhoria-comparacao { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--o-2); }
-.o-melhoria-comparacao figure { margin: 0; min-width: 0; }
-.o-melhoria-arte--planta[hidden] { display: none; }
+/* Os cartões de uma área têm textos de tamanhos bem diferentes. Sem isto, o
+   "Contratar" de cada um para numa altura, e a linha vira um serrilhado. */
+.o-melhoria-cartao > div { display: flex; flex-direction: column; }
+.o-melhoria-cartao > div > :last-child { margin-top: auto; }
+
 [data-app] main .o-melhoria-cartao .o-btn { min-height: 2.75rem; }
-.o-melhoria-comparacao figcaption { font-size: .75rem; color: var(--o-ink-dim); }
 .o-pilot-track li small { grid-column: 1 / -1; }
-@media (max-width: 390px) {
-    .o-melhoria-comparacao { grid-template-columns: minmax(0, 1fr); }
-}

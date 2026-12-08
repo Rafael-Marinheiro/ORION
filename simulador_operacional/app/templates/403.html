@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+
+{% block title %}Acesso não autorizado — ORION{% endblock %}
+
+{% block content %}
+<div class="o-head">
+    <h1>Acesso não autorizado</h1>
+    <p class="o-head__sub">Esta área é do professor responsável pela turma. Se você precisa dela, peça a ele para ajustar o seu perfil.</p>
+</div>
+<div class="o-panel">
+    <p>Código 403.</p>
+    <div class="o-btnrow">
+        <a class="o-btn o-btn--primary" href="{% url 'home' %}">Voltar ao início</a>
+        <a class="o-btn o-btn--ghost" href="{% url 'ajuda' %}">Abrir a ajuda</a>
+    </div>
+</div>
+{% endblock %}

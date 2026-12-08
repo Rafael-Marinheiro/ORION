@@ -10,10 +10,10 @@
     "legado": "troca_rapida",
     "proposta": false,
     "imagem": "assets/troca_rapida.webp",
-    "origem_arte": "Composição nova com asset RC2 existente; possível resíduo de recorte.",
+    "origem_arte": "Pacote ORION-15-cards-PNG-v3, 07/12/2026: render proprio por aprimoramento.",
     "resolucao_origem": [
-      768,
-      550
+      1672,
+      941
     ],
     "ativacao": "rodada seguinte",
     "custo_recorrente": "Nenhum custo recorrente específico no projeto"
@@ -23,16 +23,16 @@
     "area": "Produção",
     "nome": "Sistema de dosagem inteligente",
     "valor": 16000,
-    "beneficio": "−5% de consumo de insumos (proposta)",
-    "descricao": "Redução proposta na linha selecionada, condicionada à validação da composição, balanço de massa e economia. Não modificar receita ou peso antes de ratificação.",
-    "condicoes": "Linha habilitada; regra ainda não implementada.",
+    "beneficio": "−5% de consumo de insumos",
+    "descricao": "Reduz em 5% o consumo de insumos da linha selecionada. A composição do §6.1 não é alterada: o peso do produto, e com ele o frete, continua o mesmo. O teto por insumo e o consumo usam o mesmo fator.",
+    "condicoes": "Linha habilitada; implementado em 07/12/2026, pendente de ratificação.",
     "legado": "celula",
     "proposta": true,
     "imagem": "assets/dosagem_inteligente.webp",
-    "origem_arte": "Recorte provisório de referência gerada nesta conversa; ampliado.",
+    "origem_arte": "Pacote ORION-15-cards-PNG-v3, 07/12/2026: render proprio por aprimoramento.",
     "resolucao_origem": [
-      394,
-      145
+      1672,
+      941
     ],
     "ativacao": "rodada seguinte",
     "custo_recorrente": "Nenhum custo recorrente específico no projeto"
@@ -48,10 +48,10 @@
     "legado": "manutencao",
     "proposta": false,
     "imagem": "assets/manutencao.webp",
-    "origem_arte": "Composição nova com asset RC2 existente; possível resíduo de recorte.",
+    "origem_arte": "Pacote ORION-15-cards-PNG-v3, 07/12/2026: render proprio por aprimoramento.",
     "resolucao_origem": [
-      768,
-      526
+      1672,
+      941
     ],
     "ativacao": "rodada seguinte",
     "custo_recorrente": "Nenhum custo recorrente específico no projeto"
@@ -67,10 +67,10 @@
     "legado": "producao",
     "proposta": false,
     "imagem": "assets/producao.webp",
-    "origem_arte": "Composição nova com asset RC2 existente; possível resíduo de recorte.",
+    "origem_arte": "Pacote ORION-15-cards-PNG-v3, 07/12/2026: render proprio por aprimoramento.",
     "resolucao_origem": [
-      768,
-      531
+      1672,
+      941
     ],
     "ativacao": "rodada seguinte",
     "custo_recorrente": "Nenhum custo recorrente específico no projeto"
@@ -80,16 +80,16 @@
     "area": "Armazém",
     "nome": "Centro de armazenagem regional",
     "valor": 8500,
-    "beneficio": "−25% na taxa regional (proposta)",
-    "descricao": "Taxa proposta de 2% para 1,5% para estoque elegível de A e C em uma praça selecionada.",
-    "condicoes": "Praça habilitada; regra ainda não implementada.",
+    "beneficio": "−25% na taxa da praça escolhida",
+    "descricao": "A taxa de armazenagem de A e C parado na praça selecionada cai de 2% para 1,5%. Base própria: o estoque de praça nunca entrou na parcela elegível da fábrica.",
+    "condicoes": "Praça habilitada; implementado em 07/12/2026, pendente de ratificação.",
     "legado": "estantes",
     "proposta": true,
     "imagem": "assets/armazenagem_regional.webp",
-    "origem_arte": "Recorte provisório de referência gerada nesta conversa; ampliado.",
+    "origem_arte": "Pacote ORION-15-cards-PNG-v3, 07/12/2026: render proprio por aprimoramento.",
     "resolucao_origem": [
-      158,
-      86
+      1672,
+      941
     ],
     "ativacao": "rodada seguinte",
     "custo_recorrente": "Nenhum custo recorrente específico no projeto"
@@ -105,10 +105,10 @@
     "legado": "baia_mp",
     "proposta": false,
     "imagem": "assets/baia_mp.webp",
-    "origem_arte": "Composição nova com asset RC2 existente; possível resíduo de recorte.",
+    "origem_arte": "Pacote ORION-15-cards-PNG-v3, 07/12/2026: render proprio por aprimoramento.",
     "resolucao_origem": [
-      768,
-      467
+      1672,
+      941
     ],
     "ativacao": "rodada seguinte",
     "custo_recorrente": "Nenhum custo recorrente específico no projeto"
@@ -124,10 +124,10 @@
     "legado": "inventario",
     "proposta": false,
     "imagem": "assets/inventario.webp",
-    "origem_arte": "Composição nova com asset RC2 existente; possível resíduo de recorte.",
+    "origem_arte": "Pacote ORION-15-cards-PNG-v3, 07/12/2026: render proprio por aprimoramento.",
     "resolucao_origem": [
-      768,
-      679
+      1672,
+      941
     ],
     "ativacao": "rodada seguinte",
     "custo_recorrente": "Nenhum custo recorrente específico no projeto"
@@ -143,10 +143,10 @@
     "legado": "armazenagem",
     "proposta": false,
     "imagem": "assets/armazenagem.webp",
-    "origem_arte": "Composição nova com asset RC2 existente; possível resíduo de recorte.",
+    "origem_arte": "Pacote ORION-15-cards-PNG-v3, 07/12/2026: render proprio por aprimoramento.",
     "resolucao_origem": [
-      768,
-      472
+      1672,
+      941
     ],
     "ativacao": "rodada seguinte",
     "custo_recorrente": "R$ 1.000 por rodada ativa"
@@ -162,10 +162,10 @@
     "legado": "consolidacao",
     "proposta": false,
     "imagem": "assets/consolidacao.webp",
-    "origem_arte": "Composição nova com asset RC2 existente; possível resíduo de recorte.",
+    "origem_arte": "Pacote ORION-15-cards-PNG-v3, 07/12/2026: render proprio por aprimoramento.",
     "resolucao_origem": [
-      768,
-      666
+      1672,
+      941
     ],
     "ativacao": "rodada seguinte",
     "custo_recorrente": "Nenhum custo recorrente específico no projeto"
@@ -181,10 +181,10 @@
     "legado": "rotas",
     "proposta": false,
     "imagem": "assets/rotas.webp",
-    "origem_arte": "Composição nova com asset RC2 existente; possível resíduo de recorte.",
+    "origem_arte": "Pacote ORION-15-cards-PNG-v3, 07/12/2026: render proprio por aprimoramento.",
     "resolucao_origem": [
-      768,
-      428
+      1672,
+      941
     ],
     "ativacao": "rodada seguinte",
     "custo_recorrente": "Nenhum custo recorrente específico no projeto"
@@ -200,10 +200,10 @@
     "legado": "docas",
     "proposta": false,
     "imagem": "assets/docas.webp",
-    "origem_arte": "Composição nova com asset RC2 existente; possível resíduo de recorte.",
+    "origem_arte": "Pacote ORION-15-cards-PNG-v3, 07/12/2026: render proprio por aprimoramento.",
     "resolucao_origem": [
-      760,
-      768
+      1672,
+      941
     ],
     "ativacao": "rodada seguinte",
     "custo_recorrente": "Nenhum custo recorrente específico no projeto"
@@ -219,10 +219,10 @@
     "legado": "frete",
     "proposta": false,
     "imagem": "assets/frete.webp",
-    "origem_arte": "Composição nova com asset RC2 existente; possível resíduo de recorte.",
+    "origem_arte": "Pacote ORION-15-cards-PNG-v3, 07/12/2026: render proprio por aprimoramento.",
     "resolucao_origem": [
-      620,
-      700
+      1672,
+      941
     ],
     "ativacao": "rodada seguinte",
     "custo_recorrente": "Nenhum custo recorrente específico no projeto"
@@ -232,16 +232,16 @@
     "area": "Equipe",
     "nome": "Centro de capacitação técnica",
     "valor": 7000,
-    "beneficio": "−25% no treinamento (proposta)",
-    "descricao": "Treinamento proposto de R$ 12.000 para R$ 9.000; mantém +5 pontos, em vez dos +7 da regra atual.",
-    "condicoes": "Módulo Pessoas; regra ainda não implementada.",
+    "beneficio": "−25% no custo do treinamento",
+    "descricao": "O treinamento por rodada passa de R$ 12.000 para R$ 9.000, mantendo os +5 pontos. O centro de treinamento antigo continua com os +7 pontos a R$ 12.000 para quem o comprou.",
+    "condicoes": "Módulo Pessoas; implementado em 07/12/2026, pendente de ratificação.",
     "legado": "treinamento",
     "proposta": true,
     "imagem": "assets/capacitacao_tecnica.webp",
-    "origem_arte": "Recorte provisório de referência gerada nesta conversa; ampliado.",
+    "origem_arte": "Pacote ORION-15-cards-PNG-v3, 07/12/2026: render proprio por aprimoramento.",
     "resolucao_origem": [
-      164,
-      86
+      1672,
+      941
     ],
     "ativacao": "rodada seguinte",
     "custo_recorrente": "Treinamento avulso proposto R$ 9.000"
@@ -257,10 +257,10 @@
     "legado": "ergonomia",
     "proposta": false,
     "imagem": "assets/ergonomia.webp",
-    "origem_arte": "Composição nova com asset RC2 existente; possível resíduo de recorte.",
+    "origem_arte": "Pacote ORION-15-cards-PNG-v3, 07/12/2026: render proprio por aprimoramento.",
     "resolucao_origem": [
-      648,
-      632
+      1672,
+      941
     ],
     "ativacao": "rodada seguinte",
     "custo_recorrente": "Nenhum custo recorrente específico no projeto"
@@ -270,16 +270,16 @@
     "area": "Equipe",
     "nome": "Programa de valorização profissional",
     "valor": 7000,
-    "beneficio": "+2 pontos por rodada elegível (proposta)",
-    "descricao": "Bônus adicional proposto se houver produção efetiva e carga entre 65% e 80%; respeitar teto de 100 e testar incentivo a ociosidade.",
-    "condicoes": "Módulo Pessoas; regra ainda não implementada.",
+    "beneficio": "+2 pontos por rodada elegível",
+    "descricao": "Acrescenta 2 pontos de satisfação nas rodadas em que houve produção efetiva e a carga de trabalho ficou entre 65% e 80%. Respeita o teto de 100: no teto, o ganho publicado é zero.",
+    "condicoes": "Módulo Pessoas; implementado em 07/12/2026, pendente de ratificação.",
     "legado": "reserva",
     "proposta": true,
     "imagem": "assets/valorizacao.webp",
-    "origem_arte": "Recorte provisório de referência gerada nesta conversa; ampliado.",
+    "origem_arte": "Pacote ORION-15-cards-PNG-v3, 07/12/2026: render proprio por aprimoramento.",
     "resolucao_origem": [
-      148,
-      91
+      1672,
+      941
     ],
     "ativacao": "rodada seguinte",
     "custo_recorrente": "Nenhum custo recorrente específico no projeto"

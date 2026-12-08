@@ -1,0 +1,33 @@
+{% load static %}<!DOCTYPE html>
+{% comment %}
+    O 500 não estende o base.html de propósito: o base lê rodada corrente,
+    submissão e eventos do contexto, e o handler500 do Django renderiza sem
+    RequestContext. Uma página de erro que falha ao renderizar devolve a tela
+    branca do servidor, que é exatamente o que ela existe para evitar.
+{% endcomment %}
+<html lang="pt-BR" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Erro no servidor — ORION</title>
+    <meta name="color-scheme" content="dark light">
+    <link rel="stylesheet" href="{% static 'css/fontes.css' %}">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+</head>
+<body>
+<main id="conteudo">
+    <div class="o-shell">
+        <div class="o-head">
+            <h1>Erro no servidor</h1>
+            <p class="o-head__sub">Algo falhou do nosso lado. A sua última submissão enviada continua registrada.</p>
+        </div>
+        <div class="o-panel">
+            <p>Código 500. Se o erro se repetir, avise o professor responsável pela turma com o horário em que aconteceu.</p>
+            <div class="o-btnrow">
+                <a class="o-btn o-btn--primary" href="/">Voltar ao início</a>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>
