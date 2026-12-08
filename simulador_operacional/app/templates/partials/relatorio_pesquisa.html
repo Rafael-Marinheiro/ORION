@@ -20,7 +20,7 @@
                 {% for codigo, produto in compra.relatorio.produtos.items %}
                 <li><strong>Produto {{ codigo }}</strong>
                     {% if produto.historico %}
-                    R{{ produto.historico.rodada }} · {{ produto.historico.unidades_vendidas }} un. · R$ {{ produto.historico.preco_medio|floatformat:"2g" }}
+                    Rodada {{ produto.historico.rodada }} · {{ produto.historico.unidades_vendidas }} un. · R$ {{ produto.historico.preco_medio|floatformat:"2g" }}
                     {% else %}<span class="o-muted">Histórico insuficiente</span>{% endif %}
                 </li>
                 {% endfor %}

@@ -3,7 +3,7 @@
     <h3 id="impactos-equipe">Impacto dos eventos na sua equipe</h3>
     <ul class="o-list">
         {% for impacto in impactos_na_equipe %}
-        <li><strong>{{ impacto.nome }}</strong> · {% if impacto.satisfacao > 0 %}+{% endif %}{{ impacto.satisfacao|floatformat:"-2g" }} pontos de satisfação{% if impacto.afastamento %} · {{ impacto.afastamento|floatformat:"-2g" }}% dos operadores afastados{% endif %} · vigente até R{{ impacto.fim }}</li>
+        <li><strong>{{ impacto.nome }}</strong> · {% if impacto.satisfacao > 0 %}+{% endif %}{{ impacto.satisfacao|floatformat:"-2g" }} pontos de satisfação{% if impacto.afastamento %} · {{ impacto.afastamento|floatformat:"-2g" }}% dos operadores afastados{% endif %} · vigente até a rodada {{ impacto.fim }}</li>
         {% endfor %}
     </ul>
 </section>

@@ -409,7 +409,7 @@
             <h3>Saldo de produtos</h3>
             <ul class="o-list o-list--metrics">
                 {% for s in saldos_produto %}
-                <li><span class="tag">{{ s.produto.codigo }}</span> lote R{{ s.rodada_entrada }} · <span class="num">{{ s.quantidade }}</span> un</li>
+                <li><span class="tag">{{ s.produto.codigo }}</span> lote da rodada {{ s.rodada_entrada }} · <span class="num">{{ s.quantidade }}</span> un</li>
                 {% empty %}
                 <li class="o-empty">Nenhum saldo registrado.</li>
                 {% endfor %}
