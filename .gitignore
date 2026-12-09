@@ -116,3 +116,7 @@ carrossel.py
 
 # Arquivo de trava do Word, criado ao abrir um .docx do _documentação/.
 ~$*
+
+# Contas de demonstracao com senha em claro, para enviar por fora do repositorio.
+# Gerado por `seed_jogo_simulado --senha`; refazer o arquivo e refazer o seed.
+/LOGINS_TURMA_DEMO.md
