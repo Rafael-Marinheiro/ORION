@@ -120,3 +120,14 @@ carrossel.py
 # Contas de demonstracao com senha em claro, para enviar por fora do repositorio.
 # Gerado por `seed_jogo_simulado --senha`; refazer o arquivo e refazer o seed.
 /LOGINS_TURMA_DEMO.md
+
+# Segredos de producao. O arquivo vive so no servidor, em
+# /opt/orion/deploy/vps/.env.prod (chmod 600), e tem DJANGO_SECRET_KEY e
+# POSTGRES_PASSWORD dentro. O `.env` solto mais acima NAO cobre `.env.prod`:
+# sem estas linhas ele aparece como nao-rastreado no checkout de producao, a um
+# `git add -A` de ir para o GitHub.
+deploy/vps/.env.prod
+*.env.prod
+
+# Saida dos backups noturnos dentro do checkout de producao.
+/backups/
