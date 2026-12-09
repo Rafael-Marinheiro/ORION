@@ -13,7 +13,7 @@ Estado verificado do servidor em 07/12/2026, antes de qualquer mudança.
 | ARPI-IMOB | `vps-backend-1` (Spring, 8080 interno) e `vps-postgres-1` (Postgres 16, interno) |
 | Projeto | `/opt/arpi-imob`, pilha de produção em `ops/vps/` |
 | Proteções | fail2ban ativo, auditd, endurecimento do histórico de root |
-| Backup | cron diário às 03:00 para S3 via rclone — **cobre só o ARPI** |
+| Backup | cron diário via rclone: ARPI às 03:00, ORION às 03:10 (ver seção 8) |
 
 O ORION **não** sobe um segundo proxy. O Caddy que já está lá ganha um bloco
 de site, e a pilha do ORION entra na mesma rede para que ele a alcance.
@@ -27,11 +27,37 @@ certificado de origem da Cloudflare, e o dele cobre apenas `*.arpi-imob.com.br`
 — **não serve para o orionsimulador.com.br**. É preciso emitir um certificado
 de origem novo.
 
-**2. O firewall descrito na documentação não está aplicado hoje.** `ufw` está
-inativo e a cadeia `DOCKER-USER` está vazia: na prática o servidor aceita 80 e
-443 de qualquer origem. Isso não impede a publicação, mas significa que a
-restrição à Cloudflare, que a documentação do ARPI trata como existente, ainda
-precisa ser ligada. Decidir isso antes de abrir o ORION ao público.
+**2. O firewall não está onde a documentação procura — mas existe.** `ufw` está
+inativo e a cadeia `DOCKER-USER` está vazia, que são os dois lugares que a
+documentação do ARPI cita. O que estava escrito aqui, de que "na prática o
+servidor aceita 80 e 443 de qualquer origem", é **falso**: a restrição está na
+rede do provedor de hospedagem, acima da VPS. Sondado de fora em 09/12/2026, de
+uma máquina comum:
+
+| porta | de um endereço qualquer | pela Cloudflare |
+|---|---|---|
+| 80 | sem resposta | — |
+| 443 | sem resposta | 200 |
+| 8000 | sem resposta | — |
+| 22022 (SSH) | aberta | — |
+
+O que isso muda na prática:
+
+- A armadilha 1 se confirma por medição, e não só por planejamento: a porta 80
+  realmente não é alcançável fora da Cloudflare, então o desafio HTTP-01 do
+  Let's Encrypt não chega. Certificado de origem é a escolha certa, não um
+  contorno.
+- **Não ligar `ufw` nem escrever em `DOCKER-USER` acreditando que falta
+  proteção.** Filtrar duas vezes esconde qual camada derrubou o tráfego no dia em
+  que algo parar, e o SSH desta máquina está fora do padrão, na **22022**: uma
+  regra escrita sem contar com isso tranca o acesso ao servidor.
+
+**Limite desta verificação:** foi sondada de um único endereço. "Sem resposta
+para mim" é compatível com "liberado só para a Cloudflare", mas não prova. A
+lista de origens permitidas está no painel do provedor e não foi lida. Antes de
+tratar isso como controle de segurança conferido, ver lá quais faixas estão
+liberadas e se correspondem às que a Cloudflare publica em
+https://www.cloudflare.com/ips/.
 
 ## Passos
 
@@ -146,9 +172,16 @@ backup do ARPI:
 
 Primeira execução conferida no destino: `orion-db`, `orion-env` e `orion-media`
 com o mesmo carimbo de hora. O script usa `rclone copy` arquivo a arquivo e
-nunca `rclone sync`: a credencial não tem `s3:ListBucket` no raiz do bucket, e é
-isso que faz o passo de storage do ARPI falhar toda noite — problema do ARPI,
-ainda aberto.
+nunca `rclone sync`: a credencial não tem `s3:ListBucket` no raiz do bucket.
+
+Era essa mesma falta de permissão que fazia o passo de storage do ARPI falhar
+toda noite desde que foi criado. **Corrigido em 09/12/2026**, no repositório do
+ARPI (commit `c46427f`): não é preciso listar o bucket para saber o que há nele,
+porque o banco guarda a chave de cada arquivo. A consulta é gerada a partir do
+`information_schema`, então uma coluna `*_storage_key` nova entra no backup
+sozinha, e `rclone copy --files-from --no-traverse` busca arquivo por arquivo com
+`GetObject`, sem listar nada. O tar das fotos passou a ficar no disco da VPS e a
+subir junto com o dump: 46 arquivos, 5,4 MB, conferidos no destino.
 
 ## Verificação depois de publicar
 
