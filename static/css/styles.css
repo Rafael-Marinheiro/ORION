@@ -8,6 +8,10 @@
 
 :root {
     --o-void:      #080A12;
+    /* Fundo de campo de formulario. No escuro afunda (segue --o-void); no claro
+       sobe para o branco, porque com a pagina tingida um campo cor de pagina
+       desaparece dentro dela. */
+    --o-field:     #080A12;
     --o-panel:     #121728;
     --o-panel-2:   #1A2137;
     --o-line:      #283150;
@@ -67,27 +71,35 @@
 }
 
 [data-theme="light"] {
+    /* O claro vinha chapado: a pagina era #F6F7FB e o cartao #FFFFFF, 1.07 de
+       razao -- o cartao praticamente nao existia, e toda a separacao sobrava
+       para a borda, que era fraca demais para carregar sozinha. O escuro, que
+       funciona, separa pagina de cartao em 1.11. Aqui a pagina desceu para
+       1.20 e a borda subiu de 1.39 para 1.61 sobre o branco.
+       Descer a pagina tira contraste de quem escreve EM CIMA dela: --o-gold e
+       --o-ok cairam abaixo de 4.5 nessa conta e desceram junto. */
     --o-barra:     rgba(28, 95, 168, 0.20);
-    --o-void:      #F6F7FB;
+    --o-void:      #E6EBF4;
+    --o-field:     #FFFFFF;
     --o-panel:     #FFFFFF;
-    --o-panel-2:   #EEF1F8;
-    --o-line:      #D5DBE8;
+    --o-panel-2:   #EEF2F8;
+    --o-line:      #C3CCDE;
     --o-line-soft: rgba(28, 95, 168, 0.16);
     --o-ink:       #161B2B;
     --o-ink-dim:   #5A6482;
     --o-star:      #1C5FA8;
     --o-on-star:   #FFFFFF;
-    --o-gold:      #9A6400;
-    --o-gold-bg:   rgba(154, 100, 0, 0.10);
+    --o-gold:      #8E5C00;
+    --o-gold-bg:   rgba(142, 92, 0, 0.14);
     --o-silver:    #526074;
     --o-bronze:    #8A4F24;
-    --o-ok:        #0F7A4A;
+    --o-ok:        #0D6B41;
     --o-warn:      #8A5A00;
     --o-bad:       #C02626;
-    --o-ok-bg:     rgba(15, 122, 74, 0.10);
-    --o-warn-bg:   rgba(138, 90, 0, 0.10);
-    --o-bad-bg:    rgba(192, 38, 38, 0.10);
-    --o-star-bg:   rgba(28, 95, 168, 0.08);
+    --o-ok-bg:     rgba(13, 107, 65, 0.14);
+    --o-warn-bg:   rgba(138, 90, 0, 0.17);
+    --o-bad-bg:    rgba(192, 38, 38, 0.14);
+    --o-star-bg:   rgba(28, 95, 168, 0.12);
     --o-mapa-parede: #b9c3d6;
     --o-mapa-sombra: 0.22;
 
@@ -771,7 +783,7 @@ select, textarea {
     width: 100%;
     min-height: 44px;
     padding: var(--o-2) var(--o-3);
-    background: var(--o-void);
+    background: var(--o-field);
     color: var(--o-ink);
     border: 1px solid var(--o-line);
     border-radius: var(--o-radius-sm);
@@ -1096,7 +1108,7 @@ html { scroll-behavior: smooth; }
     width: 30px; height: 30px;
     display: grid; place-items: center;
     border-radius: 50%;
-    background: var(--o-void);
+    background: var(--o-field);
     border: 1.5px solid var(--o-star);
     color: var(--o-star);
     font-family: var(--o-mono);
