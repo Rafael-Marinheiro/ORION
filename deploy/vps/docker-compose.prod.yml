@@ -36,9 +36,24 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    # Teto de memoria, sem teto de CPU.
+    #
+    # Os conteineres desta VPS tem `cpu.weight` 100 identico, e peso ja e
+    # divisao por uso: o escalonador do Linux so o consulta quando ha disputa, e
+    # reparte proporcionalmente; com um lado parado, o outro usa a maquina
+    # toda. Um `cpus:` aqui nao protegia o ARPI de nada -- o peso ja fazia isso
+    # -- e so desperdicava: com o ARPI em 0,2% de CPU, o ORION continuava preso
+    # a 1 nucleo dos 4.
+    #
+    # Memoria nao tem equivalente, e por isso o teto dela fica. CPU e vazao:
+    # segundo que um lado nao usa e segundo que o outro usa, e a divisao se
+    # refaz a cada instante. Memoria e estoque: pagina entregue e pagina
+    # perdida ate o processo devolver, e na hora do aperto nao ha o que
+    # repartir. Os desfechos sao swap ou o OOM killer, que escolhe por tamanho,
+    # nao por justica.
     deploy:
       resources:
-        limits: { cpus: "1.0", memory: 1g }
+        limits: { memory: 1g }
 
   web:
     build:
@@ -73,9 +88,11 @@ services:
     networks:
       - default
       - borda
+    # Teto de memoria, sem teto de CPU -- a razao esta no servico `postgres`.
+    # Pico medido deste conteiner: 397 MiB, com seed e collectstatic incluidos.
     deploy:
       resources:
-        limits: { cpus: "2.0", memory: 2g }
+        limits: { memory: 2g }
 
 volumes:
   orion_postgres_data:
