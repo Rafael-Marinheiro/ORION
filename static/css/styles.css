@@ -75,31 +75,43 @@
        razao -- o cartao praticamente nao existia, e toda a separacao sobrava
        para a borda, que era fraca demais para carregar sozinha. O escuro, que
        funciona, separa pagina de cartao em 1.11. Aqui a pagina desceu para
-       1.20 e a borda subiu de 1.39 para 1.61 sobre o branco.
+       1.28 e a borda subiu de 1.39 para 1.74 sobre o branco.
+       A matiz e 215, e nao os 226 do escuro, de proposito: a mesma matiz do
+       escuro, so que clara, nao da azul -- da lilas. A 5% de luz 226 e marinho;
+       a 90% de luz a mesma matiz lê como periwinkle. Para a superficie clara
+       continuar lendo azul, a matiz tem de descer.
        Descer a pagina tira contraste de quem escreve EM CIMA dela: --o-gold e
        --o-ok cairam abaixo de 4.5 nessa conta e desceram junto. */
-    --o-barra:     rgba(28, 95, 168, 0.20);
-    --o-void:      #E6EBF4;
+    /* As lavagens de estado deixam de ser transparentes e passam a ter cor
+       propria. Lavagem translucida depende do que esta embaixo, e o boletim de
+       evento e uma faixa de --o-warn-bg sobre a pagina: a cada vez que a pagina
+       escureceu foi preciso subir a opacidade para a faixa nao virar cinza, e
+       subir a opacidade escurece a faixa e sufoca o texto que vai em cima dela.
+       Medido: com 24% o proprio --o-warn sobre a faixa dava 3.36, abaixo do AA.
+       Com cor solida a faixa nao depende de nada e o texto fica em 5.32. O tema
+       escuro segue com lavagem: la o fundo nao muda debaixo dela. */
+    --o-barra:     rgba(26, 96, 158, 0.20);
+    --o-void:      #D9E4F5;
     --o-field:     #FFFFFF;
     --o-panel:     #FFFFFF;
-    --o-panel-2:   #EEF2F8;
-    --o-line:      #C3CCDE;
-    --o-line-soft: rgba(28, 95, 168, 0.16);
+    --o-panel-2:   #EDF2F9;
+    --o-line:      #B1C6E5;
+    --o-line-soft: rgba(26, 96, 158, 0.16);
     --o-ink:       #161B2B;
-    --o-ink-dim:   #5A6482;
-    --o-star:      #1C5FA8;
+    --o-ink-dim:   #54657D;
+    --o-star:      #1A609E;
     --o-on-star:   #FFFFFF;
-    --o-gold:      #8E5C00;
-    --o-gold-bg:   rgba(142, 92, 0, 0.14);
+    --o-gold:      #845500;
+    --o-gold-bg:   #F7F2E9;
     --o-silver:    #526074;
     --o-bronze:    #8A4F24;
     --o-ok:        #0D6B41;
     --o-warn:      #8A5A00;
     --o-bad:       #C02626;
-    --o-ok-bg:     rgba(13, 107, 65, 0.14);
-    --o-warn-bg:   rgba(138, 90, 0, 0.17);
-    --o-bad-bg:    rgba(192, 38, 38, 0.14);
-    --o-star-bg:   rgba(28, 95, 168, 0.12);
+    --o-ok-bg:     #E9F7F0;
+    --o-warn-bg:   #F7F2E9;
+    --o-bad-bg:    #F9F0F0;
+    --o-star-bg:   #EDF3F8;
     --o-mapa-parede: #b9c3d6;
     --o-mapa-sombra: 0.22;
 
