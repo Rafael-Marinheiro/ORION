@@ -115,14 +115,22 @@
     --o-mapa-parede: #b9c3d6;
     --o-mapa-sombra: 0.22;
 
-    /* Mesmas matizes, degrau proprio para a superficie clara. Tres slots
-       ficam abaixo de 3:1 no branco, entao a regra de alivio se aplica: a
-       tela mantem a tabela completa dos mesmos numeros. */
+    /* Mesmas matizes, degrau proprio para a superficie clara. Os dez slots
+       passam de 3:1 contra o cartao e contra a pagina (WCAG 1.4.11): isso
+       importa porque o grafico de progresso do ranking desenha oito deles de
+       uma vez, e e justamente a tela feita para seguir oito equipes ao mesmo
+       tempo. Os slots 2 a 5 sao mais escuros que no escuro pelo mesmo motivo
+       que o resto do tema claro e: aqui eles vivem sobre branco.
+       O 4 nao e amarelo e nao tem como ser. Amarelo nao bate 3:1 sobre branco
+       sem deixar de ser amarelo; sobre o fundo escuro ele bate, e la ele e
+       amarelo. A ordem continua sendo o mecanismo de seguranca para daltonismo
+       (menor distancia entre pares, dE76: 16.3, entre os slots 6 e 10): nao
+       reordene nem cicle. */
     --o-series-1: #2a78d6;
-    --o-series-2: #eb6834;
-    --o-series-3: #1baf7a;
-    --o-series-4: #eda100;
-    --o-series-5: #e87ba4;
+    --o-series-2: #E05117;
+    --o-series-3: #168C61;
+    --o-series-4: #A57400;
+    --o-series-5: #E04384;
     --o-series-6: #8143aa;
     --o-series-7: #0b718d;
     --o-series-8: #984141;

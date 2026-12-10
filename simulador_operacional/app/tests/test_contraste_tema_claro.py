@@ -16,6 +16,9 @@ from django.conf import settings
 from django.test import SimpleTestCase
 
 AA_CORPO = 4.5
+# WCAG 1.4.11: objeto grafico que carrega informacao precisa de 3:1. Linha de
+# grafico e exatamente isso -- se duas somem no fundo, a tela perde a funcao.
+AA_GRAFICO = 3.0
 
 # Fundos sobre os quais texto comum aparece.
 SUPERFICIES = ("void", "panel", "panel-2")
@@ -23,6 +26,8 @@ SUPERFICIES = ("void", "panel", "panel-2")
 TEXTOS = ("ink", "ink-dim", "star", "ok", "warn", "bad", "gold", "silver", "bronze")
 # Cores de estado que aparecem escritas sobre a lavagem da sua propria cor.
 ESTADOS = ("warn", "ok", "bad", "star", "gold")
+# A paleta categorica dos graficos, lida pelo static/js/charts.js.
+SERIES = tuple(f"series-{n}" for n in range(1, 11))
 
 
 def _luminancia(cor):
@@ -91,3 +96,16 @@ class ContrasteDoTemaClaro(SimpleTestCase):
                 self.assertGreaterEqual(
                     v, minimo, f"--o-{a} contra --o-{b} da {v:.3f}, abaixo de {minimo}",
                 )
+
+    def test_series_do_grafico_se_veem_sobre_cartao_e_pagina(self):
+        # O grafico de progresso do ranking desenha oito series de uma vez. Com
+        # quatro delas abaixo de 3:1 a tela deixa de cumprir o que promete.
+        for serie in SERIES:
+            with self.subTest(serie=serie):
+                for superficie in ("panel", "void"):
+                    v = razao(self.cor(serie), self.cor(superficie))
+                    self.assertGreaterEqual(
+                        v, AA_GRAFICO,
+                        f"--o-{serie} sobre --o-{superficie} da {v:.2f}, "
+                        f"abaixo de {AA_GRAFICO}:1 para objeto grafico",
+                    )
